@@ -2220,10 +2220,10 @@ try {
         // Explicit <rel-record> / <rel-slot> placeholder binding + literal custom instruction preservation + generated command binding
         const defaultRecSlot = "scratch/agy-squad/squad-main/record.json", defaultAuditSlot = "scratch/agy-squad/squad-integrity_auditor/specialist-1/report.md";
         const customManifestPath = path.join(spacedRoot, "custom-audit-manifest.json");
-        const instr = `Keep '${defaultRecSlot}' and "${defaultAuditSlot}" literal; bind <rel-record> and "<rel-slot>". Check \`cp '${defaultRecSlot}'.bak <rel-record> "$(printf '%s' '<rel-record>')"\` ; \`cp "${defaultAuditSlot}". <rel-slot>\` ; \`jq --arg record <rel-record> 'select(.recordPath == $record and .base == "${defaultRecSlot}")' history.json\`.`;
+        const instr = `Keep '${defaultRecSlot}' and "${defaultAuditSlot}" literal; bind <rel-record> and "<rel-slot>". Check \`cp '${defaultRecSlot}'.bak <rel-record> "$(printf '%s' '<rel-record>')"\` ; \`cp "${defaultAuditSlot}". <rel-slot>\` ; \`jq --arg record <rel-record> 'select(.recordPath == $record and .base == "${defaultRecSlot}")' history.json\`.\nCompare against baseline:\n- ${defaultRecSlot}\nReport slot: ${defaultAuditSlot}`;
         fs.writeFileSync(customManifestPath, JSON.stringify({ squads: {
           main: { specialists: [{ role: "Reviewer", objective: "Review index", scopeFiles: ["src/index.js"], readOnly: true }] },
-          integrity_auditor: { specialists: [{ role: "Custom Auditor", objective: "Audit main squad", scopeFiles: ["src/index.js", defaultRecSlot], instructions: instr }] }
+          integrity_auditor: { specialists: [{ role: "Custom Auditor", objective: "Audit main squad", scopeFiles: ["src/index.js", defaultRecSlot], instructions: instr, expectedDeliverable: `Compare archived evidence:\n- ${defaultRecSlot}` }] }
         } }));
         try {
           const customPlan = planSquadCohort({ manifestPath: "custom-audit-manifest.json", executionMode: "swarm" }, spacedRoot);
@@ -2236,7 +2236,11 @@ try {
             recCustom.integrityAuditSlots = [effAudit];
             const boundBrief = buildBoundAuditSwarmAdds(spacedRoot, customPlan, recCustom, effRec, { evidenceDigest: "c".repeat(64) })[0].brief;
             assert.ok(boundBrief.includes(`Instructions: Keep '${defaultRecSlot}' and "${defaultAuditSlot}" literal; bind ${shellQuote(effRec)} and ${shellQuote(effAudit)}.`) && !boundBrief.includes("''"), boundBrief);
-            assert.ok(boundBrief.split("\n").includes(`- ${effRec}`) && boundBrief.split("\n").includes(`Report slot: ${effAudit}`), boundBrief);
+            const boundLines = boundBrief.split("\n");
+            assert.ok(boundBrief.includes(`Compare against baseline:\n- ${defaultRecSlot}\nReport slot: ${defaultAuditSlot}\n`), boundBrief);
+            assert.ok(boundBrief.includes(`Deliverable:\nCompare archived evidence:\n- ${defaultRecSlot}\n`), boundBrief);
+            assert.ok(boundBrief.includes(`Scope:\n- src/index.js\n- ${effRec}\n`), boundBrief);
+            assert.equal(boundLines[boundLines.findLastIndex(line => line.startsWith("Report slot: "))], `Report slot: ${effAudit}`);
             const cmds = [...boundBrief.matchAll(/`((?:cp|jq|agy-squad (?:digest|verdict))[^`]+)`/g)].map(m => m[1]);
             assert.equal(cmds.length, 5);
             if (process.platform !== "win32") {

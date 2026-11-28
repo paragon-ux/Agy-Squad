@@ -2813,13 +2813,19 @@ function buildBoundAuditSwarmAdds(_targetRoot, plan, record, outRel, digestResul
     if (mappedUuids.length > 0) {
       cmdRules.push({ from: "u1,u2", to: mappedUuids.join(",") });
     }
-    const brief = String(auditEntry.swarmAdd.brief ?? "")
-      .split("\n")
-      .map(line => {
-        if (effectiveRecordPath && origRecordSlot && line === `- ${origRecordSlot}`) {
+    const lines = String(auditEntry.swarmAdd.brief ?? "").split("\n");
+    const scopeStart = lines.findIndex(line => line === "Scope:");
+    let scopeEnd = scopeStart;
+    if (scopeStart !== -1) {
+      while (scopeEnd + 1 < lines.length && lines[scopeEnd + 1].startsWith("- ")) scopeEnd++;
+    }
+    const reportSlotIdx = lines.findLastIndex(line => line.startsWith("Report slot: "));
+    const brief = lines
+      .map((line, i) => {
+        if (scopeStart !== -1 && i > scopeStart && i <= scopeEnd && effectiveRecordPath && origRecordSlot && line === `- ${origRecordSlot}`) {
           return `- ${effectiveRecordPath}`;
         }
-        if (auditSlot && origAuditSlot && line === `Report slot: ${origAuditSlot}`) {
+        if (i === reportSlotIdx && auditSlot && origAuditSlot && line === `Report slot: ${origAuditSlot}`) {
           return `Report slot: ${auditSlot}`;
         }
         if (rebindGen) {
