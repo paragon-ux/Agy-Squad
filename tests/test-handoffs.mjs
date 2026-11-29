@@ -6,7 +6,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { isDeepStrictEqual } from "node:util";
 import { createHash } from "node:crypto";
-import { buildBundleRecordInit, bundleReports, collectReportSlots, computeEvidenceDigest, doesRecordMatchAcceptedBundle, ensureDirectory, extractCitationUrls, fingerprint, inspectHandoffs, messageLimit, normalizeReportRoot, pruneReports, publish, readFile, readOpenedFileWithStat, readRegularFileSafe, reportPath, summarizeCitations, verifyAndPruneBundle, verifyBundle } from "../mcp/handoffs.mjs";
+import { buildBundleRecordInit, bundleReports, collectReportSlots, computeEvidenceDigest, doesRecordMatchAcceptedBundle, ensureDirectory, extractCitationUrls, extractWorktreePathsFromHandoffs, fingerprint, inspectHandoffs, messageLimit, normalizeReportRoot, pruneReports, publish, readFile, readOpenedFileWithStat, readRegularFileSafe, reportPath, summarizeCitations, validateWorkerWorktreeRoot, verifyAndPruneBundle, verifyBundle } from "../mcp/handoffs.mjs";
 
 const handoffsCli = fileURLToPath(new URL("../mcp/handoffs.mjs", import.meta.url));
 const agySquadCli = fileURLToPath(new URL("../bin/agy-squad.mjs", import.meta.url));
@@ -3498,12 +3498,12 @@ try {
         fs.writeFileSync(path.join(privBase, "wt1", wtSlot), "Checked src/a.js:1\n");
         const symCollected = collectReportSlots(path.join(privBase, "repo"), {
           plan: { executionMode: "swarm", workers: [{ squadId: "s1", specialists: [{ workerName: "s1-1", reportSlot: wtSlot, swarmAdd: { workspace: "share" } }] }] },
-          handoffs: [{ sender: "s1-1", message: `@coordinator READY ${wtSlot} -- ok wt="${path.join(varBase, "wt1")}"` }],
+          handoffs: [{ sender: "s1-1", message: `@coordinator READY ${wtSlot} -- wt="${path.join(varBase, "wt1")}" ok` }],
           dryRun: true
         });
         assert.equal(symCollected.collected.length, 1);
         assert.throws(
-          () => collectReportSlots(path.join(privBase, "repo"), { squadId: "s1", handoffs: [{ sender: "s1-1", message: `@coordinator READY ${wtSlot} -- ok wt="${path.join(varBase, "wt1")}"` }] }),
+          () => collectReportSlots(path.join(privBase, "repo"), { squadId: "s1", handoffs: [{ sender: "s1-1", message: `@coordinator READY ${wtSlot} -- wt="${path.join(varBase, "wt1")}" ok` }] }),
           /requires --plan <plan\.json> or --record <record\.json>/
         );
       } finally {
@@ -3827,7 +3827,7 @@ try {
         // Only s4-1 reported wt=aliasParent/wt1; slot2 must NOT be collected from wt1 without s4-2's sender-bound receipt
         const singleSenderCollect = collectReportSlots(repoDir, {
           plan: planObj,
-          handoffs: [{ sender: "s4-1", message: `@coordinator READY ${slot1} -- ok wt="${path.join(aliasParent, "wt1")}"` }]
+          handoffs: [{ sender: "s4-1", message: `@coordinator READY ${slot1} -- wt="${path.join(aliasParent, "wt1")}" ok` }]
         });
         assert.deepEqual(singleSenderCollect.collected.map(c => c.slot), [slot1]);
         assert.equal(fs.existsSync(path.join(repoDir, slot2)), false, "Sender binding must prevent unattributed slot2 copy");
@@ -4077,6 +4077,204 @@ try {
           } catch {}
         }
         fs.rmSync(outerDir, { recursive: true, force: true });
+      }
+    }
+
+    // --- ASQ-L4 & ASQ-L5: Anchored expected-slot wt= parsing, NO_REPORT isolation, canonical worktree root identity & sender gating ---
+    {
+      const l45Base = fs.realpathSync.native(fs.mkdtempSync(path.join(os.tmpdir(), "agy-l45-")));
+      const repo = path.join(l45Base, "coord repo");
+      const wt1 = path.join(l45Base, "wt one");
+      const wt2 = path.join(l45Base, "wt two");
+      try {
+        fs.mkdirSync(path.join(repo, "src"), { recursive: true });
+        fs.writeFileSync(path.join(repo, "src/a.js"), "export const a = 1;\n");
+        for (const args of [
+          ["init", "-q"],
+          ["config", "user.name", "T"],
+          ["config", "user.email", "t@e.com"],
+          ["add", "."],
+          ["commit", "-qm", "init"],
+          ["worktree", "add", "--detach", "-q", wt1],
+          ["worktree", "add", "--detach", "-q", wt2]
+        ]) {
+          assert.equal(spawnSync("git", ["-C", repo, ...args], { encoding: "utf8" }).status, 0);
+        }
+        const { planSquadCohort } = await import("../mcp/planner.mjs");
+        const spacedPlan = planSquadCohort({
+          manifest: {
+            squads: {
+              s1: {
+                specialists: [
+                  { role: "Alpha", objective: "Audit alpha", scopeFiles: ["src/a.js"], readOnly: true },
+                  { role: "Beta", objective: "Audit beta", scopeFiles: ["src/a.js"], readOnly: true }
+                ]
+              },
+              s2: {
+                specialists: [{ role: "Gamma", objective: "Audit gamma", scopeFiles: ["src/a.js"], readOnly: true }]
+              }
+            }
+          },
+          executionMode: "swarm",
+          workspaceIsolation: "share",
+          reportRoot: "scratch/spaced wt root/agy-squad",
+          includeIntegrityAuditor: false
+        }, repo);
+        const [spA, spB] = spacedPlan.workers[0].specialists;
+        const [spG] = spacedPlan.workers[1].specialists;
+        assert.doesNotMatch(spA.swarmAdd.brief, /NO_REPORT - wt=/, "ASQ-L4 isolated brief must use NO_REPORT - <reason>");
+
+        const putIn = (base, rel, text) => {
+          const full = path.join(base, rel);
+          fs.mkdirSync(path.dirname(full), { recursive: true });
+          fs.writeFileSync(full, text);
+        };
+        putIn(wt1, spA.reportSlot, "Alpha report from wt1\n");
+        putIn(wt2, spA.reportSlot, "SPOOFED Alpha in wt2\n");
+        putIn(wt2, spB.reportSlot, "Beta report from wt2\n");
+
+        // ASQ-L4: Spaced report root + <obs> prose mentioning wt=<dir> and sibling wt2 must extract ONLY leading wt1
+        const proseRes = collectReportSlots(repo, {
+          plan: spacedPlan,
+          squadId: "s1",
+          handoffs: [
+            { sender: spA.workerName, message: `@coordinator READY ${spA.reportSlot} - wt="${wt1}" checked wt=<dir> and compared wt="${wt2}"` },
+            { sender: spB.workerName, message: `@coordinator PARTIAL ${spB.reportSlot} -- wt="${wt2}" partial wt=foo check` }
+          ]
+        });
+        assert.equal(proseRes.collected.length, 2);
+        assert.equal(fs.readFileSync(path.join(repo, spA.reportSlot), "utf8"), "Alpha report from wt1\n");
+        assert.equal(fs.readFileSync(path.join(repo, spB.reportSlot), "utf8"), "Beta report from wt2\n");
+
+        // ASQ-L4: Trailing wt= in prose on inherit receipt is ignored; bare wt= without <obs> fails reconcileHandoffs
+        assert.deepEqual(
+          extractWorktreePathsFromHandoffs([{ sender: spA.workerName, message: `READY ${spA.reportSlot} - audited wt=/nonexistent/path` }]),
+          []
+        );
+        assert.throws(
+          () => inspectHandoffs(repo, buildBundleRecordInit(repo, {
+            plan: spacedPlan,
+            squadId: "s1",
+            files: ["src/a.js"],
+            allowPartial: true,
+            allowUnaudited: true,
+            handoffs: [
+              { sender: spA.workerName, message: `READY ${spA.reportSlot} - wt="${wt1}"` },
+              { sender: spB.workerName, message: `READY ${spB.reportSlot} - wt="${wt2}" ok` }
+            ]
+          })),
+          /observation|Handoff/i
+        );
+
+        // ASQ-L4: NO_REPORT never harvests draft from worktree (even with explicit --from), and never deletes pre-existing coordinator file
+        fs.rmSync(path.join(repo, spA.reportSlot), { force: true });
+        putIn(wt1, spA.reportSlot, "Leftover draft before NO_REPORT\n");
+        const noRepCollect = collectReportSlots(repo, {
+          plan: spacedPlan,
+          squadId: "s1",
+          sources: [wt1, wt2],
+          handoffs: [
+            { sender: spA.workerName, message: "NO_REPORT - blocked on fixture" },
+            { sender: spB.workerName, message: `READY ${spB.reportSlot} - wt="${wt2}" ok` }
+          ],
+          overwrite: true,
+          strict: true
+        });
+        assert.equal(fs.existsSync(path.join(repo, spA.reportSlot)), false, "ASQ-L4 NO_REPORT must not collect leftover draft even via --from");
+        assert.deepEqual(noRepCollect.missing, []);
+        putIn(repo, spA.reportSlot, "Pre-existing coordinator conflict\n");
+        collectReportSlots(repo, {
+          plan: spacedPlan,
+          squadId: "s1",
+          sources: [wt1, wt2],
+          handoffs: [
+            { sender: spA.workerName, message: "NO_REPORT - blocked on fixture" },
+            { sender: spB.workerName, message: `READY ${spB.reportSlot} - wt="${wt2}" ok` }
+          ]
+        });
+        assert.equal(fs.existsSync(path.join(repo, spA.reportSlot)), true, "ASQ-L4 collect must not delete pre-existing coordinator report on NO_REPORT");
+        const noRepRec = buildBundleRecordInit(repo, {
+          plan: spacedPlan,
+          squadId: "s1",
+          files: ["src/a.js"],
+          allowPartial: true,
+          allowUnaudited: true,
+          handoffs: [
+            { sender: spA.workerName, message: "NO_REPORT - blocked on fixture" },
+            { sender: spB.workerName, message: `READY ${spB.reportSlot} - wt="${wt2}" ok` }
+          ]
+        });
+        assert.throws(() => computeEvidenceDigest(repo, noRepRec), /Unexpected loose file present at NO_REPORT slot/);
+        fs.rmSync(path.join(repo, spA.reportSlot), { force: true });
+
+        // ASQ-L5: Reject coordinator self-root, coordinator subdir, and nested worktree subdir across validateWorkerWorktreeRoot, collect, and bundle-init
+        const coordSub = path.join(repo, "scratch/fake-wt");
+        const wtNested = path.join(wt1, "nested-sub");
+        fs.mkdirSync(coordSub, { recursive: true });
+        fs.mkdirSync(wtNested, { recursive: true });
+        for (const badWt of [repo, coordSub, wtNested]) {
+          assert.throws(() => validateWorkerWorktreeRoot(repo, badWt), /coordinator workspace|Untrusted worker worktree/i);
+          assert.throws(() => collectReportSlots(repo, {
+            plan: spacedPlan,
+            squadId: "s1",
+            handoffs: [{ sender: spA.workerName, message: `READY ${spA.reportSlot} - wt="${badWt}" ok` }],
+            dryRun: true
+          }), /coordinator workspace|Untrusted worker worktree/i);
+          assert.throws(() => buildBundleRecordInit(repo, {
+            plan: spacedPlan,
+            squadId: "s1",
+            files: ["src/a.js"],
+            allowPartial: true,
+            allowUnaudited: true,
+            handoffs: [
+              { sender: spA.workerName, message: `READY ${spA.reportSlot} - wt="${badWt}" ok` },
+              { sender: spB.workerName, message: `READY ${spB.reportSlot} - wt="${wt2}" ok` }
+            ]
+          }), /coordinator workspace|Untrusted worker worktree/i);
+        }
+
+        // ASQ-L5: Unassigned outsider & sibling-squad cleaned-up wt= ignored before FS/Git probe; --id-map UUID sender supported in --plan mode
+        const uuidA = "11111111-2222-4333-8444-555555555555";
+        putIn(wt1, spA.reportSlot, "Alpha via UUID sender\n");
+        const filteredCollect = collectReportSlots(repo, {
+          plan: spacedPlan,
+          squadId: "s1",
+          idMap: { [spA.workerName]: uuidA },
+          handoffs: [
+            { sender: "outsider-worker", message: `READY ${spA.reportSlot} - wt="/nonexistent/outsider/wt" ok` },
+            { sender: spG.workerName, message: `READY ${spG.reportSlot} - wt="/nonexistent/cleaned-sibling-squad/wt" ok` },
+            { sender: ` ${uuidA} `, message: `READY ${spA.reportSlot} - wt="${wt1}" ok` },
+            { sender: spB.workerName, message: `READY ${spB.reportSlot} - wt="${wt2}" ok` }
+          ],
+          overwrite: true
+        });
+        assert.equal(filteredCollect.collected.length, 1);
+        assert.equal(fs.readFileSync(path.join(repo, spA.reportSlot), "utf8"), "Alpha via UUID sender\n");
+
+        // ASQ-L5: Distinct isolated workers claiming the same worktree root fail closed (while explicit --from remains supported)
+        assert.throws(() => collectReportSlots(repo, {
+          plan: spacedPlan,
+          squadId: "s1",
+          handoffs: [
+            { sender: spA.workerName, message: `READY ${spA.reportSlot} - wt="${wt2}" ok` },
+            { sender: spB.workerName, message: `READY ${spB.reportSlot} - wt="${wt2}" ok` }
+          ],
+          dryRun: true
+        }), /Conflicting isolated worktree|multiple worker/i);
+        assert.throws(() => buildBundleRecordInit(repo, {
+          plan: spacedPlan,
+          squadId: "s1",
+          files: ["src/a.js"],
+          allowUnaudited: true,
+          handoffs: [
+            { sender: spA.workerName, message: `READY ${spA.reportSlot} - wt="${wt2}" ok` },
+            { sender: spB.workerName, message: `READY ${spB.reportSlot} - wt="${wt2}" ok` }
+          ]
+        }), /Conflicting isolated worktree|multiple worker/i);
+      } finally {
+        spawnSync("git", ["-C", repo, "worktree", "remove", "--force", wt1]);
+        spawnSync("git", ["-C", repo, "worktree", "remove", "--force", wt2]);
+        fs.rmSync(l45Base, { recursive: true, force: true });
       }
     }
   }

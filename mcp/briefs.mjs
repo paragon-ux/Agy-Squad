@@ -28,7 +28,7 @@ const TRANSCRIPT_FORENSICS_BASE =
 const TRANSCRIPT_FORENSICS_SWARM = `${TRANSCRIPT_FORENSICS_BASE} (swarm: sender=<coordId> + @<workerName>)`;
 
 const superviseCohort = [
-  "Map conversationId->slot in shared workspace; yield via Reactive Wakeup, reconcile 1 receipt/slot; at 10m checkpoint operator checks /agents (stop own children only).",
+  "Map conversationId->slot in shared workspace; yield via Reactive Wakeup, reconcile 1 receipt/slot (for agy-squad-readonly, check manage_subagents Action='list' after READY: collect once state is 'idle', or queue 1 send_message ACK ping if still 'running' since send_message suppresses idle wakeup); at 10m checkpoint operator checks /agents (stop own children only).",
   `Squad Lead Patrol & Alignment Gate: reject ungrounded claims; verify specialist reports and cited files/checks via ${NATIVE_READ_TOOLS} (content only; no trace forensics); recheck changed inputs, PASS on proof, else FAIL/BLOCKED.`
 ].join("\n");
 
@@ -342,7 +342,7 @@ function buildSubagentSpec(spec, squadId, manifestPath, specialistNumber, report
   const citeSuffix = isLead || isIntegrityAuditor ? "; cite checks/file:line." : ".";
   const reportPlacementLine =
     isReadOnlySubagent
-      ? "Final-response report contract: do NOT call write_file or edit files. Emit the complete Markdown evidence report as the standalone assistant chat response, beginning with '# Evidence Report'. If calling send_message in the same turn, keep the full report in that turn's response text; otherwise make it the exact closing response. Never follow it with filler."
+      ? "Final-response report contract: do NOT call write_file or edit files. Complete all read_file calls first; then call send_message once with your <= 500 B pointer (no report body in that step, and never pair send_message with read_file). Immediately after send_message returns, emit the complete Markdown evidence report beginning with '# Evidence Report' as your standalone closing response with no further tool calls or trailing filler."
       : isSwarm && workspaceIsolation !== "inherit"
         ? `Write '${workspaceIsolation}' working copy slot (no overwrite)${citeSuffix}`
         : `Write shared slot (no overwrite)${citeSuffix}`;
@@ -372,7 +372,7 @@ function buildSubagentSpec(spec, squadId, manifestPath, specialistNumber, report
   const isIsolatedSwarm = isSwarm && (workspaceIsolation === "share" || workspaceIsolation === "branch");
   const handoffInstructionLine = isSwarm
     ? isIsolatedSwarm
-      ? `1 post_message <= ${messageLimit} UTF-8 bytes (${swarmRecipient}): READY <Report slot> - wt="<abs-worktree-root>" <obs> | PARTIAL <Report slot> - wt="<abs-worktree-root>" <obs> | NO_REPORT - wt="<abs-worktree-root>" <reason>. Then swarm_wait.`
+      ? `1 post_message <= ${messageLimit} UTF-8 bytes (${swarmRecipient}): READY <Report slot> - wt="<abs-worktree-root>" <obs> | PARTIAL <Report slot> - wt="<abs-worktree-root>" <obs> | NO_REPORT - <reason>. Then swarm_wait.`
       : `1 post_message <= ${messageLimit} UTF-8 bytes (${swarmRecipient}): READY <Report slot> - <obs> | PARTIAL <Report slot> - <obs> | NO_REPORT - <reason>. Then swarm_wait.`
     : `1 send_message <= ${messageLimit} UTF-8 bytes: READY <Report slot> - <obs> | PARTIAL <Report slot> - <obs> | NO_REPORT - <reason>.`;
 

@@ -5,7 +5,7 @@ Reference for [`SKILL.md`](../SKILL.md).
 ## Pointer-Over-Wire Convention
 
 1. **Report slots:** Write reports to `scratch/agy-squad/squad-<id>/specialist-N/report.md` (or inside `share`/`branch` before `collect`; undeclared `tasks`/`n` shards fail `bundle`).
-2. **Single-line receipt (`<= 500` B):** No newlines; address `@coordinator` (both flat and wave-gated layered; append `wt="<abs-worktree-root>"` in `<note>` under `share`/`branch`). Accepts spaced `-`, `--`, or `—`:
+2. **Single-line receipt (`<= 500` B):** No newlines; address `@coordinator` (both flat and wave-gated layered; prefix `<note>` with `wt="<abs-worktree-root>" ` on `READY`/`PARTIAL` under `share`/`branch`). Accepts spaced `-`, `--`, or `—`:
    - `@coordinator READY <slot> - <note>` (also `--` or `—`)
    - `@coordinator PARTIAL <slot> -- <note and blocker>`
    - `@coordinator NO_REPORT - <reason>`

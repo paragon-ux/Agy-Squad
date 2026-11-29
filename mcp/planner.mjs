@@ -803,6 +803,9 @@ function planSquadCohort(
   if (readOnly !== undefined && typeof readOnly !== "boolean") {
     throw new Error("readOnly must be a boolean.");
   }
+  if (args?.readOnlySubagent === true && readOnly === false) {
+    throw new Error("readOnlySubagent: true cannot be combined with readOnly: false.");
+  }
   const normalizedReportRoot = reportRoot !== undefined ? normalizeReportRoot(reportRoot) : undefined;
 
   const { root, logicalRoot } = resolveWorkspaceRoots(argWorkspace, workspace);
@@ -854,7 +857,8 @@ function planSquadCohort(
     if (topology === "layered") {
       throw new Error("topology 'layered' requires a manifest with per-squad leads; use topology 'flat' (or omit topology) with task.");
     }
-    loadedSquads = deriveTaskSquads(task, roles, scopeFiles, { readOnly, roleScopes });
+    const effectiveTaskReadOnly = readOnly ?? (args?.readOnlySubagent === true ? true : undefined);
+    loadedSquads = deriveTaskSquads(task, roles, scopeFiles, { readOnly: effectiveTaskReadOnly, roleScopes });
     selectedManifest = "inline-task";
   } else if (manifest !== undefined) {
     if (scopeFiles !== undefined || roles !== undefined || readOnly !== undefined || roleScopes !== undefined) {
@@ -1527,6 +1531,9 @@ function planSquadCohort(
   const hasReadOnlySubagentSpecialists =
     executionMode === "subagent" &&
     workers.some(w => w.specialists.some(s => (s.typeName ?? s.Subagent?.TypeName) === READONLY_SUBAGENT_TYPE));
+  if (args?.readOnlySubagent === true && !hasReadOnlySubagentSpecialists) {
+    throw new Error("readOnlySubagent: true requires at least one readOnly: true specialist without an explicit typeName override.");
+  }
   const subagentIdMapArgs =
     executionMode === "subagent"
       ? workers
