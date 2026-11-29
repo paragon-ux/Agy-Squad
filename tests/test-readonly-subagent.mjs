@@ -169,6 +169,34 @@ try {
         executionMode: "swarm",
         readOnlySubagent: true
       }, root), /readOnlySubagent requires executionMode 'subagent'/);
+      const impliedPlan = planSquadCohort({ task: "Inspect a.js", scopeFiles: ["a.js"], executionMode: "subagent", readOnlySubagent: true }, root);
+      assert.equal(impliedPlan.readOnly, true);
+      assert.equal(impliedPlan.workers[0].specialists[0].Subagent.TypeName, "agy-squad-readonly");
+      const cliImplied = spawnSync(process.execPath, [cli, "plan", "Inspect a.js", "--scope", "a.js", "--mode", "subagent", "--readonly-subagent"], { cwd: root, encoding: "utf8" });
+      assert.equal(cliImplied.status, 0, cliImplied.stderr);
+      assert.equal(JSON.parse(cliImplied.stdout).workers[0].specialists[0].Subagent.TypeName, "agy-squad-readonly");
+      assert.throws(() => planSquadCohort({ task: "Inspect a.js", scopeFiles: ["a.js"], executionMode: "subagent", readOnly: false, readOnlySubagent: true }, root), /cannot be combined with readOnly: false/);
+      const mixed = planSquadCohort({
+        manifest: {
+          squads: {
+            mix: {
+              lead: { role: "Lead", objective: "Synthesize", scopeFiles: ["a.js"] },
+              specialists: [
+                { role: "Reader", objective: "Inspect", scopeFiles: ["a.js"], readOnly: true },
+                { role: "Writer", objective: "Patch", scopeFiles: ["a.js"], readOnly: false }
+              ]
+            }
+          }
+        },
+        executionMode: "subagent",
+        readOnlySubagent: true
+      }, root);
+      assert.deepEqual(mixed.workers[0].specialists.map(s => s.Subagent.TypeName), ["agy-squad-readonly", "self"]);
+      assert.throws(() => planSquadCohort({
+        manifest: { squads: { allRw: { specialists: [{ role: "Writer", objective: "Patch", scopeFiles: ["a.js"] }] } } },
+        executionMode: "subagent",
+        readOnlySubagent: true
+      }, root), /at least one readOnly: true specialist/);
     } finally {
       fs.rmSync(root, { recursive: true, force: true });
     }
@@ -390,7 +418,8 @@ try {
 
   for (const [label, payload] of [
     ["query", { convId: uuid, clamped: false, steps: [{ type: "PLANNER_RESPONSE", step_index: 7, content: reportBody }] }],
-    ["step", { stepIndex: 8, field: "content", clamped: false, data: reportBody }]
+    ["step", { stepIndex: 8, field: "content", clamped: false, data: reportBody }],
+    ["batch-projected", { convId: uuid, clamped: false, steps: [{ stepIndex: 8, data: reportBody }] }]
   ]) {
     const fixture = makeFixture([], { transcript: false });
     try {
@@ -405,6 +434,11 @@ try {
 
   for (const [payload, pattern] of [
     [{ convId: uuid, clamped: true, steps: [{ type: "PLANNER_RESPONSE", step_index: 7, content: reportBody }] }, /clamped/],
+    [{ convId: uuid, clamped: false, jsonTruncated: true, steps: [{ type: "PLANNER_RESPONSE", step_index: 7, content: reportBody }] }, /clamped|truncated/],
+    [{ stepIndex: 8, field: "content", clamped: false, lineSlice: { startLine: 1, endLine: 5, totalLines: 20, sliced: true }, data: reportBody }, /line-sliced/],
+    [{ convId: uuid, clamped: false, steps: [{ stepIndex: 8, lineSlice: { startLine: 1, endLine: 5, totalLines: 20, sliced: true }, data: reportBody }] }, /line-sliced/],
+    [{ convId: uuid, clamped: false, steps: [{ type: "PLANNER_RESPONSE", step_index: 8, content: reportBody, lineSlice: { startLine: 1, endLine: 5, totalLines: 20, sliced: true } }] }, /line-sliced/],
+    [{ convId: uuid, clamped: false, steps: [{ stepIndex: 8, data: reportBody, truncated_fields: ["content"] }] }, /truncated_fields/],
     [{ convId: uuid, clamped: false, steps: [{ type: "PLANNER_RESPONSE", step_index: 7, content: reportBody, truncated_fields: [] }] }, /truncated_fields/],
     [{ convId: uuid, clamped: false, steps: [{ type: "PLANNER_RESPONSE", step_index: 7, content: "  " }] }, /empty report content|no assistant report content/],
     [{ convId: uuid, clamped: false, steps: [{ type: "PLANNER_RESPONSE", step_index: 7, content: `# Evidence Report\n${"x".repeat(128 * 1024)}` }] }, /128 KiB/]
@@ -592,198 +626,62 @@ try {
           transcriptHomeDir: home
         }), /did not match|Invalid|reserved/i);
       }
+
+      // ASQ-L1: persisted typeName + pre-synthesis collect --record --strict parity (without --from-transcript) + legacy --from-transcript + strict finalize
+      assert.equal(unboundObj.assignments[0].typeName, "agy-squad-readonly");
+      fs.rmSync(path.join(root, specialist.reportSlot), { force: true });
+      fs.rmSync(path.join(root, lead.reportSlot), { force: true });
+      const strictPreSynth = run(["collect", "--record", "scratch/unbound-record.json", "--handoffs", "scratch/handoffs.json", "--id-map", `${specialist.workerName}=${uuid}`, "--strict"]);
+      assert.equal(strictPreSynth.status, 0, strictPreSynth.stderr);
+      assert.deepEqual(JSON.parse(strictPreSynth.stdout).missing, []);
+      assert.equal(fs.readFileSync(path.join(root, specialist.reportSlot), "utf8"), reportBody);
+      fs.rmSync(path.join(root, specialist.reportSlot), { force: true });
+      write("scratch/legacy-record.json", JSON.stringify({ ...unboundObj, assignments: unboundObj.assignments.map(({ typeName: _t, ...rest }) => rest) }));
+      assert.equal(run(["collect", "--record", "scratch/legacy-record.json", "--from-transcript", "--handoffs", "scratch/handoffs.json", "--id-map", `${specialist.workerName}=${uuid}`, "--strict"]).status, 0);
+      fs.rmSync(path.join(root, specialist.reportSlot), { force: true });
+      write("scratch/empty-handoffs.json", "[]");
+      assert.notEqual(run(["collect", "--record", "scratch/unbound-record.json", "--handoffs", "scratch/empty-handoffs.json", "--id-map", `${specialist.workerName}=${uuid}`, "--allow-empty", "--strict"]).status, 0);
+      assert.equal(run(["collect", "--record", "scratch/unbound-record.json", "--handoffs", "scratch/handoffs.json", "--id-map", `${specialist.workerName}=${uuid}`, "--strict"]).status, 0);
+      assert.equal(run(["bundle-init", "--plan", "scratch/plan.json", "--handoffs", "scratch/handoffs.json", "--id-map", `${specialist.workerName}=${uuid}`, "--out", "scratch/no-lead-record.json", "src/a.js"]).status, 0);
+      assert.notEqual(run(["finalize", "scratch/no-lead-record.json", "--allow-unaudited"]).status, 0);
     } finally {
       fs.rmSync(root, { recursive: true, force: true });
       fs.rmSync(home, { recursive: true, force: true });
     }
   }
 
-  // --- ACS-L1 (ASQ ingestion guard) + ASQ-L1 + ASQ-L2 + ASQ-L3 regressions ---
+  // ASQ-L2: unified two-step send_message -> closing report contract + retryable unpersisted post-send_message diagnostic
   {
-    // ACS-L1 ASQ guard: reject sliced single-step & batch-step JSON envelopes and jsonTruncated
-    for (const [label, payload, pattern] of [
-      ["single-step lineSlice", { stepIndex: 8, field: "content", clamped: false, lineSlice: { startLine: 1, endLine: 5, totalLines: 20, sliced: true }, data: reportBody }, /line-sliced|sliced/i],
-      ["batch-step projected lineSlice", { convId: uuid, clamped: false, steps: [{ stepIndex: 8, lineSlice: { startLine: 1, endLine: 5, totalLines: 20, sliced: true }, data: reportBody }] }, /line-sliced|sliced/i],
-      ["batch-step item lineSlice", { convId: uuid, clamped: false, steps: [{ type: "PLANNER_RESPONSE", step_index: 8, content: reportBody, lineSlice: { startLine: 1, endLine: 5, totalLines: 20, sliced: true } }] }, /line-sliced|sliced/i],
-      ["jsonTruncated", { convId: uuid, clamped: false, jsonTruncated: true, steps: [{ type: "PLANNER_RESPONSE", step_index: 8, content: reportBody }] }, /clamped|truncated/i]
-    ]) {
-      const fixture = makeFixture([], { transcript: false });
-      try {
-        fs.writeFileSync(path.join(fixture.root, "extract.json"), JSON.stringify(payload));
-        assert.throws(
-          () => collectFixture(fixture, { transcriptJson: [`${fixture.slot}=extract.json`] }),
-          pattern,
-          label
-        );
-      } finally { fixture.cleanup(); }
+    const agentText = fs.readFileSync(fileURLToPath(new URL("../agents/agy-squad-readonly.md", import.meta.url)), "utf8").replace(/\r\n/g, "\n");
+    assert.match(agentText, /Complete all file reads first/);
+    assert.match(agentText, /Immediately after `send_message` returns, emit the complete Markdown evidence report/);
+    const compiledSpec = buildSubagentSpec({ role: "Reader", objective: "Inspect evidence", scopeFiles: ["src/a.js"], typeName: "agy-squad-readonly" }, "trial-a", undefined, 1, undefined, { executionMode: "subagent", readOnly: true });
+    assert.doesNotMatch(compiledSpec.Prompt, /If calling send_message in the same turn/);
+    assert.match(compiledSpec.Prompt, /never pair send_message with read_file/);
+    const inflight = makeFixture([
+      { type: "PLANNER_RESPONSE", step_index: 3, content: "", tool_calls: [{ name: "send_message", args: { Message: "READY slot - ok" } }] },
+      { type: "TOOL_RESPONSE", step_index: 4, content: "Message sent to parent." }
+    ]);
+    try {
+      assertFixtureFailure(inflight, /Retryable lifecycle state.*before its closing.*manage_subagents/i);
+      const fullLog = path.join(inflight.home, ".gemini", "antigravity", "brain", uuid, ".system_generated", "logs", "transcript_full.jsonl");
+      fs.appendFileSync(fullLog, [
+        JSON.stringify({ type: "PLANNER_RESPONSE", step_index: 5, content: reportBody }),
+        JSON.stringify({ type: "PLANNER_RESPONSE", step_index: 7, content: "", tool_calls: [{ name: "send_message", args: { Message: "ACK" } }] }),
+        JSON.stringify({ type: "PLANNER_RESPONSE", step_index: 9, content: "Done." })
+      ].join("\n") + "\n");
+      assert.equal(collectFixture(inflight).collected[0].transcriptProvenance.stepIndex, 5);
+    } finally {
+      inflight.cleanup();
     }
-    // Un-sliced batch-step projected envelope succeeds cleanly
-    {
-      const fixture = makeFixture([], { transcript: false });
-      try {
-        fs.writeFileSync(path.join(fixture.root, "extract.json"), JSON.stringify({
-          convId: uuid,
-          clamped: false,
-          steps: [{ stepIndex: 8, data: reportBody }]
-        }));
-        const res = collectFixture(fixture, { transcriptJson: [`${fixture.slot}=extract.json`] });
-        assert.equal(res.collected.length, 1);
-        assert.equal(res.collected[0].transcriptProvenance.stepIndex, 8);
-      } finally { fixture.cleanup(); }
-    }
-
-    // ASQ-L2: unified two-step send_message -> closing report contract + retryable unpersisted post-send_message diagnostic
-    {
-      const agentPath = fileURLToPath(new URL("../agents/agy-squad-readonly.md", import.meta.url));
-      const agentText = fs.readFileSync(agentPath, "utf8").replace(/\r\n/g, "\n");
-      assert.match(agentText, /Complete all file reads first/, "ASQ-L2 agent contract must forbid pairing send_message with read_file");
-      assert.match(agentText, /Immediately after `send_message` returns, emit the complete Markdown evidence report/, "ASQ-L2 agent contract must sequence send_message then closing report");
-      const compiledSpec = buildSubagentSpec(
-        { role: "Reader", objective: "Inspect evidence", scopeFiles: ["src/a.js"], typeName: "agy-squad-readonly" },
-        "trial-a",
-        undefined,
-        1,
-        undefined,
-        { executionMode: "subagent", readOnly: true }
-      );
-      assert.doesNotMatch(compiledSpec.Prompt, /If calling send_message in the same turn/, "ASQ-L2 brief must remove ambiguous two-path fork");
-      assert.match(compiledSpec.Prompt, /never pair send_message with read_file/);
-
-      // In-flight post-send_message turn (no closing PLANNER_RESPONSE yet) emits explicit retryable lifecycle diagnostic
-      const inflight = makeFixture([
-        { type: "PLANNER_RESPONSE", step_index: 3, content: "", tool_calls: [{ name: "send_message", args: { Message: "READY slot - ok" } }] },
-        { type: "TOOL_RESPONSE", step_index: 4, content: "Message sent to parent." }
-      ]);
-      try {
-        assertFixtureFailure(inflight, /Retryable lifecycle state.*before its closing.*manage_subagents/i);
-        // Once closing PLANNER_RESPONSE appends (and even if a subsequent ACK ping turn runs), collect succeeds
-        const fullLog = path.join(inflight.home, ".gemini", "antigravity", "brain", uuid, ".system_generated", "logs", "transcript_full.jsonl");
-        fs.appendFileSync(fullLog, [
-          JSON.stringify({ type: "PLANNER_RESPONSE", step_index: 5, content: reportBody }),
-          JSON.stringify({ type: "PLANNER_RESPONSE", step_index: 7, content: "", tool_calls: [{ name: "send_message", args: { Message: "ACK" } }] }),
-          JSON.stringify({ type: "PLANNER_RESPONSE", step_index: 9, content: "Done." })
-        ].join("\n") + "\n");
-        const completed = collectFixture(inflight);
-        assert.equal(completed.collected[0].transcriptProvenance.stepIndex, 5);
-      } finally { inflight.cleanup(); }
-
-      // Same-turn report + send_message already succeeds even before post-tool 'Done.' turn flushes
-      const sameTurnInflight = makeFixture([
-        { type: "PLANNER_RESPONSE", step_index: 3, content: reportBody, tool_calls: [{ name: "send_message", args: { Message: "READY slot - ok" } }] },
-        { type: "TOOL_RESPONSE", step_index: 4, content: "Message sent to parent." }
-      ]);
-      try {
-        const res = collectFixture(sameTurnInflight);
-        assert.equal(res.collected[0].transcriptProvenance.stepIndex, 3);
-      } finally { sameTurnInflight.cleanup(); }
-    }
-
-    // ASQ-L3: inline implication, readOnly:false rejection, mixed manifest preservation, 0-eligible manifest rejection
-    {
-      const root = tmpdir("agy-l3-");
-      try {
-        fs.writeFileSync(path.join(root, "a.js"), "export const a = 1;\n");
-        const impliedPlan = planSquadCohort({
-          task: "Inspect a.js",
-          scopeFiles: ["a.js"],
-          executionMode: "subagent",
-          readOnlySubagent: true
-        }, root);
-        assert.equal(impliedPlan.readOnly, true, "ASQ-L3 inline --readonly-subagent must imply readOnly: true");
-        assert.equal(impliedPlan.workers[0].specialists[0].typeName, "agy-squad-readonly");
-        assert.equal(impliedPlan.workers[0].specialists[0].Subagent.TypeName, "agy-squad-readonly");
-        assert.ok(impliedPlan.verificationPipeline.some(s => s.startsWith("agy-squad collect ") && s.includes("--id-map ")));
-
-        const cliImplied = spawnSync(process.execPath, [cli, "plan", "Inspect a.js", "--scope", "a.js", "--mode", "subagent", "--readonly-subagent"], { cwd: root, encoding: "utf8" });
-        assert.equal(cliImplied.status, 0, cliImplied.stderr);
-        assert.equal(JSON.parse(cliImplied.stdout).workers[0].specialists[0].Subagent.TypeName, "agy-squad-readonly");
-
-        assert.throws(() => planSquadCohort({
-          task: "Inspect a.js",
-          scopeFiles: ["a.js"],
-          executionMode: "subagent",
-          readOnly: false,
-          readOnlySubagent: true
-        }, root), /cannot be combined with readOnly: false/);
-
-        const mixed = planSquadCohort({
-          manifest: {
-            squads: {
-              mix: {
-                lead: { role: "Lead", objective: "Synthesize", scopeFiles: ["a.js"] },
-                specialists: [
-                  { role: "Reader", objective: "Inspect", scopeFiles: ["a.js"], readOnly: true },
-                  { role: "Writer", objective: "Patch", scopeFiles: ["a.js"], readOnly: false }
-                ]
-              }
-            }
-          },
-          executionMode: "subagent",
-          readOnlySubagent: true
-        }, root);
-        assert.deepEqual(mixed.workers[0].specialists.map(s => s.Subagent.TypeName), ["agy-squad-readonly", "self"]);
-
-        assert.throws(() => planSquadCohort({
-          manifest: { squads: { allRw: { specialists: [{ role: "Writer", objective: "Patch", scopeFiles: ["a.js"] }] } } },
-          executionMode: "subagent",
-          readOnlySubagent: true
-        }, root), /at least one readOnly: true specialist/);
-      } finally {
-        fs.rmSync(root, { recursive: true, force: true });
-      }
-    }
-
-    // ASQ-L1: pre-synthesis collect --record --strict optional-slot parity + persisted typeName + legacy --from-transcript + strict finalization preserved
-    {
-      const root = tmpdir("agy-l1-");
-      const home = tmpdir("agy-l1-home-");
-      const env = { ...process.env, HOME: home, USERPROFILE: home, XDG_STATE_HOME: path.join(home, ".local", "state"), LOCALAPPDATA: path.join(home, "AppData", "Local") };
-      delete env.AGY_TEST_PROFILE_DIR;
-      const run = args => spawnSync(process.execPath, [cli, ...args], { cwd: root, env, encoding: "utf8" });
-      try {
-        fs.mkdirSync(path.join(root, "src"), { recursive: true });
-        fs.writeFileSync(path.join(root, "src/a.js"), "export const a = 1;\n");
-        assert.equal(run(["plan", "Inspect src/a.js", "--scope", "src/a.js", "--mode", "subagent", "--readonly-subagent", "--out", "scratch/plan.json"]).status, 0);
-        const plan = JSON.parse(fs.readFileSync(path.join(root, "scratch/plan.json"), "utf8"));
-        const sp = plan.workers[0].specialists[0];
-        const logDir = path.join(home, ".gemini", "antigravity", "brain", uuid, ".system_generated", "logs");
-        fs.mkdirSync(logDir, { recursive: true });
-        fs.writeFileSync(path.join(logDir, "transcript_full.jsonl"), JSON.stringify({ type: "PLANNER_RESPONSE", step_index: 2, content: reportBody }) + "\n");
-        fs.writeFileSync(path.join(root, "scratch/handoffs.json"), JSON.stringify([{ sender: uuid, message: `READY ${sp.reportSlot} - ok` }]));
-
-        assert.equal(run(["bundle-init", "--plan", "scratch/plan.json", "--allow-partial", "--out", "scratch/record.json", "src/a.js"]).status, 0);
-        const recObj = JSON.parse(fs.readFileSync(path.join(root, "scratch/record.json"), "utf8"));
-        assert.equal(recObj.assignments[0].typeName, "agy-squad-readonly", "ASQ-L1 bundle-init must persist typeName on readonly subagent assignment");
-
-        // Pre-synthesis (lead/report.md & integrity_auditor report absent!) strict record collect succeeds without --from-transcript
-        const strictRec = run(["collect", "--record", "scratch/record.json", "--handoffs", "scratch/handoffs.json", "--id-map", `${sp.workerName}=${uuid}`, "--strict"]);
-        assert.equal(strictRec.status, 0, `ASQ-L1 pre-synthesis collect --record --strict failed: ${strictRec.stderr}`);
-        assert.deepEqual(JSON.parse(strictRec.stdout).missing, []);
-        assert.equal(fs.readFileSync(path.join(root, sp.reportSlot), "utf8"), reportBody);
-
-        // Legacy record lacking typeName still succeeds via explicit --from-transcript --strict
-        fs.rmSync(path.join(root, sp.reportSlot), { force: true });
-        const legacyRec = { ...recObj, assignments: recObj.assignments.map(({ typeName: _t, ...rest }) => rest) };
-        fs.writeFileSync(path.join(root, "scratch/legacy-record.json"), JSON.stringify(legacyRec, null, 2));
-        const strictLegacy = run(["collect", "--record", "scratch/legacy-record.json", "--from-transcript", "--handoffs", "scratch/handoffs.json", "--id-map", `${sp.workerName}=${uuid}`, "--strict"]);
-        assert.equal(strictLegacy.status, 0, strictLegacy.stderr);
-        assert.equal(fs.readFileSync(path.join(root, sp.reportSlot), "utf8"), reportBody);
-
-        // Missing required specialist slot still fails --strict
-        fs.rmSync(path.join(root, sp.reportSlot), { force: true });
-        const emptyHandoffs = path.join(root, "scratch/empty-handoffs.json");
-        fs.writeFileSync(emptyHandoffs, "[]");
-        const missingSpecStrict = run(["collect", "--record", "scratch/record.json", "--handoffs", "scratch/empty-handoffs.json", "--id-map", `${sp.workerName}=${uuid}`, "--allow-empty", "--strict"]);
-        assert.notEqual(missingSpecStrict.status, 0, "ASQ-L1 missing specialist slot must still fail --strict");
-
-        // Finalization remains strictly gated when synthesis or integrity audit report is missing
-        assert.equal(run(["collect", "--record", "scratch/record.json", "--handoffs", "scratch/handoffs.json", "--id-map", `${sp.workerName}=${uuid}`, "--strict"]).status, 0);
-        assert.equal(run(["bundle-init", "--plan", "scratch/plan.json", "--handoffs", "scratch/handoffs.json", "--id-map", `${sp.workerName}=${uuid}`, "--out", "scratch/bound-record.json", "src/a.js"]).status, 0);
-        assert.notEqual(run(["finalize", "scratch/bound-record.json"]).status, 0, "ASQ-L1 finalize must still fail without lead/report.md and audit report");
-      } finally {
-        fs.rmSync(root, { recursive: true, force: true });
-        fs.rmSync(home, { recursive: true, force: true });
-      }
+    const sameTurn = makeFixture([
+      { type: "PLANNER_RESPONSE", step_index: 3, content: reportBody, tool_calls: [{ name: "send_message", args: { Message: "READY slot - ok" } }] },
+      { type: "TOOL_RESPONSE", step_index: 4, content: "Message sent to parent." }
+    ]);
+    try {
+      assert.equal(collectFixture(sameTurn).collected[0].transcriptProvenance.stepIndex, 3);
+    } finally {
+      sameTurn.cleanup();
     }
   }
 

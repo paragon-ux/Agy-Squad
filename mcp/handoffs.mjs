@@ -138,40 +138,29 @@ function parseLeadingWtFromNote(note) {
   if (body[0] === '"' || body[0] === "'") {
     const closeIdx = body.indexOf(body[0], 1);
     if (closeIdx <= 1) return null;
-    worktree = body.slice(1, closeIdx).trim();
+    worktree = body.slice(1, closeIdx);
     rest = body.slice(closeIdx + 1);
   } else {
     const stopIdx = body.search(/[\s;,)"']/);
-    worktree = (stopIdx === -1 ? body : body.slice(0, stopIdx)).trim();
+    worktree = stopIdx === -1 ? body : body.slice(0, stopIdx);
     rest = stopIdx === -1 ? "" : body.slice(stopIdx);
   }
-  if (!worktree || (rest && !/^\s/.test(rest))) return null;
+  if (!worktree.trim() || (rest && !/^\s/.test(rest))) return null;
   return { worktree, rest: rest.trim() };
 }
 
 function parsePointerReceipt(parsedMessage, report) {
-  for (const verb of ["READY", "PARTIAL"]) {
+  for (const [status, head] of [["READY", `READY ${report}`], ["PARTIAL", `PARTIAL ${report}`], ["NO_REPORT", "NO_REPORT"]]) {
     for (const sep of RECEIPT_SEPARATORS) {
-      const prefix = `${verb} ${report}${sep}`;
-      if (parsedMessage.startsWith(prefix)) {
-        const note = parsedMessage.slice(prefix.length);
-        const wtParsed = parseLeadingWtFromNote(note);
-        if (wtParsed !== undefined) {
-          return wtParsed && wtParsed.rest ? { status: verb, worktree: wtParsed.worktree } : null;
-        }
-        return note.trim() ? { status: verb } : null;
-      }
-    }
-  }
-  for (const sep of RECEIPT_SEPARATORS) {
-    const prefix = `NO_REPORT${sep}`;
-    if (parsedMessage.startsWith(prefix)) {
+      const prefix = `${head}${sep}`;
+      if (!parsedMessage.startsWith(prefix)) continue;
       const note = parsedMessage.slice(prefix.length);
       const wtParsed = parseLeadingWtFromNote(note);
       if (wtParsed !== undefined) {
-        return wtParsed && wtParsed.rest ? { status: "NO_REPORT" } : null;
+        if (!wtParsed?.rest) return null;
+        return status === "NO_REPORT" ? { status } : { status, worktree: wtParsed.worktree };
       }
-      return note.trim() ? { status: "NO_REPORT" } : null;
+      return note.trim() ? { status } : null;
     }
   }
   return null;
@@ -1505,51 +1494,42 @@ function discoverSingleSquadAuditSlotsIfMatching(sources, squadId, rootPrefix) {
   return matching;
 }
 
-function parseStandaloneSlotReceiptWorktree(stripped) {
-  const verb = stripped.startsWith("READY ")
-    ? "READY"
-    : stripped.startsWith("PARTIAL ")
-      ? "PARTIAL"
-      : null;
-  if (!verb) return null;
-  const afterVerb = stripped.slice(verb.length + 1);
+function extractReceiptWorktree(item, expectedSlot) {
+  let rawMsg = "";
+  let explicitWt = null;
+  if (typeof item === "string") {
+    rawMsg = stripReceiptPrefix(item);
+  } else if (item && typeof item === "object" && typeof item.message === "string") {
+    rawMsg = stripReceiptPrefix(item.message);
+    if (typeof item.worktree === "string" && item.worktree.trim()) {
+      explicitWt = item.worktree;
+    }
+  }
+  if (!rawMsg) return null;
+  if (expectedSlot !== undefined) {
+    const parsed = parsePointerReceipt(rawMsg, expectedSlot);
+    if (!parsed || parsed.status === "NO_REPORT") return null;
+    return parsed.worktree ?? explicitWt;
+  }
+  let afterVerb = "";
+  if (rawMsg.startsWith("READY ")) afterVerb = rawMsg.slice(6);
+  else if (rawMsg.startsWith("PARTIAL ")) afterVerb = rawMsg.slice(8);
+  if (!afterVerb) return null;
   for (const sep of RECEIPT_SEPARATORS) {
-    let searchFrom = 0;
+    let from = 0;
     while (true) {
-      const sepIdx = afterVerb.indexOf(sep, searchFrom);
-      if (sepIdx === -1) break;
-      const candidateSlot = afterVerb.slice(0, sepIdx);
-      const squadIdx = candidateSlot.lastIndexOf("/squad-");
-      if (squadIdx > 0 && REPORT_TAIL_RE.test(candidateSlot.slice(squadIdx + 1))) {
-        const parsed = parsePointerReceipt(stripped, candidateSlot);
-        if (parsed) return parsed.worktree ?? null;
+      const idx = afterVerb.indexOf(sep, from);
+      if (idx === -1) break;
+      const slot = afterVerb.slice(0, idx);
+      const sqIdx = slot.lastIndexOf("/squad-");
+      if (sqIdx > 0 && REPORT_TAIL_RE.test(slot.slice(sqIdx + 1))) {
+        const parsed = parsePointerReceipt(rawMsg, slot);
+        if (parsed) return parsed.worktree ?? explicitWt;
       }
-      searchFrom = sepIdx + 1;
+      from = idx + 1;
     }
   }
   return null;
-}
-
-function extractReceiptWorktree(item, expectedSlot) {
-  if (typeof item === "string") {
-    const stripped = stripReceiptPrefix(item);
-    return expectedSlot !== undefined
-      ? (parsePointerReceipt(stripped, expectedSlot)?.worktree ?? null)
-      : parseStandaloneSlotReceiptWorktree(stripped);
-  }
-  if (!item || typeof item !== "object") return null;
-  const rawMsg = typeof item.message === "string" ? stripReceiptPrefix(item.message) : "";
-  if (rawMsg) {
-    if (RECEIPT_SEPARATORS.some(sep => rawMsg.startsWith(`NO_REPORT${sep}`))) return null;
-    if (expectedSlot !== undefined) {
-      const parsed = parsePointerReceipt(rawMsg, expectedSlot);
-      if (!parsed || parsed.status === "NO_REPORT") return null;
-      if (parsed.worktree) return parsed.worktree;
-      return typeof item.worktree === "string" && item.worktree.trim() ? item.worktree.trim() : null;
-    }
-    return parseStandaloneSlotReceiptWorktree(rawMsg);
-  }
-  return typeof item.worktree === "string" && item.worktree.trim() ? item.worktree.trim() : null;
 }
 
 function extractWorktreePathsFromHandoffs(handoffs) {
@@ -1572,8 +1552,8 @@ function gitWorktreeIdentity(dir) {
     timeout: 3000
   });
   if (result.status !== 0) return null;
-  const lines = result.stdout.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
-  if (lines.length < 2) return null;
+  const lines = result.stdout.replace(/\r?\n$/, "").split(/\r?\n/);
+  if (lines.length !== 2 || !lines[0] || !lines[1]) return null;
   try {
     return {
       topLevel: fs.realpathSync.native(path.resolve(dir, lines[0])),
@@ -1601,6 +1581,16 @@ function validateWorkerWorktreeRoot(root, candidate) {
     throw new Error(`Untrusted worker worktree: ${candidate}. Authorize a source explicitly with --from <dir>.`);
   }
   return real;
+}
+
+function claimIsolatedWorktree(claimed, real, slot, label, noun) {
+  const conflict = claimed.find(c => c.slot !== slot && isExpectedRealPath(c.real, real));
+  if (conflict) {
+    throw new Error(`Conflicting isolated worktree '${label}': claimed by multiple worker ${noun} ('${conflict.slot}' and '${slot}').`);
+  }
+  if (!claimed.some(c => c.slot === slot && isExpectedRealPath(c.real, real))) {
+    claimed.push({ real, slot });
+  }
 }
 
 const READONLY_SUBAGENT_TYPE = "agy-squad-readonly";
@@ -1760,22 +1750,20 @@ function parseTranscriptReportJsonl(filePath, conversationId) {
         }
         throw new Error(`Transcript '${conversationId}' has a malformed JSONL record before the final line.`);
       }
-      if (item?.type === "PLANNER_RESPONSE") {
-        const rawIdx = Number(item.step_index);
-        const validIdx = Number.isSafeInteger(rawIdx) && rawIdx >= 0 ? rawIdx : null;
+      if (item?.type !== "PLANNER_RESPONSE") return;
+      const stepIndex = Number(item.step_index);
+      const validStep = Number.isSafeInteger(stepIndex) && stepIndex >= 0;
+      if (validStep) {
         const tcs = Array.isArray(item.tool_calls) ? item.tool_calls : [];
-        if (validIdx !== null) {
-          if (tcs.some(tc => (tc?.name || tc?.tool_name) === "send_message")) {
-            if (lastSendMessageStep === null || validIdx > lastSendMessageStep) lastSendMessageStep = validIdx;
-          }
-          if (tcs.length === 0 && (lastTerminalPlannerStep === null || validIdx > lastTerminalPlannerStep)) {
-            lastTerminalPlannerStep = validIdx;
-          }
+        if (tcs.some(tc => (tc?.name || tc?.tool_name) === "send_message")) {
+          lastSendMessageStep = Math.max(lastSendMessageStep ?? -1, stepIndex);
+        }
+        if (tcs.length === 0) {
+          lastTerminalPlannerStep = Math.max(lastTerminalPlannerStep ?? -1, stepIndex);
         }
       }
-      if (item?.type !== "PLANNER_RESPONSE" || typeof item.content !== "string" || !item.content.trim().startsWith("# Evidence Report")) return;
-      const stepIndex = Number(item.step_index);
-      if (!Number.isSafeInteger(stepIndex) || stepIndex < 0) {
+      if (typeof item.content !== "string" || !item.content.trim().startsWith("# Evidence Report")) return;
+      if (!validStep) {
         throw new Error(`Final '# Evidence Report' response in transcript '${conversationId}' lacks a valid step_index.`);
       }
       reportHashes.add(sha256(Buffer.from(item.content, "utf8")));
@@ -1844,16 +1832,12 @@ function extractAcsJsonReport(root, rawFilePath, verifiedDirs) {
   const absTarget = workspacePath(root, relCandidate, verifiedDirs);
   const opened = readOpenedFileWithStat(absTarget, rawFilePath, { maxBytes: MAX_TRANSCRIPT_JSON_BYTES });
   const parsed = JSON.parse(decodeUtf8(opened.bytes, rawFilePath));
-  const isLineSlicedObj = obj =>
-    Boolean(
-      obj &&
-      typeof obj === "object" &&
-      (obj.sliced === true ||
-        obj.lineSlice?.sliced === true ||
-        (obj.lineSlice &&
-          typeof obj.lineSlice === "object" &&
-          (obj.lineSlice.startLine !== 1 || obj.lineSlice.endLine !== obj.lineSlice.totalLines)))
-    );
+  const isLineSlicedObj = (obj) => {
+    if (!obj || typeof obj !== "object") return false;
+    if (obj.sliced === true || obj.lineSlice?.sliced === true) return true;
+    const ls = obj.lineSlice;
+    return Boolean(ls && typeof ls === "object" && (ls.startLine !== 1 || ls.endLine !== ls.totalLines));
+  };
   if (parsed?.clamped === true || parsed?.jsonTruncated === true) {
     throw new Error(`Agy-Context-Saver transcript JSON is clamped or truncated: ${rawFilePath}`);
   }
@@ -1871,26 +1855,21 @@ function extractAcsJsonReport(root, rawFilePath, verifiedDirs) {
     if (records.some(r => r?.clamped === true || isLineSlicedObj(r) || isLineSlicedObj(r?.step))) {
       throw new Error(`Agy-Context-Saver transcript JSON batch entry is line-sliced or clamped: ${rawFilePath}`);
     }
-    const projectedBatch = records.filter(r => r && typeof r.data === "string" && r.data.trim());
-    if (projectedBatch.length > 0 && !records.some(r => typeof (r?.step ?? r)?.type === "string")) {
-      const markerProj = projectedBatch.filter(r => r.data.trim().startsWith("# Evidence Report"));
-      if (new Set(markerProj.map(r => r.data)).size > 1) {
-        throw new Error(`Agy-Context-Saver transcript JSON has ambiguous '# Evidence Report' responses: ${rawFilePath}`);
+    const unwrapped = records.map((r) => {
+      if (r && typeof r.step === "object" && r.step) return r.step;
+      if (r && typeof r.data === "string" && r.type === undefined) {
+        return { ...r, type: "PLANNER_RESPONSE", step_index: r.stepIndex, content: r.data };
       }
-      const selProj = (markerProj.length > 0 ? markerProj : projectedBatch).at(-1);
-      content = selProj.data;
-      stepIndex = Number.isFinite(Number(selProj.stepIndex)) ? Number(selProj.stepIndex) : null;
-    } else {
-      const unwrapped = records.map(r => (r && typeof r.step === "object" && r.step ? r.step : r));
-      const candidates = unwrapped.filter(item => item?.type === "PLANNER_RESPONSE" && typeof item.content === "string" && item.content.trim());
-      const marker = candidates.filter(item => item.content.trim().startsWith("# Evidence Report"));
-      if (new Set(marker.map(item => item.content)).size > 1) throw new Error(`Agy-Context-Saver transcript JSON has ambiguous '# Evidence Report' responses: ${rawFilePath}`);
-      const selected = (marker.length > 0 ? marker : candidates).at(-1);
-      if (!selected) throw new Error(`Agy-Context-Saver transcript JSON has no assistant report content: ${rawFilePath}`);
-      if (Object.hasOwn(selected, "truncated_fields")) throw new Error(`Agy-Context-Saver transcript JSON selected item has truncated_fields: ${rawFilePath}`);
-      content = selected.content;
-      stepIndex = Number.isFinite(Number(selected.step_index)) ? Number(selected.step_index) : null;
-    }
+      return r;
+    });
+    const candidates = unwrapped.filter(item => item?.type === "PLANNER_RESPONSE" && typeof item.content === "string" && item.content.trim());
+    const marker = candidates.filter(item => item.content.trim().startsWith("# Evidence Report"));
+    if (new Set(marker.map(item => item.content)).size > 1) throw new Error(`Agy-Context-Saver transcript JSON has ambiguous '# Evidence Report' responses: ${rawFilePath}`);
+    const selected = (marker.length > 0 ? marker : candidates).at(-1);
+    if (!selected) throw new Error(`Agy-Context-Saver transcript JSON has no assistant report content: ${rawFilePath}`);
+    if (Object.hasOwn(selected, "truncated_fields")) throw new Error(`Agy-Context-Saver transcript JSON selected item has truncated_fields: ${rawFilePath}`);
+    content = selected.content;
+    stepIndex = Number.isFinite(Number(selected.step_index)) ? Number(selected.step_index) : null;
   }
   if (typeof content !== "string" || !content.trim()) throw new Error(`Agy-Context-Saver transcript JSON has empty report content: ${rawFilePath}`);
   const bytes = Buffer.byteLength(content, "utf8");
@@ -1960,21 +1939,7 @@ function collectReportSlots(root, options = {}) {
   const overrideRoot = reportRoot !== undefined ? normalizeReportRoot(reportRoot) : undefined;
   const transcriptMappings = parseTranscriptJsonMappings(transcriptJson);
   const readonlyWorkers = new Map();
-  if (plan?.executionMode === "subagent" && Array.isArray(plan.workers)) {
-    for (const worker of plan.workers) {
-      if (squadId !== undefined && worker?.squadId !== squadId) continue;
-      for (const specialist of Array.isArray(worker?.specialists) ? worker.specialists : []) {
-        const specialistType = specialist?.typeName ?? specialist?.Subagent?.TypeName;
-        if (specialistType === READONLY_SUBAGENT_TYPE && typeof specialist.reportSlot === "string") {
-          const resolvedSlot = overrideRoot !== undefined ? rebaseSlotReportRoot(specialist.reportSlot, overrideRoot) : specialist.reportSlot;
-          readonlyWorkers.set(resolvedSlot, specialist.workerName);
-        }
-      }
-    }
-  }
-
   const explicitResolvedSources = [];
-  const seenExplicitReal = new Set();
   for (const src of sources) {
     if (typeof src !== "string" || !src.trim()) {
       throw new Error("Worktree --from path must be a nonempty directory path.");
@@ -1991,9 +1956,7 @@ function collectReportSlots(root, options = {}) {
     if (isExpectedRealPath(root, realSrc)) {
       throw new Error(`Worktree source '${src}' resolves to the coordinator workspace itself.`);
     }
-    const seenKey = process.platform === "win32" ? realSrc.toLowerCase() : realSrc;
-    if (!seenExplicitReal.has(seenKey)) {
-      seenExplicitReal.add(seenKey);
+    if (!explicitResolvedSources.some(s => isExpectedRealPath(s.real, realSrc))) {
       explicitResolvedSources.push({ raw: src, real: realSrc, senders: null });
     }
   }
@@ -2012,7 +1975,6 @@ function collectReportSlots(root, options = {}) {
       optionalPlanInheritSlots.add(resolvedSlot);
     }
   };
-  const senderSlots = new Map();
   const cohortSenderSlots = new Map();
   const slotWorkerNames = new Map();
   const workerKeyToSlot = new Map();
@@ -2048,15 +2010,6 @@ function collectReportSlots(root, options = {}) {
       if (norm) cohortSenderSlots.set(norm, resolvedSlot);
     }
   };
-  const bindSender = (sender, slot) => {
-    if (typeof sender === "string" && sender.trim() && typeof slot === "string") {
-      const resolvedSlot = rebaseIfNeeded(slot);
-      const trimmed = sender.trim();
-      senderSlots.set(trimmed, resolvedSlot);
-      const norm = normalizeUuid(trimmed);
-      if (norm) senderSlots.set(norm, resolvedSlot);
-    }
-  };
   const bindSlotConversationId = (slotRel, rawId, requireUuid = false, sourceLabel = "binding") => {
     if (typeof rawId !== "string") {
       if (requireUuid) throw new Error(`Invalid ${sourceLabel} conversation UUID for '${slotRel}'.`);
@@ -2084,7 +2037,6 @@ function collectReportSlots(root, options = {}) {
     }
     if (targetSlotSet.has(slotRel) && !optionalPlanInheritSlots.has(slotRel)) {
       cohortSenderSlots.set(canonicalId, slotRel);
-      if (!inheritSlotSet.has(slotRel)) senderSlots.set(canonicalId, slotRel);
     }
   };
   let explicitExpectations = false;
@@ -2111,7 +2063,9 @@ function collectReportSlots(root, options = {}) {
           addSlot(s.reportSlot, specialistIsInherit);
           registerSlotWorker(s.workerName, s.reportSlot);
           bindCohortSender(s.workerName, s.reportSlot);
-          if (!specialistIsInherit) bindSender(s.workerName, s.reportSlot);
+          if (plan.executionMode === "subagent" && (s.typeName ?? s.Subagent?.TypeName) === READONLY_SUBAGENT_TYPE) {
+            readonlyWorkers.set(rebaseIfNeeded(s.reportSlot), s.workerName);
+          }
         }
       }
     }
@@ -2177,8 +2131,6 @@ function collectReportSlots(root, options = {}) {
         }
         bindCohortSender(a.conversationId, a.report);
         bindCohortSender(effectiveWn, a.report);
-        bindSender(a.conversationId, a.report);
-        bindSender(effectiveWn, a.report);
         registerSlotWorker(effectiveWn, a.report);
         if (trimmedCid) {
           registerWorkerKey(trimmedCid, resolvedSlot);
@@ -2261,8 +2213,9 @@ function collectReportSlots(root, options = {}) {
     ...(Array.isArray(record?.handoffs) ? record.handoffs : [])
   ];
   const noReportSlots = new Set();
+  const seenMsgBySlot = new Map();
   const inferredBySlot = new Map();
-  const slotByRealWt = new Map();
+  const claimedWorktrees = [];
   for (const h of combinedHandoffs) {
     if (!h || typeof h !== "object" || typeof h.sender !== "string") continue;
     const trimmedSender = h.sender.trim();
@@ -2270,14 +2223,25 @@ function collectReportSlots(root, options = {}) {
     const normSender = normalizeUuid(trimmedSender);
     const cohortSlot = cohortSenderSlots.get(trimmedSender) ?? (normSender ? cohortSenderSlots.get(normSender) : undefined);
     if (!cohortSlot) continue;
-    const rawMsg = typeof h.message === "string" ? stripReceiptPrefix(h.message) : "";
-    const parsedReceipt = rawMsg ? parsePointerReceipt(rawMsg, cohortSlot) : null;
-    if (parsedReceipt?.status === "NO_REPORT") {
+    if (typeof h.message !== "string" || !h.message.trim()) continue;
+    const parsedReceipt = parsePointerReceipt(stripReceiptPrefix(h.message), cohortSlot);
+    if (!parsedReceipt || Buffer.byteLength(h.message) > messageLimit || CONTROL_CHAR_RE.test(h.message)) {
+      throw new Error(
+        `Invalid handoff receipt from '${trimmedSender}' for slot '${cohortSlot}' (malformed receipt or sender is not authorized for referenced slot).`
+      );
+    }
+    const prevMsg = seenMsgBySlot.get(cohortSlot);
+    if (prevMsg !== undefined && prevMsg !== h.message) {
+      throw new Error(`Conflicting handoffs for slot '${cohortSlot}'.`);
+    }
+    seenMsgBySlot.set(cohortSlot, h.message);
+    if (parsedReceipt.status === "NO_REPORT") {
       noReportSlots.add(cohortSlot);
       continue;
     }
     if (sources.length === 0 && !inheritSlotSet.has(cohortSlot)) {
-      const wt = extractReceiptWorktree(h, cohortSlot);
+      const explicitWt = typeof h.worktree === "string" && h.worktree.trim() ? h.worktree : null;
+      const wt = parsedReceipt.worktree ?? explicitWt;
       if (!wt) continue;
       let realSrc;
       try {
@@ -2297,14 +2261,7 @@ function collectReportSlots(root, options = {}) {
         if (normSender) prevForSlot.senders.add(normSender);
         continue;
       }
-      const seenKey = process.platform === "win32" ? realSrc.toLowerCase() : realSrc;
-      const existingOwner = slotByRealWt.get(seenKey);
-      if (existingOwner && existingOwner !== cohortSlot) {
-        throw new Error(
-          `Conflicting isolated worktree '${wt}': claimed by multiple worker slots ('${existingOwner}' and '${cohortSlot}').`
-        );
-      }
-      slotByRealWt.set(seenKey, cohortSlot);
+      claimIsolatedWorktree(claimedWorktrees, realSrc, cohortSlot, wt, "slots");
       const senderSet = new Set([trimmedSender]);
       if (normSender) senderSet.add(normSender);
       inferredBySlot.set(cohortSlot, { raw: wt, real: realSrc, senders: senderSet });
@@ -2351,7 +2308,7 @@ function collectReportSlots(root, options = {}) {
     };
     for (const slotRel of targetSlots) {
       if (noReportSlots.has(slotRel)) continue;
-      if (senders && (inheritSlotSet.has(slotRel) || ![...senders].some(sender => senderSlots.get(sender) === slotRel))) continue;
+      if (senders && (inheritSlotSet.has(slotRel) || ![...senders].some(sender => cohortSenderSlots.get(sender) === slotRel))) continue;
       if (!cohortHasSlotDir(slotRel)) continue;
       const opened = readIfPresentWithStat(real, slotRel, verifiedSrcDirs);
       if (!opened) continue;
@@ -2380,10 +2337,6 @@ function collectReportSlots(root, options = {}) {
       transcriptProvenance: { ...extracted.provenance, sha256: sha256(extracted.bytes) }
     });
   };
-  const transcriptHandoffs = [
-    ...(Array.isArray(handoffs) ? handoffs : []),
-    ...(Array.isArray(record?.handoffs) ? record.handoffs : [])
-  ];
   const verifiedExistingRootDirs = new Set([root]);
   for (const [slotRel, jsonPathRaw] of transcriptMappings.entries()) {
     if (!targetSlotSet.has(slotRel)) throw new Error(`--transcript-json slot '${slotRel}' is not an expected report slot.`);
@@ -2419,7 +2372,7 @@ function collectReportSlots(root, options = {}) {
       return Boolean(allowRosterSender && rawSender.trim() === workerName);
     };
     const matchingHandoffs = [];
-    for (const h of transcriptHandoffs) {
+    for (const h of combinedHandoffs) {
       if (!h || typeof h !== "object" || typeof h.sender !== "string" || typeof h.message !== "string") continue;
       const rawSender = h.sender.trim();
       const stripped = stripReceiptPrefix(h.message);
@@ -3150,8 +3103,7 @@ function buildBundleRecordInit(root, options = {}) {
     candidate.conversationId.trim().length > 0 &&
     !/^<.*>$/.test(candidate.conversationId.trim());
   const matchedIdMapKeys = new Set();
-  const claimedIsolatedWorktrees =
-    options.claimedIsolatedWorktrees instanceof Map ? options.claimedIsolatedWorktrees : new Map();
+  const claimedIsolatedWorktrees = Array.isArray(options.claimedIsolatedWorktrees) ? options.claimedIsolatedWorktrees : [];
   const assignments = (Array.isArray(template.assignments) ? template.assignments : []).map((item, idx) => {
     if (!isPlainObject(item)) {
       throw new Error(`Plan bundleRecordTemplates['${selectedSquadId}'] assignment must be a plain object.`);
@@ -3195,41 +3147,31 @@ function buildBundleRecordInit(root, options = {}) {
               ? item.conversationId.trim()
               : undefined)
         : explicitItemWorkerName;
+    const normNext = normalizeUuid(nextId);
+    const verified = [];
+    for (const h of Array.isArray(handoffs) ? handoffs : []) {
+      if (!h || typeof h !== "object" || typeof h.sender !== "string") continue;
+      const trimmedSender = h.sender.trim();
+      const matchesSender =
+        trimmedSender === nextId ||
+        (normNext !== null && normalizeUuid(trimmedSender) === normNext) ||
+        (swarmRosterName !== undefined && trimmedSender === swarmRosterName);
+      if (!matchesSender) continue;
+      const wt = extractReceiptWorktree(h, slotPath) ?? (slotPath !== item.report ? extractReceiptWorktree(h, item.report) : null);
+      if (!wt) continue;
+      const realWt = validateWorkerWorktreeRoot(root, wt);
+      if (!verified.some(v => isExpectedRealPath(v, realWt))) verified.push(realWt);
+    }
+    if (verified.length > 1) throw new Error(`Conflicting worktree roots for ${nextId}.`);
+    if (verified.length === 1) {
+      claimIsolatedWorktree(claimedIsolatedWorktrees, verified[0], slotPath, verified[0], "assignments");
+    }
     return {
       conversationId: nextId,
-      ...(swarmRosterName && (explicitItemWorkerName || swarmRosterName !== nextId)
-        ? { workerName: swarmRosterName }
-        : {}),
+      ...(swarmRosterName && (explicitItemWorkerName || swarmRosterName !== nextId) ? { workerName: swarmRosterName } : {}),
       ...(item.typeName === READONLY_SUBAGENT_TYPE ? { typeName: READONLY_SUBAGENT_TYPE } : {}),
       report: slotPath,
-      ...(() => {
-        const normNext = normalizeUuid(nextId);
-        const matchingRoots = [];
-        for (const h of Array.isArray(handoffs) ? handoffs : []) {
-          if (!h || typeof h !== "object" || typeof h.sender !== "string") continue;
-          const trimmedSender = h.sender.trim();
-          const normSender = normalizeUuid(trimmedSender);
-          const matchesSender =
-            trimmedSender === nextId ||
-            (normNext !== null && normSender === normNext) ||
-            (swarmRosterName !== undefined && trimmedSender === swarmRosterName);
-          if (!matchesSender) continue;
-          const wt = extractReceiptWorktree(h, slotPath) ?? (slotPath !== item.report ? extractReceiptWorktree(h, item.report) : null);
-          if (wt) matchingRoots.push(wt);
-        }
-        if (!matchingRoots.length) return {};
-        const verified = [...new Set(matchingRoots.map(wt => validateWorkerWorktreeRoot(root, wt)))];
-        if (verified.length !== 1) throw new Error(`Conflicting worktree roots for ${nextId}.`);
-        const seenKey = process.platform === "win32" ? verified[0].toLowerCase() : verified[0];
-        const prevOwner = claimedIsolatedWorktrees.get(seenKey);
-        if (prevOwner && prevOwner !== slotPath) {
-          throw new Error(
-            `Conflicting isolated worktree '${verified[0]}': claimed by multiple worker assignments ('${prevOwner}' and '${slotPath}').`
-          );
-        }
-        claimedIsolatedWorktrees.set(seenKey, slotPath);
-        return { worktreeRoot: verified[0] };
-      })()
+      ...(verified.length === 1 ? { worktreeRoot: verified[0] } : {})
     };
   });
   for (const key of Object.keys(idMap ?? {})) {
@@ -3433,7 +3375,7 @@ function buildBundleRecordsForAllSquads(root, options = {}) {
   const resolvedOutRels = workerSquads.map(w =>
     typeof options.resolveOutPath === "function" ? options.resolveOutPath(w.squadId) : undefined
   );
-  const sharedClaimedWorktrees = new Map();
+  const sharedClaimedWorktrees = [];
 
   return workerSquads.map((w, idx) => {
     const sqId = w.squadId;
