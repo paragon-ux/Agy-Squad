@@ -195,7 +195,8 @@ function buildSubagentSpec(spec, squadId, manifestPath, specialistNumber, report
     validateOnly = false,
     isCanonicalSpec = false,
     prevalidatedScope,
-    precomputedArtifact
+    precomputedArtifact,
+    onBriefScope
   } = options;
   if (executionMode !== "subagent" && executionMode !== "swarm") {
     throw new Error(`Unsupported executionMode '${executionMode}'.`);
@@ -387,14 +388,18 @@ function buildSubagentSpec(spec, squadId, manifestPath, specialistNumber, report
     : null;
   const formattedDeliverable = deliverable.includes("\n") ? `Deliverable:\n${deliverable}` : `Deliverable: ${deliverable}`;
 
+  const beforeScope = [
+    `Role: ${role}`,
+    `Objective: ${normalizedObjective}`,
+    ...(hasSpecialistSlotHeader
+      ? ["Specialist report slots:", ...specialistReportSlots.map(slot => `- ${slot}`)]
+      : [])
+  ];
+  onBriefScope?.({ startLine: beforeScope.join("\n").split("\n").length, files: scope });
   return {
     ...payload,
     Prompt: [
-      `Role: ${role}`,
-      `Objective: ${normalizedObjective}`,
-      ...(hasSpecialistSlotHeader
-        ? ["Specialist report slots:", ...specialistReportSlots.map(slot => `- ${slot}`)]
-        : []),
+      ...beforeScope,
       scopeHeader,
       ...scope.map(file => `- ${file}`),
       ...(largeFileHint ? [largeFileHint] : []),

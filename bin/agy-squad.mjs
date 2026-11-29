@@ -1228,13 +1228,13 @@ async function main(args) {
       warnUncarriedCitations(digestResult.citations, "synthesis report");
     }
     if (outRel !== undefined) {
+      const auditSwarmAdds = handoffsMod.buildBoundAuditSwarmAdds(targetRoot, plan, record, outRel, digestResult);
       const parentDir = path.posix.dirname(outRel);
       if (parentDir && parentDir !== ".") {
         handoffsMod.ensureDirectory(targetRoot, parentDir, [], initVerifiedDirs);
       }
       const outBytes = Buffer.from(JSON.stringify(record, null, 2) + "\n", "utf8");
       handoffsMod.publish(targetRoot, outRel, outBytes, values.replace, initVerifiedDirs, undefined, { sync: false });
-      const auditSwarmAdds = handoffsMod.buildBoundAuditSwarmAdds(targetRoot, plan, record, outRel, digestResult);
       console.log(JSON.stringify({
         ok: true,
         path: outRel,

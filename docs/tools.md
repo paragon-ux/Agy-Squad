@@ -111,6 +111,10 @@ Run `agy-squad <command>` from the shared workspace root (inside a local `Agy-Sq
 
 ### Bundle record and handoffs schemas
 
+Use complete, unclamped and unsliced Agy-Context-Saver exports containing the closing `# Evidence Report` with `--transcript-json`. If a projected export identifies its field, use `content`. For a partial transcript write, check that the child finished and its closing response persisted before retrying collection.
+
+Collection and record verification accept the assigned slot named in a receipt before or after `--report-root` rebases it. The effective slot controls where the report is read or written. Generated records carry specialist workspace placement so strict collection can find reports written in the shared workspace. Regenerate older auditor plans if `bundle-init` reports ambiguous or invalid scope metadata.
+
 `agy-squad bundle-init --plan <plan.json> ...` generates a `<bundle-record.json>` pre-populated from `plan.workers`, optional `--provenance` entries, and fingerprinted `verifiedFiles`. Pass specialist receipts via `--handoffs <handoffs.json>` (a JSON array of `{ sender, message }` objects) or repeatable `--handoff "<sender>=<message>"` flags.
 
 **`--handoffs <handoffs.json>` schema (`mcp/handoffs.mjs`):**

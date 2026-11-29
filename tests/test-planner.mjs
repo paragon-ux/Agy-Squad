@@ -2223,10 +2223,16 @@ try {
         const instr = `Keep '${defaultRecSlot}' and "${defaultAuditSlot}" literal; bind <rel-record> and "<rel-slot>". Check \`cp '${defaultRecSlot}'.bak <rel-record> "$(printf '%s' '<rel-record>')"\` ; \`cp "${defaultAuditSlot}". <rel-slot>\` ; \`jq --arg record <rel-record> 'select(.recordPath == $record and .base == "${defaultRecSlot}")' history.json\`.\nCompare against baseline:\n- ${defaultRecSlot}\nReport slot: ${defaultAuditSlot}`;
         fs.writeFileSync(customManifestPath, JSON.stringify({ squads: {
           main: { specialists: [{ role: "Reviewer", objective: "Review index", scopeFiles: ["src/index.js"], readOnly: true }] },
-          integrity_auditor: { specialists: [{ role: "Custom Auditor", objective: "Audit main squad", scopeFiles: ["src/index.js", defaultRecSlot], instructions: instr, expectedDeliverable: `Compare archived evidence:\n- ${defaultRecSlot}` }] }
+          integrity_auditor: { specialists: [{
+            role: "Custom Auditor",
+            objective: `Audit main squad\nScope:\n- ${defaultRecSlot}`,
+            scopeFiles: ["src/index.js", defaultRecSlot],
+            instructions: instr + "\nScope:\n- " + defaultRecSlot,
+            expectedDeliverable: `Compare archived evidence:\nScope:\n- ${defaultRecSlot}`
+          }] }
         } }));
         try {
-          const customPlan = planSquadCohort({ manifestPath: "custom-audit-manifest.json", executionMode: "swarm" }, spacedRoot);
+          const customPlan = JSON.parse(JSON.stringify(planSquadCohort({ manifestPath: "custom-audit-manifest.json", executionMode: "swarm" }, spacedRoot)));
           const mainSpec = customPlan.workers[0].specialists[0].reportSlot;
           for (const [effRec, effAudit] of [
             ["scratch/new-record.json", "scratch/custom-audit/squad-integrity_auditor/specialist-1/report.md"],
@@ -2238,7 +2244,9 @@ try {
             assert.ok(boundBrief.includes(`Instructions: Keep '${defaultRecSlot}' and "${defaultAuditSlot}" literal; bind ${shellQuote(effRec)} and ${shellQuote(effAudit)}.`) && !boundBrief.includes("''"), boundBrief);
             const boundLines = boundBrief.split("\n");
             assert.ok(boundBrief.includes(`Compare against baseline:\n- ${defaultRecSlot}\nReport slot: ${defaultAuditSlot}\n`), boundBrief);
-            assert.ok(boundBrief.includes(`Deliverable:\nCompare archived evidence:\n- ${defaultRecSlot}\n`), boundBrief);
+            assert.ok(boundBrief.includes(`Deliverable:\nCompare archived evidence:\nScope:\n- ${defaultRecSlot}\n`), boundBrief);
+            assert.ok(boundBrief.includes(`Objective: Audit main squad\nScope:\n- ${defaultRecSlot}\nScope:`), boundBrief);
+            assert.ok(boundBrief.includes(`Report slot: ${defaultAuditSlot}\nScope:\n- ${defaultRecSlot}\nTarget Squad:`), boundBrief);
             assert.ok(boundBrief.includes(`Scope:\n- src/index.js\n- ${effRec}\n`), boundBrief);
             assert.equal(boundLines[boundLines.findLastIndex(line => line.startsWith("Report slot: "))], `Report slot: ${effAudit}`);
             const cmds = [...boundBrief.matchAll(/`((?:cp|jq|agy-squad (?:digest|verdict))[^`]+)`/g)].map(m => m[1]);
@@ -2250,6 +2258,20 @@ try {
                 assert.deepEqual(JSON.parse(echoRes.stdout), expectedArgs);
               }
             }
+          }
+          const legacy = structuredClone(customPlan);
+          delete legacy.integrityAuditPlan[0].briefScope;
+          const invalid = structuredClone(customPlan);
+          invalid.integrityAuditPlan[0].briefScope.files[0] = "src/wrong-file.js";
+          for (const plan of [legacy, invalid]) {
+            const recordOut = "scratch/invalid-audit-binding.json";
+            fs.writeFileSync(path.join(spacedRoot, "invalid-plan.json"), JSON.stringify(plan));
+            const result = spawnSync(process.execPath, [
+              cli, "bundle-init", "--plan", "invalid-plan.json", "--out", recordOut, "src/index.js"
+            ], { cwd: spacedRoot, encoding: "utf8" });
+            assert.equal(result.status, 1, result.stdout);
+            assert.match(result.stderr, /regenerate.*plan/i);
+            assert.equal(fs.existsSync(path.join(spacedRoot, recordOut)), false);
           }
           const escRec = "scratch/\\$run/squad-main/record.json";
           fs.writeFileSync(customManifestPath, JSON.stringify({ squads: {
@@ -2263,6 +2285,7 @@ try {
           fs.writeFileSync(path.join(spacedRoot, dollarSpec), "src/index.js:1 ok\n");
           const recDollar = buildBundleRecordInit(spacedRoot, { plan: dollarPlan, files: ["src/index.js"], recordPath: "scratch/out $dollar.json", handoffs: [{ sender: dollarPlan.workers[0].specialists[0].workerName, message: `READY ${dollarSpec} - ok` }] });
           recDollar.integrityAuditSlots = ["scratch/out $audit/report.md"];
+          delete dollarPlan.integrityAuditPlan[0].briefScope;
           const dollarBrief = buildBoundAuditSwarmAdds(spacedRoot, dollarPlan, recDollar, "scratch/out $dollar.json", { evidenceDigest: "d".repeat(64) })[0].brief;
           assert.ok(dollarBrief.includes(`Instructions: Keep "${escRec}" literal;`) && !dollarBrief.includes("'scratch/$run/"), dollarBrief);
           if (process.platform !== "win32") {

@@ -419,7 +419,11 @@ try {
   for (const [label, payload] of [
     ["query", { convId: uuid, clamped: false, steps: [{ type: "PLANNER_RESPONSE", step_index: 7, content: reportBody }] }],
     ["step", { stepIndex: 8, field: "content", clamped: false, data: reportBody }],
-    ["batch-projected", { convId: uuid, clamped: false, steps: [{ stepIndex: 8, data: reportBody }] }]
+    ["batch-projected", { convId: uuid, clamped: false, steps: [
+      { stepIndex: 8, data: reportBody },
+      { stepIndex: 9, data: "Message sent to parent." },
+      { stepIndex: 10, type: "TOOL_RESULT", data: reportBody + "\nTool output" }
+    ] }]
   ]) {
     const fixture = makeFixture([], { transcript: false });
     try {
@@ -433,6 +437,15 @@ try {
   }
 
   for (const [payload, pattern] of [
+    [{ stepIndex: 8, field: "content", data: "Message sent to parent." }, /no .*evidence report/i],
+    [{ steps: [{ stepIndex: 8, data: "Message sent to parent." }] }, /no .*evidence report/i],
+    [{ items: [{ type: "PLANNER_RESPONSE", step_index: 8, content: "Intermediate response." }] }, /no .*evidence report/i],
+    [{ stepIndex: 8, type: "TOOL_RESULT", field: "content", data: reportBody }, /no .*evidence report/i],
+    [{ steps: [{ stepIndex: 8, type: "TOOL_RESULT", data: reportBody }] }, /no .*evidence report/i],
+    [{ stepIndex: 8, field: "thinking", data: reportBody }, /content projection/],
+    [{ field: "thinking", steps: [{ stepIndex: 8, data: reportBody }] }, /content projection/],
+    [{ stepIndex: 8, data: reportBody, truncated_fields: ["content"] }, /truncated_fields/],
+    [{ steps: [{ stepIndex: 8, data: reportBody }, { stepIndex: 9, data: reportBody + "\nDifferent" }] }, /ambiguous/],
     [{ convId: uuid, clamped: true, steps: [{ type: "PLANNER_RESPONSE", step_index: 7, content: reportBody }] }, /clamped/],
     [{ convId: uuid, clamped: false, jsonTruncated: true, steps: [{ type: "PLANNER_RESPONSE", step_index: 7, content: reportBody }] }, /clamped|truncated/],
     [{ stepIndex: 8, field: "content", clamped: false, lineSlice: { startLine: 1, endLine: 5, totalLines: 20, sliced: true }, data: reportBody }, /line-sliced/],
@@ -440,13 +453,29 @@ try {
     [{ convId: uuid, clamped: false, steps: [{ type: "PLANNER_RESPONSE", step_index: 8, content: reportBody, lineSlice: { startLine: 1, endLine: 5, totalLines: 20, sliced: true } }] }, /line-sliced/],
     [{ convId: uuid, clamped: false, steps: [{ stepIndex: 8, data: reportBody, truncated_fields: ["content"] }] }, /truncated_fields/],
     [{ convId: uuid, clamped: false, steps: [{ type: "PLANNER_RESPONSE", step_index: 7, content: reportBody, truncated_fields: [] }] }, /truncated_fields/],
-    [{ convId: uuid, clamped: false, steps: [{ type: "PLANNER_RESPONSE", step_index: 7, content: "  " }] }, /empty report content|no assistant report content/],
+    [{ convId: uuid, clamped: false, steps: [{ type: "PLANNER_RESPONSE", step_index: 7, content: "  " }] }, /no .*evidence report/i],
     [{ convId: uuid, clamped: false, steps: [{ type: "PLANNER_RESPONSE", step_index: 7, content: `# Evidence Report\n${"x".repeat(128 * 1024)}` }] }, /128 KiB/]
   ]) {
     const fixture = makeFixture([], { transcript: false });
     try {
       fs.writeFileSync(path.join(fixture.root, "extract.json"), JSON.stringify(payload));
       assertFixtureFailure(fixture, pattern, { transcriptJson: [`${fixture.slot}=extract.json`] });
+      assert.equal(fs.existsSync(path.join(fixture.root, fixture.slot)), false);
+    } finally { fixture.cleanup(); }
+  }
+
+  {
+    const fixture = makeFixture([], { transcript: false });
+    try {
+      const otherSlot = reportPath("trial-a", 2);
+      fixture.plan.workers[0].specialists.push({ workerName: "other", reportSlot: otherSlot });
+      fs.writeFileSync(path.join(fixture.root, "complete.json"), JSON.stringify({ data: reportBody }));
+      fs.writeFileSync(path.join(fixture.root, "invalid.json"), JSON.stringify({ data: "Done." }));
+      assertFixtureFailure(fixture, /no .*evidence report/i, {
+        strict: true,
+        transcriptJson: [`${fixture.slot}=complete.json`, `${otherSlot}=invalid.json`]
+      });
+      for (const slot of [fixture.slot, otherSlot]) assert.equal(fs.existsSync(path.join(fixture.root, slot)), false);
     } finally { fixture.cleanup(); }
   }
 
@@ -644,6 +673,51 @@ try {
       assert.equal(run(["collect", "--record", "scratch/unbound-record.json", "--handoffs", "scratch/handoffs.json", "--id-map", `${specialist.workerName}=${uuid}`, "--strict"]).status, 0);
       assert.equal(run(["bundle-init", "--plan", "scratch/plan.json", "--handoffs", "scratch/handoffs.json", "--id-map", `${specialist.workerName}=${uuid}`, "--out", "scratch/no-lead-record.json", "src/a.js"]).status, 0);
       assert.notEqual(run(["finalize", "scratch/no-lead-record.json", "--allow-unaudited"]).status, 0);
+
+      const relocatedRoot = "scratch/rebased reader";
+      const relocatedReport = relocatedRoot + specialist.reportSlot.slice("scratch/agy-squad".length);
+      const readerIdMap = ["--id-map", specialist.workerName + "=" + uuid];
+      for (const input of [["--plan", "scratch/plan.json", "--report-root", relocatedRoot, ...readerIdMap],
+        ["--record", "scratch/rebased-record.json"]]) {
+        if (input[0] === "--record") {
+          const relocated = run(["bundle-init", "--plan", "scratch/plan.json", "--report-root", relocatedRoot,
+            ...readerIdMap, "--handoffs", "scratch/handoffs.json", "--out", input[1], "src/a.js"]);
+          assert.equal(relocated.status, 0, relocated.stderr);
+        }
+        fs.rmSync(path.join(root, relocatedReport), { force: true });
+        const collected = run(["collect", ...input, "--handoffs", "scratch/handoffs.json", "--strict"]);
+        assert.equal(collected.status, 0, collected.stderr);
+        assert.equal(fs.readFileSync(path.join(root, relocatedReport), "utf8"), reportBody);
+      }
+
+      write("mixed.json", JSON.stringify({ squads: { mixed: { specialists: [
+        { role: "Writer", objective: "Write findings", scopeFiles: ["src/a.js"] },
+        { role: "Reader", objective: "Check evidence", scopeFiles: ["src/a.js"], readOnly: true }
+      ] } } }));
+      assert.equal(run(["plan", "--manifest", "mixed.json", "--mode", "subagent", "--readonly-subagent", "--no-integrity", "--out", "scratch/mixed.json"]).status, 0);
+      const [writer, reader] = JSON.parse(fs.readFileSync(path.join(root, "scratch/mixed.json"), "utf8")).workers[0].specialists;
+      const readerBinding = reader.workerName + "=" + uuid;
+      write("scratch/mixed-handoffs.json", JSON.stringify([{ sender: uuid, message: "READY " + reader.reportSlot + " - ok" }]));
+      for (const bound of [false, true]) {
+        const recPath = "scratch/mixed-" + bound + ".record.json";
+        const idArgs = ["--id-map", readerBinding];
+        const initialized = run(["bundle-init", "--plan", "scratch/mixed.json", "--out", recPath, ...(bound ? idArgs : []), "src/a.js"]);
+        assert.equal(initialized.status, 0, initialized.stderr);
+        const collect = ["collect", "--record", recPath, "--handoffs", "scratch/mixed-handoffs.json", "--strict", ...(!bound ? idArgs : [])];
+        assert.match(run(collect).stderr, /Missing expected report slot.*specialist-1/);
+        assert.equal(fs.existsSync(path.join(root, reader.reportSlot)), false);
+        write(writer.reportSlot, "# Writer report\n");
+        const mixed = run(collect);
+        assert.equal(mixed.status, 0, mixed.stderr);
+        assert.equal(fs.readFileSync(path.join(root, reader.reportSlot), "utf8"), reportBody);
+        fs.rmSync(path.join(root, reader.reportSlot));
+        const record = JSON.parse(fs.readFileSync(path.join(root, recPath), "utf8"));
+        record.assignments[0].workspace = "share";
+        write(recPath, JSON.stringify(record));
+        assert.match(run(collect).stderr, /Missing expected report slot.*specialist-1/);
+        assert.equal(fs.existsSync(path.join(root, reader.reportSlot)), false);
+        fs.rmSync(path.join(root, writer.reportSlot));
+      }
     } finally {
       fs.rmSync(root, { recursive: true, force: true });
       fs.rmSync(home, { recursive: true, force: true });
@@ -665,6 +739,12 @@ try {
     try {
       assertFixtureFailure(inflight, /Retryable lifecycle state.*before its closing.*manage_subagents/i);
       const fullLog = path.join(inflight.home, ".gemini", "antigravity", "brain", uuid, ".system_generated", "logs", "transcript_full.jsonl");
+      const partial = '{"type":"PLANNER_RESPONSE","step_index":5,"content":"# Evidence Report';
+      const original = fs.readFileSync(fullLog);
+      fs.appendFileSync(fullLog, partial);
+      assertFixtureFailure(inflight, /Retryable lifecycle state.*incomplete trailing JSONL.*manage_subagents/i);
+      assert.equal(fs.existsSync(path.join(inflight.root, inflight.slot)), false);
+      fs.writeFileSync(fullLog, original);
       fs.appendFileSync(fullLog, [
         JSON.stringify({ type: "PLANNER_RESPONSE", step_index: 5, content: reportBody }),
         JSON.stringify({ type: "PLANNER_RESPONSE", step_index: 7, content: "", tool_calls: [{ name: "send_message", args: { Message: "ACK" } }] }),

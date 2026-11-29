@@ -2619,7 +2619,7 @@ try {
     });
     assert.deepEqual(
       slimInit.assignments,
-      [{ conversationId: "conv-uuid-slim-1", report: slimSubagentSlot }],
+      [{ conversationId: "conv-uuid-slim-1", workspace: "inherit", report: slimSubagentSlot }],
       "PR15-SVC-001: workerName-only provenance override must populate subagent conversationId"
     );
 
@@ -3950,6 +3950,42 @@ try {
         });
         assert.deepEqual(singleSenderCollect.collected.map(c => c.slot), [slot1]);
         assert.equal(fs.existsSync(path.join(repoDir, slot2)), false, "Sender binding must prevent unattributed slot2 copy");
+
+        const relocatedRoot = "scratch/new wave";
+        const relocatedSlot = slot1.replace("scratch/agy-squad", relocatedRoot);
+        fs.mkdirSync(path.dirname(path.join(wtDir, relocatedSlot)), { recursive: true });
+        fs.writeFileSync(path.join(wtDir, relocatedSlot), "Checked src/a.js:1.\n");
+        planObj.workers[0].specialists.pop();
+        planObj.includeIntegrityAuditor = false;
+        fs.writeFileSync(path.join(repoDir, "scratch/s4-plan.json"), JSON.stringify(planObj));
+        const run = (...args) => spawnSync(process.execPath, [agySquadCli, ...args], { cwd: repoDir, encoding: "utf8" });
+        const receipt = (slot, status = "READY") => 's4-1=' + status + ' ' + slot + ' - wt="' + wtDir + '" checked';
+        const collect = ["collect", "--plan", "scratch/s4-plan.json", "--report-root", relocatedRoot, "--strict"];
+        assert.match(run(...collect, "--handoff", receipt(slot2)).stderr, /Invalid handoff receipt/);
+        const noReport = run(...collect, "--handoff", "s4-1=NO_REPORT - no evidence");
+        assert.equal(noReport.status, 0, noReport.stderr);
+        assert.equal(fs.existsSync(path.join(repoDir, relocatedSlot)), false);
+        for (const slot of [slot1, relocatedSlot]) {
+          const result = run(...collect, "--handoff", receipt(slot, slot === slot1 ? "READY" : "PARTIAL"));
+          assert.equal(result.status, 0, result.stderr);
+          const { collected, unchanged } = JSON.parse(result.stdout);
+          assert.deepEqual([...collected, ...unchanged].map(c => c.slot), [relocatedSlot]);
+        }
+        assert.match(run(...collect, "--handoff", receipt(slot1), "--handoff", receipt(relocatedSlot)).stderr, /Conflicting handoffs/);
+        const synthesis = relocatedRoot + "/squad-s4/lead/report.md";
+        fs.mkdirSync(path.dirname(path.join(repoDir, synthesis)), { recursive: true });
+        fs.writeFileSync(path.join(repoDir, synthesis), "Content Verdict: PASS\nChecked src/a.js:1.\n");
+        const recordFile = "scratch/s4-record.json";
+        const initialized = run("bundle-init", "--plan", "scratch/s4-plan.json", "--report-root", relocatedRoot,
+          "--handoff", receipt(slot1), "--out", recordFile, "--digest", "src/a.js");
+        assert.equal(initialized.status, 0, initialized.stderr);
+        assert.equal(JSON.parse(fs.readFileSync(path.join(repoDir, recordFile), "utf8")).assignments[0].originalReport, slot1);
+        const recordCollect = run("collect", "--record", recordFile, "--handoff", receipt(slot1), "--strict");
+        assert.equal(recordCollect.status, 0, recordCollect.stderr);
+        const inspected = run("inspect", recordFile);
+        assert.equal(inspected.status, 0, inspected.stderr);
+        const finalized = run("finalize", recordFile, "--allow-unaudited");
+        assert.equal(finalized.status, 0, finalized.stderr);
       } finally {
         fs.rmSync(s4Base, { recursive: true, force: true });
       }

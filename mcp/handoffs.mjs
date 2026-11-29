@@ -166,6 +166,19 @@ function parsePointerReceipt(parsedMessage, report) {
   return null;
 }
 
+function parseAssignedReceipt(message, report, originalReport = report) {
+  return parsePointerReceipt(message, report) ??
+    (originalReport !== report ? parsePointerReceipt(message, originalReport) : null);
+}
+
+function validateOriginalReport(report, originalReport = report) {
+  if (originalReport !== report &&
+      validateReportSlotPath(originalReport).slotTail !== validateReportSlotPath(report).slotTail) {
+    throw new Error("Original and effective report slots must identify the same assignment.");
+  }
+  return originalReport;
+}
+
 function reconcileHandoffs(assignments, handoffs, customReportRoot) {
   if (!Array.isArray(assignments) || !assignments.length || !Array.isArray(handoffs)) {
     throw new Error("Provide the ordered launch assignments and their handoffs.");
@@ -192,22 +205,26 @@ function reconcileHandoffs(assignments, handoffs, customReportRoot) {
     ) {
       throw new Error("Launch assignments must have distinct native IDs and their exact compiled report slots.");
     }
-    expected.set(conversationId, report);
+    const originalReport = validateOriginalReport(report, item.originalReport);
+    if (slots.has(originalReport)) throw new Error("Report slot aliases must identify distinct assignments.");
+    expected.set(conversationId, { report, originalReport });
     slots.add(report);
+    slots.add(originalReport);
   }
 
   const received = new Map();
   for (const item of handoffs) {
     const { sender, message } = item ?? {};
-    const report = expected.get(sender);
-    if (!report) throw new Error("Handoff is from outside the recorded cohort.");
+    const assignment = expected.get(sender);
+    if (!assignment) throw new Error("Handoff is from outside the recorded cohort.");
+    const { report, originalReport } = assignment;
     if (typeof message !== "string" || Buffer.byteLength(message) > messageLimit || CONTROL_CHAR_RE.test(message)) {
       throw new Error("Handoff must be one line within 500 UTF-8 bytes without control characters.");
     }
     // Allow leading /swarm @mention prefixes and optional [done] marker before Pointer-Over-Wire verbs.
     const parsedMessage = stripReceiptPrefix(message);
     // REVIEW: Compare to the exact assigned path. It may contain spaces, "-", "--", or " — ".
-    const parsedReceipt = parsePointerReceipt(parsedMessage, report);
+    const parsedReceipt = parseAssignedReceipt(parsedMessage, report, originalReport);
     if (!parsedReceipt) {
       const matchedVerb = parsedMessage.startsWith(`READY ${report}`)
         ? "READY"
@@ -1494,7 +1511,7 @@ function discoverSingleSquadAuditSlotsIfMatching(sources, squadId, rootPrefix) {
   return matching;
 }
 
-function extractReceiptWorktree(item, expectedSlot) {
+function extractReceiptWorktree(item, expectedSlot, originalSlot) {
   let rawMsg = "";
   let explicitWt = null;
   if (typeof item === "string") {
@@ -1507,7 +1524,7 @@ function extractReceiptWorktree(item, expectedSlot) {
   }
   if (!rawMsg) return null;
   if (expectedSlot !== undefined) {
-    const parsed = parsePointerReceipt(rawMsg, expectedSlot);
+    const parsed = parseAssignedReceipt(rawMsg, expectedSlot, originalSlot);
     if (!parsed || parsed.status === "NO_REPORT") return null;
     return parsed.worktree ?? explicitWt;
   }
@@ -1709,6 +1726,10 @@ function resolveTranscriptFullPath(conversationId, homeDir = os.homedir()) {
   return unique[0];
 }
 
+function hasEvidenceReportHeading(content) {
+  return typeof content === "string" && /^# Evidence Report[ \t]*(?:\r?\n|$)/.test(content.trimStart());
+}
+
 function parseTranscriptReportJsonl(filePath, conversationId) {
   const hasONofollow = typeof fs.constants.O_NOFOLLOW === "number" && fs.constants.O_NOFOLLOW !== 0;
   if (process.platform !== "linux" || !hasONofollow) {
@@ -1762,7 +1783,7 @@ function parseTranscriptReportJsonl(filePath, conversationId) {
           lastTerminalPlannerStep = Math.max(lastTerminalPlannerStep ?? -1, stepIndex);
         }
       }
-      if (typeof item.content !== "string" || !item.content.trim().startsWith("# Evidence Report")) return;
+      if (!hasEvidenceReportHeading(item.content)) return;
       if (!validStep) {
         throw new Error(`Final '# Evidence Report' response in transcript '${conversationId}' lacks a valid step_index.`);
       }
@@ -1795,10 +1816,18 @@ function parseTranscriptReportJsonl(filePath, conversationId) {
     }
     carry += decoder.end();
     processLine(carry, true);
-    if (incompleteTrailing) throw new Error(`Transcript '${conversationId}' has an incomplete trailing JSONL record.`);
+    const awaitingReport = !selected && lastSendMessageStep !== null &&
+      (lastTerminalPlannerStep === null || lastTerminalPlannerStep < lastSendMessageStep);
+    if (incompleteTrailing) {
+      const message = `Transcript '${conversationId}' has an incomplete trailing JSONL record.`;
+      if (awaitingReport) {
+        throw new Error(`Retryable lifecycle state: ${message} Check manage_subagents(Action='list'). If the child is still running, wait for its closing '# Evidence Report' to persist before collecting again. If the child is idle and the record remains incomplete, inspect the transcript for corruption.`);
+      }
+      throw new Error(message);
+    }
     if (!sawAnyLine) throw new Error(`Transcript '${conversationId}' is empty.`);
     if (!selected) {
-      if (lastSendMessageStep !== null && (lastTerminalPlannerStep === null || lastTerminalPlannerStep < lastSendMessageStep)) {
+      if (awaitingReport) {
         throw new Error(
           `Retryable lifecycle state: subagent '${conversationId}' sent its handoff receipt at step ${lastSendMessageStep} before its closing '# Evidence Report' response persisted to transcript_full.jsonl. Check manage_subagents(Action='list') until state is 'idle' (or queue a short send_message ACK ping if still 'running') before running collect.`
         );
@@ -1844,34 +1873,36 @@ function extractAcsJsonReport(root, rawFilePath, verifiedDirs) {
   if (isLineSlicedObj(parsed)) {
     throw new Error(`Agy-Context-Saver transcript JSON is line-sliced and cannot materialize a complete report: ${rawFilePath}`);
   }
-  let content;
-  let stepIndex = null;
   let conversationId = typeof parsed?.convId === "string" ? parsed.convId : null;
-  if (typeof parsed?.data === "string") {
-    content = parsed.data;
-    stepIndex = Number.isFinite(Number(parsed.stepIndex)) ? Number(parsed.stepIndex) : null;
-  } else if (Array.isArray(parsed?.items) || Array.isArray(parsed?.steps)) {
-    const records = Array.isArray(parsed.items) ? parsed.items : parsed.steps;
-    if (records.some(r => r?.clamped === true || isLineSlicedObj(r) || isLineSlicedObj(r?.step))) {
-      throw new Error(`Agy-Context-Saver transcript JSON batch entry is line-sliced or clamped: ${rawFilePath}`);
-    }
-    const unwrapped = records.map((r) => {
-      if (r && typeof r.step === "object" && r.step) return r.step;
-      if (r && typeof r.data === "string" && r.type === undefined) {
-        return { ...r, type: "PLANNER_RESPONSE", step_index: r.stepIndex, content: r.data };
-      }
-      return r;
-    });
-    const candidates = unwrapped.filter(item => item?.type === "PLANNER_RESPONSE" && typeof item.content === "string" && item.content.trim());
-    const marker = candidates.filter(item => item.content.trim().startsWith("# Evidence Report"));
-    if (new Set(marker.map(item => item.content)).size > 1) throw new Error(`Agy-Context-Saver transcript JSON has ambiguous '# Evidence Report' responses: ${rawFilePath}`);
-    const selected = (marker.length > 0 ? marker : candidates).at(-1);
-    if (!selected) throw new Error(`Agy-Context-Saver transcript JSON has no assistant report content: ${rawFilePath}`);
-    if (Object.hasOwn(selected, "truncated_fields")) throw new Error(`Agy-Context-Saver transcript JSON selected item has truncated_fields: ${rawFilePath}`);
-    content = selected.content;
-    stepIndex = Number.isFinite(Number(selected.step_index)) ? Number(selected.step_index) : null;
+  const records = typeof parsed?.data === "string" ? [parsed]
+    : Array.isArray(parsed?.items) ? parsed.items
+    : Array.isArray(parsed?.steps) ? parsed.steps : [];
+  if (records.some(r => r?.clamped === true || r?.step?.clamped === true || isLineSlicedObj(r) || isLineSlicedObj(r?.step))) {
+    throw new Error(`Agy-Context-Saver transcript JSON batch entry is line-sliced or clamped: ${rawFilePath}`);
   }
-  if (typeof content !== "string" || !content.trim()) throw new Error(`Agy-Context-Saver transcript JSON has empty report content: ${rawFilePath}`);
+  const candidates = [];
+  for (const record of records) {
+    if (!record || (record.type !== undefined && record.type !== "PLANNER_RESPONSE")) continue;
+    const item = record.step ?? record;
+    const projected = item === record && typeof record.data === "string";
+    if (projected && [parsed.field, record.field].some(field => field !== undefined && field !== "content")) {
+      throw new Error(`Agy-Context-Saver transcript JSON must use the content projection for evidence: ${rawFilePath}`);
+    }
+    if (!projected && item.type !== "PLANNER_RESPONSE") continue;
+    const content = projected ? record.data : item.content;
+    if (hasEvidenceReportHeading(content)) candidates.push({ record, item, content, projected });
+  }
+  if (new Set(candidates.map(item => item.content)).size > 1) {
+    throw new Error(`Agy-Context-Saver transcript JSON has ambiguous '# Evidence Report' responses: ${rawFilePath}`);
+  }
+  const selected = candidates.at(-1);
+  if (!selected) throw new Error(`Agy-Context-Saver transcript JSON has no final '# Evidence Report' assistant response: ${rawFilePath}`);
+  const { record, item, content, projected } = selected;
+  if (Object.hasOwn(record, "truncated_fields") || Object.hasOwn(item, "truncated_fields")) {
+    throw new Error(`Agy-Context-Saver transcript JSON selected item has truncated_fields: ${rawFilePath}`);
+  }
+  const rawStepIndex = Number(projected ? record.stepIndex : item.step_index);
+  const stepIndex = Number.isFinite(rawStepIndex) ? rawStepIndex : null;
   const bytes = Buffer.byteLength(content, "utf8");
   if (bytes > TRANSCRIPT_REPORT_LIMIT_BYTES) throw new Error(`Agy-Context-Saver transcript report exceeds the 128 KiB ceiling: ${rawFilePath}`);
   if (conversationId !== null) {
@@ -1964,9 +1995,22 @@ function collectReportSlots(root, options = {}) {
   const targetSlotSet = new Set();
   const inheritSlotSet = new Set();
   const optionalPlanInheritSlots = new Set();
-  const addSlot = (slot, isInherit = false, optionalInPlan = false) => {
+  const originalBySlot = new Map();
+  const slotByAlias = new Map();
+  const addSlot = (slot, isInherit = false, optionalInPlan = false, originalSlot = slot) => {
     validateReportSlotPath(slot);
     const resolvedSlot = overrideRoot !== undefined ? rebaseSlotReportRoot(slot, overrideRoot) : slot;
+    validateOriginalReport(resolvedSlot, originalSlot);
+    if (originalBySlot.has(resolvedSlot) && originalBySlot.get(resolvedSlot) !== originalSlot) {
+      throw new Error("Conflicting original paths for one effective report slot.");
+    }
+    for (const alias of [originalSlot, resolvedSlot]) {
+      if (slotByAlias.has(alias) && slotByAlias.get(alias) !== resolvedSlot) {
+        throw new Error("Report slot aliases must identify distinct assignments.");
+      }
+      slotByAlias.set(alias, resolvedSlot);
+    }
+    originalBySlot.set(resolvedSlot, originalSlot);
     targetSlotSet.add(resolvedSlot);
     if (isInherit) {
       inheritSlotSet.add(resolvedSlot);
@@ -2001,13 +2045,20 @@ function collectReportSlots(root, options = {}) {
     registerWorkerKey(wn, resolvedSlot);
     registerWorkerKey(`<invoke_subagent:${wn}:conversationId>`, resolvedSlot);
   };
+  const registerCohortSender = (sender, slot) => {
+    const previous = cohortSenderSlots.get(sender);
+    if (previous !== undefined && previous !== slot) {
+      throw new Error("Conflicting report slots for one handoff sender.");
+    }
+    cohortSenderSlots.set(sender, slot);
+  };
   const bindCohortSender = (sender, slot) => {
     if (typeof sender === "string" && sender.trim() && typeof slot === "string") {
       const resolvedSlot = rebaseIfNeeded(slot);
       const trimmed = sender.trim();
-      cohortSenderSlots.set(trimmed, resolvedSlot);
+      registerCohortSender(trimmed, resolvedSlot);
       const norm = normalizeUuid(trimmed);
-      if (norm) cohortSenderSlots.set(norm, resolvedSlot);
+      if (norm) registerCohortSender(norm, resolvedSlot);
     }
   };
   const bindSlotConversationId = (slotRel, rawId, requireUuid = false, sourceLabel = "binding") => {
@@ -2036,7 +2087,7 @@ function collectReportSlots(root, options = {}) {
       slotToUuid.set(slotRel, normUuid);
     }
     if (targetSlotSet.has(slotRel) && !optionalPlanInheritSlots.has(slotRel)) {
-      cohortSenderSlots.set(canonicalId, slotRel);
+      registerCohortSender(canonicalId, slotRel);
     }
   };
   let explicitExpectations = false;
@@ -2111,7 +2162,7 @@ function collectReportSlots(root, options = {}) {
     addSlot(reportPath(record.squadId, undefined, rootPrefix), true, recordInheritOptional);
     for (const a of record.assignments ?? []) {
       if (a?.report !== undefined) {
-        addSlot(a.report);
+        addSlot(a.report, a.workspace === "inherit", false, a.originalReport);
         const resolvedSlot = rebaseIfNeeded(a.report);
         const trimmedCid = typeof a.conversationId === "string" ? a.conversationId.trim() : "";
         const explicitWn = typeof a.workerName === "string" && a.workerName.trim() ? a.workerName.trim() : undefined;
@@ -2129,13 +2180,13 @@ function collectReportSlots(root, options = {}) {
         if (a?.typeName === READONLY_SUBAGENT_TYPE) {
           readonlyWorkers.set(resolvedSlot, effectiveWn ?? trimmedCid);
         }
-        bindCohortSender(a.conversationId, a.report);
-        bindCohortSender(effectiveWn, a.report);
         registerSlotWorker(effectiveWn, a.report);
         if (trimmedCid) {
           registerWorkerKey(trimmedCid, resolvedSlot);
         }
         bindSlotConversationId(resolvedSlot, a.conversationId, false, "record");
+        bindCohortSender(a.conversationId, a.report);
+        bindCohortSender(effectiveWn, a.report);
       }
     }
     for (const entry of provenance?.entries ?? []) {
@@ -2224,7 +2275,7 @@ function collectReportSlots(root, options = {}) {
     const cohortSlot = cohortSenderSlots.get(trimmedSender) ?? (normSender ? cohortSenderSlots.get(normSender) : undefined);
     if (!cohortSlot) continue;
     if (typeof h.message !== "string" || !h.message.trim()) continue;
-    const parsedReceipt = parsePointerReceipt(stripReceiptPrefix(h.message), cohortSlot);
+    const parsedReceipt = parseAssignedReceipt(stripReceiptPrefix(h.message), cohortSlot, originalBySlot.get(cohortSlot));
     if (!parsedReceipt || Buffer.byteLength(h.message) > messageLimit || CONTROL_CHAR_RE.test(h.message)) {
       throw new Error(
         `Invalid handoff receipt from '${trimmedSender}' for slot '${cohortSlot}' (malformed receipt or sender is not authorized for referenced slot).`
@@ -2376,7 +2427,7 @@ function collectReportSlots(root, options = {}) {
       if (!h || typeof h !== "object" || typeof h.sender !== "string" || typeof h.message !== "string") continue;
       const rawSender = h.sender.trim();
       const stripped = stripReceiptPrefix(h.message);
-      const parsedForSlot = parsePointerReceipt(stripped, slotRel);
+      const parsedForSlot = parseAssignedReceipt(stripped, slotRel, originalBySlot.get(slotRel));
       const targetsThisSlotExplicitly = parsedForSlot?.status === "READY" || parsedForSlot?.status === "PARTIAL";
       const fromAuthorizedSender = isAuthorizedSender(rawSender);
       if (!targetsThisSlotExplicitly && !fromAuthorizedSender) continue;
@@ -2547,10 +2598,12 @@ function hydratePlanForBundleInit(plan, fallbackRoot, selectedSquadId) {
         throw new Error(`Plan workers['${id}'] specialist must be a plain object.`);
       }
       const specialistType = s.typeName ?? s.Subagent?.TypeName;
+      const workspace = plan.executionMode === "subagent" ? "inherit" : s.swarmAdd?.workspace;
       assignments.push({
         conversationId:
           plan.executionMode === "swarm" ? s.workerName : `<invoke_subagent:${s.workerName}:conversationId>`,
         report: s.reportSlot,
+        ...(["inherit", "share", "branch"].includes(workspace) ? { workspace } : {}),
         ...(plan.executionMode === "subagent" && specialistType === READONLY_SUBAGENT_TYPE
           ? { typeName: READONLY_SUBAGENT_TYPE }
           : {})
@@ -2973,9 +3026,24 @@ function buildBoundAuditSwarmAdds(_targetRoot, plan, record, outRel, digestResul
       cmdRules.push({ from: "u1,u2", to: mappedUuids.join(",") });
     }
     const lines = String(auditEntry.swarmAdd.brief ?? "").split("\n");
-    const scopeStart = lines.findIndex(line => line === "Scope:");
-    let scopeEnd = scopeStart;
-    if (scopeStart !== -1) {
+    let scopeStart = -1;
+    let scopeEnd = -1;
+    if (auditEntry.briefScope !== undefined) {
+      const { startLine, files } = auditEntry.briefScope ?? {};
+      if (!Number.isSafeInteger(startLine) || startLine < 2 || lines[startLine] !== "Scope:" ||
+          !Array.isArray(files) || !files.length || !files.every((file, i) =>
+            isValidScopeEntry(file) && lines[startLine + i + 1] === `- ${file}`) ||
+          !lines[startLine + files.length + 1]?.startsWith("Instructions: ")) {
+        throw new Error("Generated auditor Scope metadata does not match the brief. Regenerate the plan and retry bundle-init.");
+      }
+      scopeStart = startLine;
+      scopeEnd = startLine + files.length;
+    } else if (rebindGen) {
+      scopeStart = lines.indexOf("Scope:");
+      if (scopeStart === -1 || scopeStart !== lines.lastIndexOf("Scope:")) {
+        throw new Error("Legacy auditor brief has no unique Scope heading. Regenerate the plan and retry bundle-init.");
+      }
+      scopeEnd = scopeStart;
       while (scopeEnd + 1 < lines.length && lines[scopeEnd + 1].startsWith("- ")) scopeEnd++;
     }
     const reportSlotIdx = lines.findLastIndex(line => line.startsWith("Report slot: "));
@@ -3110,6 +3178,7 @@ function buildBundleRecordInit(root, options = {}) {
     }
     const slotPath =
       reportRoot !== undefined ? reportPath(selectedSquadId, idx + 1, resolvedReportRoot) : item.report;
+    const originalReport = validateOriginalReport(slotPath, item.originalReport ?? item.report);
     const slotEntry = bySlot.get(slotPath) || bySlot.get(item.report);
     const workerEntry =
       (typeof slotEntry?.workerName === "string" ? byWorker.get(slotEntry.workerName) : undefined) ||
@@ -3157,7 +3226,7 @@ function buildBundleRecordInit(root, options = {}) {
         (normNext !== null && normalizeUuid(trimmedSender) === normNext) ||
         (swarmRosterName !== undefined && trimmedSender === swarmRosterName);
       if (!matchesSender) continue;
-      const wt = extractReceiptWorktree(h, slotPath) ?? (slotPath !== item.report ? extractReceiptWorktree(h, item.report) : null);
+      const wt = extractReceiptWorktree(h, slotPath, originalReport);
       if (!wt) continue;
       const realWt = validateWorkerWorktreeRoot(root, wt);
       if (!verified.some(v => isExpectedRealPath(v, realWt))) verified.push(realWt);
@@ -3170,7 +3239,9 @@ function buildBundleRecordInit(root, options = {}) {
       conversationId: nextId,
       ...(swarmRosterName && (explicitItemWorkerName || swarmRosterName !== nextId) ? { workerName: swarmRosterName } : {}),
       ...(item.typeName === READONLY_SUBAGENT_TYPE ? { typeName: READONLY_SUBAGENT_TYPE } : {}),
+      ...(["inherit", "share", "branch"].includes(item.workspace) ? { workspace: item.workspace } : {}),
       report: slotPath,
+      ...(originalReport !== slotPath ? { originalReport } : {}),
       ...(verified.length === 1 ? { worktreeRoot: verified[0] } : {})
     };
   });

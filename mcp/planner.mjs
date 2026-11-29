@@ -1220,6 +1220,7 @@ function planSquadCohort(
           );
           recordSubagentWorkerModel(auditModel);
           const targetScopeNote = formatAuditorTargetScopeNote(id, root, squadRecordSlot, auditSlot, executionMode);
+          let briefScope;
           const compiledAudit = buildSubagentSpec(
             {
               ...rawAudit,
@@ -1242,7 +1243,8 @@ function planSquadCohort(
               fileMetricsCache,
               boardSeqs,
               isCanonicalSpec: true,
-              precomputedArtifact: auditSlot
+              precomputedArtifact: auditSlot,
+              onBriefScope: executionMode === "swarm" ? scope => { briefScope = scope; } : undefined
             }
           );
           const rawAuditName =
@@ -1269,6 +1271,7 @@ function planSquadCohort(
             workerName: auditWorkerName,
             ...(executionMode === "swarm"
               ? {
+                  briefScope,
                   swarmAdd: {
                     action: "add",
                     name: auditWorkerName,
