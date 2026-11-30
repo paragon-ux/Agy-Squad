@@ -912,7 +912,6 @@ async function stageAndSwapPluginDir({ pluginDest, pluginLst, stageInto, afterSw
     if (movedOldToBackup && !swappedInStaging) {
       try {
         await fsPromises.rename(backupDir, pluginDest);
-        movedOldToBackup = false;
       } catch {}
     }
     try {

@@ -312,6 +312,41 @@ try {
     "PARTIAL"
   );
 
+  const aliasHome = fs.mkdtempSync(path.join(root, "agy-provenance-"));
+  const aliasUuid = "f0dcae22-af10-4789-a010-aa8debeb293d";
+  const aliasLogDir = path.join(aliasHome, ".gemini", "antigravity", "brain", aliasUuid, ".system_generated", "logs");
+  const originalSlot = reportPath("api", 1);
+  const specialist = { workerName: "alias-worker", reportSlot: originalSlot, typeName: "agy-squad-readonly" };
+  const aliasAudit = { targetSquad: "api", workerName: "alias-auditor", reportSlot: reportPath("integrity_auditor-api", 1) };
+  const aliasPlan = { executionMode: "subagent", workers: [{ squadId: "api", specialists: [specialist] }], integrityAuditPlan: [aliasAudit] };
+  fs.mkdirSync(aliasLogDir, { recursive: true });
+  fs.writeFileSync(path.join(aliasLogDir, "transcript_full.jsonl"), JSON.stringify({
+    type: "PLANNER_RESPONSE", step_index: 4, content: "# Evidence Report\n\nAssigned slot."
+  }) + "\n");
+  for (const reportRoot of ["scratch/rebased", "scratch/rebased with spaces"]) {
+    const effective = reportPath("api", 1, reportRoot);
+    const opts = { plan: aliasPlan, squadId: "api", reportRoot, transcriptHomeDir: aliasHome,
+      handoffs: [{ sender: aliasUuid, message: `READY ${originalSlot} - ok` }] };
+    const entry = { squadId: "api", workerName: "alias-worker", reportSlot: effective, conversationId: aliasUuid };
+    const auditEntry = { squadId: "api", workerName: aliasAudit.workerName,
+      reportSlot: reportPath("integrity_auditor-api", 1, reportRoot), conversationId: "e45d0c62-cbf0-4d4a-90d1-83ccadf5da7d" };
+    for (const reportSlot of [originalSlot, effective, undefined]) {
+      const result = collectReportSlots(root, { ...opts, provenance: { entries: [auditEntry, { ...entry, reportSlot }] } });
+      assert.equal(result.collected[0].slot, effective);
+      assert.equal(result.collected[0].transcriptProvenance.conversationId, aliasUuid);
+      assert.deepEqual(result.missing, [], "Applicable rebased audit slot keeps its optional placement");
+      fs.unlinkSync(path.join(root, effective));
+    }
+    for (const [entries, error] of [
+      [[{ ...entry, workerName: "different-worker" }], /conflicting provenance worker/i],
+      [[entry, { ...entry, conversationId: "bfbcae26-a510-4789-a010-aa8debeb293d" }], /conflicting conversationId/i],
+      [[{ ...entry, reportSlot: reportPath("api", 1, "scratch/other") }], /unknown provenance report slot/i]
+    ]) assert.throws(() => collectReportSlots(root, { ...opts, provenance: { entries } }), error);
+    const conflictingPlan = { ...aliasPlan, workers: [{ squadId: "api", specialists: [specialist, { ...specialist, reportSlot: effective }] }] };
+    assert.throws(() => collectReportSlots(root, { ...opts, plan: conflictingPlan }), /conflicting original paths/i);
+    assert.equal(fs.existsSync(path.join(root, effective)), false);
+  }
+
   const dashRoot = "scratch — files/nested/agy-squad";
   const dashReport = reportPath("alpha", 1, dashRoot);
   write(dashReport, "# Evidence\nObserved dash-path result.\n");
@@ -1175,7 +1210,6 @@ try {
     }
 
     // LEAD-SVC-001: explicit integrityReport/integrityAuditSlots skips corrupted flat fallback, and fallback filters by Target Squad
-    const customAuditSlot = reportPath("alpha", 3); // distinct valid slot path
     const w2Files = fingerprint(w2Root, ["src/item.js"]);
     const w2RecBase = {
       workspace: w2Root,

@@ -10,8 +10,10 @@ import { bundleReports, computeEvidenceDigest, fingerprint, pruneReports, report
 import { hasContentVerdictAttempt, parseContentVerdict, parseEvidenceDigest, parseIntegrityVerdict, parseTargetSquad, stripCode, validateSquadId } from "../mcp/verdicts.mjs";
 
 const cliPath = fileURLToPath(new URL("../bin/agy-squad.mjs", import.meta.url));
-const root = fs.realpathSync.native(fs.mkdtempSync(path.join(os.tmpdir(), "agy-squad-pivot-")));
-const outsideFile = path.join(os.tmpdir(), `agy-outside-${process.pid}.md`);
+const outerRoot = fs.realpathSync.native(fs.mkdtempSync(path.join(os.tmpdir(), "agy-squad-pivot-")));
+const root = path.join(outerRoot, "ws");
+fs.mkdirSync(root);
+const outsideFile = path.join(outerRoot, "agy-outside.md");
 fs.writeFileSync(outsideFile, "Content Verdict: PASS\n", "utf8");
 
 function write(relative, contents) {
@@ -1144,6 +1146,5 @@ try {
 
   console.log("✓ Strict verdicts, programmatic integrity hash binding, flat integrity_auditor, and governance CLI");
 } finally {
-  fs.rmSync(root, { recursive: true, force: true });
-  fs.rmSync(outsideFile, { force: true });
+  fs.rmSync(outerRoot, { recursive: true, force: true });
 }

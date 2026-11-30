@@ -5,7 +5,7 @@ import os from "node:os";
 import path from "node:path";
 import { StringDecoder } from "node:string_decoder";
 import { isDeepStrictEqual } from "node:util";
-import { hasContentVerdictAttempt, parseContentVerdict, parseEvidenceDigest, parseIntegrityVerdict, parseTargetSquad, stripFencedCodeBlocks, validateSquadId } from "./verdicts.mjs";
+import { hasContentVerdictAttempt, parseContentVerdict, parseEvidenceDigest, parseIntegrityVerdict, parseTargetSquad, validateSquadId } from "./verdicts.mjs";
 
 const messageLimit = 500;
 const CONTROL_CHAR_RE = /[\x00-\x1f\x7f\u2028\u2029]/;
@@ -378,37 +378,34 @@ function workspacePath(root, relative, verifiedDirs) {
 
 const STREAM_HASH_BUF = Buffer.allocUnsafe(65536);
 
-function readOpenedFileWithStat(file, relative = file, { maxBytes = Infinity, hashOnly = false } = {}) {
-  const hasONofollow = typeof fs.constants.O_NOFOLLOW === "number" && fs.constants.O_NOFOLLOW !== 0;
-  if (process.platform !== "linux" || !hasONofollow) {
-    const linkStat = fs.lstatSync(file);
-    if (linkStat.isSymbolicLink()) {
-      const err = new Error(`ELOOP: symlinked file is unsupported: ${relative}`);
-      err.code = "ELOOP";
-      throw err;
-    }
+function openVerifiedRegularFile(file, relative = file, optional = false) {
+  const before = fs.lstatSync(file, { bigint: true, throwIfNoEntry: !optional });
+  if (!before) return null;
+  if (before.isSymbolicLink()) {
+    throw Object.assign(new Error(`ELOOP: symlinked file is unsupported: ${relative}`), { code: "ELOOP" });
   }
+  if (!before.isFile()) throw new Error(`Expected a regular file at the recorded path: ${relative}`);
   const fd = fs.openSync(file, fs.constants.O_RDONLY | (fs.constants.O_NOFOLLOW ?? 0) | (fs.constants.O_NONBLOCK ?? 0));
   try {
-    const stat = fs.fstatSync(fd);
-    if (!stat.isFile()) {
+    const identity = fs.fstatSync(fd, { bigint: true });
+    const after = fs.lstatSync(file, { bigint: true });
+    const realPath = fs.realpathSync.native(file);
+    if (!identity.isFile() || !after.isFile() || !identity.ino ||
+        identity.dev !== before.dev || identity.ino !== before.ino ||
+        identity.dev !== after.dev || identity.ino !== after.ino ||
+        !isExpectedRealPath(file, realPath) ||
+        (process.platform === "linux" && fs.readlinkSync(`/proc/self/fd/${fd}`) !== realPath)) {
       throw new Error(`Expected a regular file at the recorded path: ${relative}`);
     }
-    let realPath;
-    if (process.platform === "linux") {
-      realPath = fs.readlinkSync(`/proc/self/fd/${fd}`);
-      if (realPath !== file) {
-        throw new Error(`Expected a regular file at the recorded path: ${relative}`);
-      }
-      if (!hasONofollow && !isExpectedRealPath(file, fs.realpathSync.native(file))) {
-        throw new Error(`Expected a regular file at the recorded path: ${relative}`);
-      }
-    } else {
-      realPath = fs.realpathSync.native(file);
-      if (!isExpectedRealPath(file, realPath)) {
-        throw new Error(`Expected a regular file at the recorded path: ${relative}`);
-      }
-    }
+    return { fd, stat: fs.fstatSync(fd), realPath };
+  } catch (error) { fs.closeSync(fd); throw error; }
+}
+
+function readOpenedFileWithStat(file, relative = file, { maxBytes = Infinity, hashOnly = false, snapshot = false } = {}) {
+  const opened = openVerifiedRegularFile(file, relative, snapshot);
+  if (!opened) return null;
+  const { fd, stat, realPath } = opened;
+  try {
     if (hashOnly) {
       const hash = createHash("sha256");
       while (true) {
@@ -437,7 +434,7 @@ function readOpenedFileWithStat(file, relative = file, { maxBytes = Infinity, ha
         let totalBytes = buf.length;
         const extra = Buffer.allocUnsafe(65536);
         while (true) {
-          const n = fs.readSync(fd, extra, 0, extra.length, null);
+          const n = fs.readSync(fd, extra, 0, Math.min(extra.length, maxBytes + 1 - totalBytes), null);
           if (n <= 0) break;
           if (totalBytes + n > maxBytes) throw Object.assign(new Error(`File exceeds size limit: ${relative}`), { code: "EFBIG" });
           chunks.push(Buffer.from(extra.subarray(0, n)));
@@ -448,12 +445,19 @@ function readOpenedFileWithStat(file, relative = file, { maxBytes = Infinity, ha
     } else {
       const chunks = [];
       const chunk = Buffer.allocUnsafe(65536);
+      let totalBytes = 0;
       while (true) {
-        const n = fs.readSync(fd, chunk, 0, chunk.length, null);
+        const n = fs.readSync(fd, chunk, 0, Math.min(chunk.length, maxBytes + 1 - totalBytes), null);
         if (n <= 0) break;
+        totalBytes += n;
+        if (totalBytes > maxBytes) throw Object.assign(new Error(`File exceeds size limit: ${relative}`), { code: "EFBIG" });
         chunks.push(Buffer.from(chunk.subarray(0, n)));
       }
       bytes = chunks.length === 1 ? chunks[0] : Buffer.concat(chunks);
+    }
+    if (snapshot) {
+      const after = fs.fstatSync(fd);
+      if (after.size !== stat.size || after.mtimeMs !== stat.mtimeMs) throw new Error("ACS state changed during read");
     }
     return { bytes, stat, realPath };
   } finally {
@@ -500,7 +504,6 @@ function readIfPresentWithStat(root, relative, verifiedDirs, options) {
   }
 }
 
-const hashIfPresentWithStat = (root, relative, verifiedDirs) => readIfPresentWithStat(root, relative, verifiedDirs, { hashOnly: true });
 
 function fingerprint(root, files, verifiedDirs = new Set()) {
   const canonicalRoot = resolveCanonicalRoot(root, verifiedDirs);
@@ -1642,26 +1645,68 @@ function restrictiveTranscriptPolicyError(homeDir = os.homedir(), explicitHomeOv
       : path.join(effectiveHome, ".local", "state");
     stateDirs.push(path.join(stateHome, "agy-context-saver"));
   }
-  const uniqueStateDirs = [...new Set(stateDirs)];
-  for (const stateDir of uniqueStateDirs) {
-    const filePath = path.join(stateDir, "transcript-access.json");
-    try {
-      const st = fs.lstatSync(filePath);
-      if (st.isSymbolicLink() || !st.isFile()) continue;
-      const parsed = JSON.parse(fs.readFileSync(filePath, "utf8"));
-      const fresh = Object.values(parsed?.policies || {}).filter(p => {
-        if (!p || typeof p !== "object") return false;
-        const updatedAt = Number(p.updatedAt || p.createdAt || 0);
-        const ttlMs = Number(p.ttlMs) > 0 ? Number(p.ttlMs) : 3600000;
-        return updatedAt > 0 && now - updatedAt < ttlMs;
-      });
-      const active = fresh.find(p => p.ownerId === parsed?.activeOwnerId) ||
-        fresh.sort((a, b) => Number(b.updatedAt || 0) - Number(a.updatedAt || 0))[0];
-      if (active && ["deny", "self-only", "allowlist"].includes(active.mode)) {
-        return "A restrictive Agy-Context-Saver transcript policy is active. Direct transcript extraction is disabled; run 'agy-context transcript query --id <uuid> --roles assistant --mode full --field content --limit 5 --full --json --out <json>' and pass --transcript-json <slot>=<json>.";
+  const restriction = "A restrictive Agy-Context-Saver transcript policy is active. Direct transcript extraction is disabled; run 'agy-context transcript query --id <uuid> --roles assistant --mode full --field content --limit 5 --full --json --out <json>' and pass --transcript-json <slot>=<json>.";
+  const callerId = process.env.GEMINI_CONVERSATION_ID?.trim();
+  const readSnapshot = (root, name, maxBytes) => {
+    const opened = readOpenedFileWithStat(path.join(root, name), name, { maxBytes, snapshot: true });
+    if (!opened) return null;
+    const data = JSON.parse(opened.bytes.toString("utf8"));
+    if (!isPlainObject(data)) throw new Error("Invalid ACS state object");
+    return { data, mtimeMs: opened.stat.mtimeMs };
+  };
+  const validList = (value) => value == null || typeof value === "string" ||
+    (Array.isArray(value) && value.every(item => typeof item === "string"));
+  const hasPatterns = (value) => (Array.isArray(value) ? value : (value || "").split(",")).some(item => item.trim());
+  let verifiedCaller = false;
+  let observedRoot = false;
+  try {
+    if (callerId && (!/^[a-zA-Z0-9_-]+$/.test(callerId) || callerId === "governance-state")) throw new Error("Invalid ACS caller ID");
+    const roots = new Set();
+    for (const stateDir of new Set(stateDirs)) {
+      const before = fs.lstatSync(stateDir, { bigint: true, throwIfNoEntry: false });
+      if (!before) continue;
+      const root = fs.realpathSync.native(stateDir);
+      const after = fs.lstatSync(root, { bigint: true });
+      if (!before.isDirectory() || !after.isDirectory() || !before.ino || before.dev !== after.dev || before.ino !== after.ino) {
+        throw new Error("Invalid ACS state root");
       }
-    } catch {}
+      if (roots.has(root)) continue;
+      roots.add(root);
+      observedRoot = true;
+      const policy = readSnapshot(root, "transcript-access.json", 1024 * 1024)?.data;
+      if (policy) {
+        if (!isPlainObject(policy.policies) || ![undefined, 1, 2].includes(policy.version) ||
+            (policy.activeOwnerId != null && typeof policy.activeOwnerId !== "string")) throw new Error("Invalid ACS policy envelope");
+        for (const [owner, entry] of Object.entries(policy.policies)) {
+          if (!isPlainObject(entry) || !["open", "allowlist", "self-only", "deny"].includes(entry.mode) ||
+              (entry.ownerId !== undefined && entry.ownerId !== owner) || !validList(entry.allow) || !validList(entry.deny)) {
+            throw new Error("Invalid ACS policy entry");
+          }
+          const updatedAt = Number(entry.updatedAt || entry.createdAt || 0);
+          const createdAt = Number(entry.createdAt || updatedAt);
+          const ttlMs = Number(entry.ttlMs) > 0 ? Number(entry.ttlMs) : 3600000;
+          if (!Number.isFinite(updatedAt) || updatedAt <= 0 || !Number.isFinite(createdAt) || createdAt <= 0 || !Number.isFinite(ttlMs)) {
+            throw new Error("Invalid ACS policy timestamp or TTL");
+          }
+          if (now - updatedAt < ttlMs && (entry.mode !== "open" || hasPatterns(entry.allow) || hasPatterns(entry.deny))) return restriction;
+        }
+      }
+      if (!callerId) continue;
+      const caller = readSnapshot(root, `agy-session-${callerId}.json`, 256 * 1024);
+      if (!caller) continue;
+      const { conversationId, lineage, lastPollTime, lastSeenTime } = caller.data;
+      if ((conversationId !== undefined && conversationId !== callerId) ||
+          (lineage !== undefined && (!isPlainObject(lineage) || ![undefined, null, "deny", "self-only", "allow"].includes(lineage.launchDirective) ||
+            ![undefined, "ok", "missing", "indeterminate"].includes(lineage.lineageStatus))) ||
+          [lastPollTime, lastSeenTime].some(ts => ts !== undefined && !Number.isFinite(ts))) throw new Error("Invalid ACS caller session");
+      if (now - caller.mtimeMs > 300000) continue;
+      if (lineage?.lineageStatus !== "ok" || ["deny", "self-only"].includes(lineage.launchDirective)) return restriction;
+      verifiedCaller = true;
+    }
+  } catch {
+    return `ACS policy or caller state could not be verified. ${restriction}`;
   }
+  if (callerId && observedRoot && !verifiedCaller) return `Fresh ACS caller state is unavailable. ${restriction}`;
   return null;
 }
 
@@ -1705,19 +1750,20 @@ function resolveTranscriptFullPath(conversationId, homeDir = os.homedir()) {
       throw error;
     }
     const candidate = path.join(current, "transcript_full.jsonl");
+    let observed = false;
     try {
       const st = fs.lstatSync(candidate);
+      observed = true;
       if (st.isSymbolicLink() || !st.isFile()) {
         throw new Error(`Refusing symlinked or non-regular transcript file: ${candidate}`);
       }
       const real = fs.realpathSync.native(candidate);
-      const expected = path.join(fs.realpathSync.native(current), "transcript_full.jsonl");
-      if (!isExpectedRealPath(real, expected)) {
+      if (!isExpectedRealPath(candidate, real)) {
         throw new Error(`Transcript path escapes canonical Antigravity brain directory: ${candidate}`);
       }
-      matches.push(real);
+      matches.push(candidate);
     } catch (error) {
-      if (error?.code === "ENOENT" || error?.code === "ENOTDIR") continue;
+      if (!observed && error?.code === "ENOENT") continue;
       throw error;
     }
   }
@@ -1727,23 +1773,17 @@ function resolveTranscriptFullPath(conversationId, homeDir = os.homedir()) {
 }
 
 function hasEvidenceReportHeading(content) {
-  return typeof content === "string" && /^# Evidence Report[ \t]*(?:\r?\n|$)/.test(content.trimStart());
+  return typeof content === "string" && /^# Evidence Report(?:[ \t]+#+)?[ \t]*(?:\r?\n|$)/.test(content.trimStart());
+}
+
+function isStandalonePlannerRecord(record) {
+  return record?.tool_calls === undefined ||
+    (Array.isArray(record.tool_calls) && record.tool_calls.length === 0);
 }
 
 function parseTranscriptReportJsonl(filePath, conversationId) {
-  const hasONofollow = typeof fs.constants.O_NOFOLLOW === "number" && fs.constants.O_NOFOLLOW !== 0;
-  if (process.platform !== "linux" || !hasONofollow) {
-    const lst = fs.lstatSync(filePath);
-    if (lst.isSymbolicLink()) {
-      throw new Error(`Refusing symlinked transcript file: ${filePath}`);
-    }
-  }
-  const fd = fs.openSync(filePath, fs.constants.O_RDONLY | (fs.constants.O_NOFOLLOW ?? 0));
+  const { fd, stat: st } = openVerifiedRegularFile(filePath);
   try {
-    const st = fs.fstatSync(fd);
-    if (!st.isFile()) {
-      throw new Error(`Refusing non-regular transcript file: ${filePath}`);
-    }
     if (st.size > MAX_TRANSCRIPT_STREAM_BYTES) {
       throw new Error(`Transcript '${conversationId}' exceeds the 64 MiB stream ceiling.`);
     }
@@ -1779,11 +1819,11 @@ function parseTranscriptReportJsonl(filePath, conversationId) {
         if (tcs.some(tc => (tc?.name || tc?.tool_name) === "send_message")) {
           lastSendMessageStep = Math.max(lastSendMessageStep ?? -1, stepIndex);
         }
-        if (tcs.length === 0) {
+        if (isStandalonePlannerRecord(item)) {
           lastTerminalPlannerStep = Math.max(lastTerminalPlannerStep ?? -1, stepIndex);
         }
       }
-      if (!hasEvidenceReportHeading(item.content)) return;
+      if (!hasEvidenceReportHeading(item.content) || !isStandalonePlannerRecord(item)) return;
       if (!validStep) {
         throw new Error(`Final '# Evidence Report' response in transcript '${conversationId}' lacks a valid step_index.`);
       }
@@ -1889,6 +1929,7 @@ function extractAcsJsonReport(root, rawFilePath, verifiedDirs) {
       throw new Error(`Agy-Context-Saver transcript JSON must use the content projection for evidence: ${rawFilePath}`);
     }
     if (!projected && item.type !== "PLANNER_RESPONSE") continue;
+    if (!isStandalonePlannerRecord(record) || !isStandalonePlannerRecord(item)) continue;
     const content = projected ? record.data : item.content;
     if (hasEvidenceReportHeading(content)) candidates.push({ record, item, content, projected });
   }
@@ -2120,24 +2161,38 @@ function collectReportSlots(root, options = {}) {
         }
       }
     }
-    for (const entry of [...(plan.provenanceScaffold?.entries ?? []), ...(provenance?.entries ?? [])]) {
-      if (squadId !== undefined && entry?.squadId !== squadId) continue;
-      matchedPlanSquad = true;
-      if (entry?.reportSlot !== undefined) {
-        const entryIsInherit = plan.executionMode === "swarm" && (entry?.slotType === "lead" || entry?.slotType === "audit");
-        addSlot(entry.reportSlot, entryIsInherit, entryIsInherit);
-        registerSlotWorker(entry.workerName, entry.reportSlot);
-        bindSlotConversationId(rebaseIfNeeded(entry.reportSlot), entry.conversationId, false, "provenance");
-      } else if (typeof entry?.workerName === "string" && workerKeyToSlot.has(entry.workerName.trim())) {
-        bindSlotConversationId(workerKeyToSlot.get(entry.workerName.trim()), entry.conversationId, false, "provenance");
-      }
-    }
     for (const audit of plan.integrityAuditPlan ?? []) {
       if (squadId !== undefined && audit?.targetSquad !== squadId) continue;
       if (audit?.reportSlot !== undefined) {
         const auditIsInherit = audit.swarmAdd?.workspace === "inherit" || plan.executionMode === "subagent";
         addSlot(audit.reportSlot, auditIsInherit, auditIsInherit);
         registerSlotWorker(audit.workerName, audit.reportSlot);
+      }
+    }
+    const scaffold = new Set(plan.provenanceScaffold?.entries ?? []);
+    for (const entry of [...scaffold, ...(provenance?.entries ?? [])]) {
+      if (squadId !== undefined && entry?.squadId !== squadId) continue;
+      matchedPlanSquad = true;
+      if (entry?.reportSlot !== undefined) {
+        validateReportSlotPath(entry.reportSlot);
+        const knownSlot = slotByAlias.get(entry.reportSlot);
+        if (knownSlot !== undefined) {
+          const expectedWorker = slotWorkerNames.get(knownSlot);
+          if (typeof entry.workerName === "string" && entry.workerName.trim() && expectedWorker &&
+              entry.workerName.trim() !== expectedWorker) {
+            throw new Error(`Conflicting provenance worker for '${knownSlot}'.`);
+          }
+          registerSlotWorker(entry.workerName, originalBySlot.get(knownSlot));
+          bindSlotConversationId(knownSlot, entry.conversationId, false, "provenance");
+          continue;
+        }
+        if (!scaffold.has(entry)) throw new Error(`Unknown provenance report slot '${entry.reportSlot}'.`);
+        const entryIsInherit = plan.executionMode === "swarm" && (entry?.slotType === "lead" || entry?.slotType === "audit");
+        addSlot(entry.reportSlot, entryIsInherit, entryIsInherit);
+        registerSlotWorker(entry.workerName, entry.reportSlot);
+        bindSlotConversationId(rebaseIfNeeded(entry.reportSlot), entry.conversationId, false, "provenance");
+      } else if (typeof entry?.workerName === "string" && workerKeyToSlot.has(entry.workerName.trim())) {
+        bindSlotConversationId(workerKeyToSlot.get(entry.workerName.trim()), entry.conversationId, false, "provenance");
       }
     }
     if (squadId !== undefined && !matchedPlanSquad) {
@@ -2410,6 +2465,7 @@ function collectReportSlots(root, options = {}) {
     : readonlyWorkers;
   const hasExplicitHome = typeof transcriptHomeDir === "string" && transcriptHomeDir.trim().length > 0;
   const homeDir = hasExplicitHome ? path.resolve(transcriptHomeDir) : os.homedir();
+  let usedDirectTranscript = false;
   for (const [slotRel, workerName] of directTranscriptSlots.entries()) {
     if (foundBySlot.has(slotRel)) continue;
     const existingRootReport = readIfPresentWithStat(root, slotRel, verifiedExistingRootDirs);
@@ -2457,6 +2513,7 @@ function collectReportSlots(root, options = {}) {
       const transcriptPath = resolveTranscriptFullPath(boundUuid, homeDir);
       const extracted = parseTranscriptReportJsonl(transcriptPath, boundUuid);
       addTranscriptEntry(slotRel, extracted, `transcript:${boundUuid}`);
+      usedDirectTranscript = true;
     } catch (error) {
       throw new Error(`Failed to materialize read-only subagent report '${slotRel}' from transcript '${boundUuid}': ${error.message}`);
     }
@@ -2510,6 +2567,10 @@ function collectReportSlots(root, options = {}) {
     pendingActions.push({ kind: "copy", slotRel, entry });
   }
 
+  if (usedDirectTranscript) {
+    const restriction = restrictiveTranscriptPolicyError(homeDir, hasExplicitHome);
+    if (restriction) throw new Error(restriction);
+  }
   const collected = [];
   const unchanged = [];
   for (const action of pendingActions) {

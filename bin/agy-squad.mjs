@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 import fs from "node:fs";
 import path from "node:path";
-import { parseArgs, isDeepStrictEqual } from "node:util";
+import { parseArgs } from "node:util";
 import {
   CONTROL_CHAR_RE,
   normalizeContainedJsonOutPath,

@@ -653,7 +653,6 @@ function parseTargetSquad(markdown) {
     }
     if (!trailingDotStripped && value.endsWith(".")) {
       value = value.slice(0, -1);
-      trailingDotStripped = true;
     }
     if (!value || !SQUAD_ID_RE.test(value)) {
       throw new Error(`Malformed Target Squad line: "${line.trim()}"`);

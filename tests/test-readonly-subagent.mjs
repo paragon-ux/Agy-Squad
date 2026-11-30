@@ -416,6 +416,125 @@ try {
     } finally { fixture.cleanup(); }
   }
 
+  {
+    const fixture = makeFixture([{ type: "PLANNER_RESPONSE", step_index: 1, content: reportBody }]);
+    const stateDir = path.join(fixture.home, ".gemini", "antigravity", "context-saver");
+    const policyPath = path.join(stateDir, "transcript-access.json");
+    const report = path.join(fixture.root, fixture.slot);
+    const priorCaller = process.env.GEMINI_CONVERSATION_ID;
+    const policy = (mode, fields = {}) => ({ mode, updatedAt: Date.now(), ...fields });
+    const putStore = (policies) => fs.writeFileSync(policyPath, JSON.stringify({ version: 2, activeOwnerId: "owner", policies }));
+    const reject = (pattern) => {
+      assertFixtureFailure(fixture, pattern);
+      assert.equal(fs.existsSync(report), false);
+    };
+    try {
+      delete process.env.GEMINI_CONVERSATION_ID;
+      fs.mkdirSync(stateDir, { recursive: true });
+      for (const extra of [
+        policy("deny"), policy("self-only"), policy("allowlist"),
+        policy("open", { allow: "  worker  " }), policy("open", { deny: ["worker"] })
+      ]) {
+        putStore({ owner: policy("open"), extra });
+        reject(/restrictive Agy-Context-Saver transcript policy/);
+      }
+      for (const data of ["{", "[]", '{"policies":[]}', '{"policies":{"extra":5}}',
+        JSON.stringify({ policies: { owner: policy("unknown") } }),
+        JSON.stringify({ policies: { owner: policy("deny", { updatedAt: "invalid" }) } })]) {
+        fs.writeFileSync(policyPath, data);
+        reject(/ACS policy or caller state could not be verified/);
+      }
+      fs.unlinkSync(policyPath);
+      fs.mkdirSync(policyPath);
+      reject(/ACS policy or caller state could not be verified/);
+      fs.rmdirSync(policyPath);
+      putStore({ owner: policy("deny", { updatedAt: Date.now() - 3601000 }) });
+      assert.equal(collectFixture(fixture).collected.length, 1);
+      fs.unlinkSync(report);
+      fs.unlinkSync(policyPath);
+
+      process.env.GEMINI_CONVERSATION_ID = uuid;
+      const stateFile = path.join(stateDir, `agy-session-${uuid}.json`);
+      reject(/Fresh ACS caller state is unavailable/);
+      for (const lineage of [undefined, { lineageStatus: "indeterminate" },
+        { lineageStatus: "ok", launchDirective: "deny" }, { lineageStatus: "ok", launchDirective: "self-only" }]) {
+        fs.writeFileSync(stateFile, JSON.stringify({ conversationId: uuid, lineage }));
+        reject(/restrictive Agy-Context-Saver transcript policy/);
+      }
+      fs.writeFileSync(stateFile, JSON.stringify({ conversationId: uuid, lineage: { lineageStatus: "ok" } }));
+      const expired = new Date(Date.now() - 301000);
+      fs.utimesSync(stateFile, expired, expired);
+      reject(/Fresh ACS caller state is unavailable/);
+      process.env.GEMINI_CONVERSATION_ID = "coordinator";
+      fs.writeFileSync(path.join(stateDir, "agy-session-coordinator.json"), JSON.stringify({ lineage: { lineageStatus: "ok" } }));
+      fs.writeFileSync(stateFile, JSON.stringify({ lineage: { lineageStatus: "ok", launchDirective: "deny" } }));
+      assert.equal(collectFixture(fixture).collected.length, 1);
+      fs.unlinkSync(report);
+      fs.rmSync(stateDir, { recursive: true });
+      assert.equal(collectFixture(fixture).collected.length, 1, "Named standalone caller with absent roots works");
+    } finally {
+      if (priorCaller === undefined) delete process.env.GEMINI_CONVERSATION_ID;
+      else process.env.GEMINI_CONVERSATION_ID = priorCaller;
+      fixture.cleanup();
+    }
+  }
+
+  {
+    const fixture = makeFixture([{ type: "PLANNER_RESPONSE", step_index: 1, content: reportBody }]);
+    const stateDir = path.join(fixture.home, ".gemini", "antigravity", "context-saver");
+    const file = path.join(fixture.home, ".gemini", "antigravity", "brain", uuid, ".system_generated", "logs", "transcript_full.jsonl");
+    const policyPath = path.join(stateDir, "transcript-access.json");
+    const otherSlot = reportPath("trial-a", 2);
+    fixture.plan.workers[0].specialists.push({ workerName: "imported", reportSlot: otherSlot });
+    const options = { transcriptJson: [`${otherSlot}=extract.json`] };
+    const { openSync, fstatSync, closeSync } = fs;
+    const realpath = fs.realpathSync.native;
+    let directFd;
+    let flipped = false;
+    let changedIdentity = true;
+    try {
+      fs.mkdirSync(stateDir, { recursive: true });
+      fs.writeFileSync(path.join(fixture.root, "extract.json"), JSON.stringify({ field: "content", stepIndex: 4, data: reportBody }));
+      fs.realpathSync.native = (target, ...args) => {
+        if (target === file) throw Object.assign(new Error("Observed transcript disappeared"), { code: "ENOENT" });
+        return realpath(target, ...args);
+      };
+      try { assertFixtureFailure(fixture, /Observed transcript disappeared/, options); }
+      finally { fs.realpathSync.native = realpath; }
+      fs.openSync = (target, ...args) => {
+        const fd = openSync(target, ...args);
+        if (target === file) directFd = fd;
+        return fd;
+      };
+      fs.fstatSync = (fd, options) => {
+        const stat = fstatSync(fd, options);
+        if (fd === directFd && options?.bigint && changedIdentity) stat.ino += 1n;
+        return stat;
+      };
+      fs.closeSync = (fd) => {
+        closeSync(fd);
+        if (fd === directFd && !changedIdentity) {
+          directFd = undefined;
+          fs.writeFileSync(policyPath, JSON.stringify({ policies: { owner: { mode: "deny", updatedAt: Date.now() } } }));
+          flipped = true;
+        }
+      };
+      assertFixtureFailure(fixture, /regular file at the recorded path/, options);
+      assert.equal(fs.existsSync(path.join(fixture.root, fixture.slot)), false);
+      changedIdentity = false;
+      assertFixtureFailure(fixture, /restrictive Agy-Context-Saver transcript policy/, options);
+      assert.equal(flipped, true);
+      for (const slot of [fixture.slot, otherSlot]) assert.equal(fs.existsSync(path.join(fixture.root, slot)), false);
+      const imported = collectFixture(fixture, { ...options, handoffs: [] });
+      assert.equal(imported.collected[0].slot, otherSlot, "Authorized JSON import still works under a restrictive policy");
+    } finally {
+      fs.openSync = openSync;
+      fs.fstatSync = fstatSync;
+      fs.closeSync = closeSync;
+      fixture.cleanup();
+    }
+  }
+
   for (const [label, payload] of [
     ["query", { convId: uuid, clamped: false, steps: [{ type: "PLANNER_RESPONSE", step_index: 7, content: reportBody }] }],
     ["step", { stepIndex: 8, field: "content", clamped: false, data: reportBody }],
@@ -436,7 +555,32 @@ try {
     } finally { fixture.cleanup(); }
   }
 
+  for (const [heading, accepted] of [
+    ["# Evidence Report #", true], ["# Evidence Report ###\r", true],
+    ["# Evidence Report#", false], ["# Other Evidence", false], ["preface\n# Evidence Report", false]
+  ]) {
+    const content = heading + "\n\nEvidence.";
+    const fixture = makeFixture([{ type: "PLANNER_RESPONSE", step_index: 5, content }]);
+    const output = path.join(fixture.root, fixture.slot);
+    try {
+      fs.writeFileSync(path.join(fixture.root, "extract.json"), JSON.stringify({ data: content, stepIndex: 5 }));
+      for (const opts of [{}, { transcriptJson: [`${fixture.slot}=extract.json`] }]) {
+        if (accepted) {
+          collectFixture(fixture, opts);
+          assert.equal(fs.readFileSync(output, "utf8"), content);
+          fs.unlinkSync(output);
+        } else {
+          assertFixtureFailure(fixture, /no final.*Evidence Report/i, opts);
+          assert.equal(fs.existsSync(output), false);
+        }
+      }
+    } finally { fixture.cleanup(); }
+  }
+
   for (const [payload, pattern] of [
+    [{ steps: [{ type: "PLANNER_RESPONSE", step_index: 5, content: reportBody, tool_calls: [{ name: "send_message" }] }] }, /no final.*Evidence Report/i],
+    [{ steps: [{ stepIndex: 5, data: reportBody, tool_calls: null }] }, /no final.*Evidence Report/i],
+    [{ steps: [{ tool_calls: {}, step: { type: "PLANNER_RESPONSE", step_index: 5, content: reportBody } }] }, /no final.*Evidence Report/i],
     [{ stepIndex: 8, field: "content", data: "Message sent to parent." }, /no .*evidence report/i],
     [{ steps: [{ stepIndex: 8, data: "Message sent to parent." }] }, /no .*evidence report/i],
     [{ items: [{ type: "PLANNER_RESPONSE", step_index: 8, content: "Intermediate response." }] }, /no .*evidence report/i],
@@ -613,6 +757,7 @@ try {
       const blockedByPolicy = run(["collect", "--record", "scratch/unbound-record.json", "--from-transcript", "--handoffs", "scratch/handoffs.json", "--id-map", `${specialist.workerName}=${uuid}`]);
       assert.notEqual(blockedByPolicy.status, 0);
       assert.match(blockedByPolicy.stderr, /restrictive Agy-Context-Saver transcript policy/i);
+      assert.equal(fs.existsSync(path.join(root, specialist.reportSlot)), false);
       fs.rmSync(acsStateDir, { recursive: true, force: true });
 
       // Conflicting explicit workerName vs placeholder, duplicate worker aliases across slots, invalid placeholders, and reserved keys must fail closed
@@ -759,7 +904,12 @@ try {
       { type: "TOOL_RESPONSE", step_index: 4, content: "Message sent to parent." }
     ]);
     try {
-      assert.equal(collectFixture(sameTurn).collected[0].transcriptProvenance.stepIndex, 3);
+      assertFixtureFailure(sameTurn, /Retryable lifecycle state|no final.*Evidence Report/i);
+      assert.equal(fs.existsSync(path.join(sameTurn.root, sameTurn.slot)), false);
+      const log = path.join(sameTurn.home, ".gemini", "antigravity", "brain", uuid, ".system_generated", "logs", "transcript_full.jsonl");
+      const closing = { type: "PLANNER_RESPONSE", step_index: 6, content: reportBody + "\nClosing.", tool_calls: [] };
+      fs.appendFileSync(log, JSON.stringify(closing) + "\n");
+      assert.equal(collectFixture(sameTurn).collected[0].transcriptProvenance.stepIndex, 6);
     } finally {
       sameTurn.cleanup();
     }
