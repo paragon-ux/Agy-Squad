@@ -456,18 +456,30 @@ try {
       process.env.GEMINI_CONVERSATION_ID = uuid;
       const stateFile = path.join(stateDir, `agy-session-${uuid}.json`);
       reject(/Fresh ACS caller state is unavailable/);
-      for (const lineage of [undefined, { lineageStatus: "indeterminate" },
-        { lineageStatus: "ok", launchDirective: "deny" }, { lineageStatus: "ok", launchDirective: "self-only" }]) {
+      const topLevel = { transcriptFound: true, lineageFinalized: true, isTopLevelUserSession: true,
+        isChildSession: false, isSwarmChild: false, parentConvId: null, rosterName: null,
+        sessionKind: "top-level", launchDirective: null, fileSize: 128, fileMtimeMs: Date.now(), birthTimeMs: Date.now() };
+      const v2 = { ...topLevel, lineageVersion: 2 };
+      const v3 = { ...topLevel, lineageVersion: 3, lineageStatus: "ok", fileDev: "1", fileIno: "22" };
+      for (const lineage of [v2, v3]) {
+        fs.writeFileSync(stateFile, JSON.stringify({ conversationId: uuid, pollCount: 0, lineage }));
+        assert.equal(collectFixture(fixture).collected.length, 1, `ACS v${lineage.lineageVersion} coordinator`);
+        fs.unlinkSync(report);
+      }
+      for (const lineage of [undefined, { ...v2, lineageFinalized: false },
+        { ...v3, lineageStatus: "indeterminate" }, { ...v3, isChildSession: true },
+        { ...v2, isTopLevelUserSession: false, isChildSession: true, sessionKind: "subagent", parentConvId: "parent" },
+        { ...v3, launchDirective: "deny" }, { ...v3, launchDirective: "self-only" }]) {
         fs.writeFileSync(stateFile, JSON.stringify({ conversationId: uuid, lineage }));
         reject(/restrictive Agy-Context-Saver transcript policy/);
       }
-      fs.writeFileSync(stateFile, JSON.stringify({ conversationId: uuid, lineage: { lineageStatus: "ok" } }));
+      fs.writeFileSync(stateFile, JSON.stringify({ conversationId: uuid, lineage: v3 }));
       const expired = new Date(Date.now() - 301000);
       fs.utimesSync(stateFile, expired, expired);
       reject(/Fresh ACS caller state is unavailable/);
       process.env.GEMINI_CONVERSATION_ID = "coordinator";
-      fs.writeFileSync(path.join(stateDir, "agy-session-coordinator.json"), JSON.stringify({ lineage: { lineageStatus: "ok" } }));
-      fs.writeFileSync(stateFile, JSON.stringify({ lineage: { lineageStatus: "ok", launchDirective: "deny" } }));
+      fs.writeFileSync(path.join(stateDir, "agy-session-coordinator.json"), JSON.stringify({ conversationId: "coordinator", lineage: v3 }));
+      fs.writeFileSync(stateFile, JSON.stringify({ conversationId: uuid, lineage: { ...v3, launchDirective: "deny" } }));
       assert.equal(collectFixture(fixture).collected.length, 1);
       fs.unlinkSync(report);
       fs.rmSync(stateDir, { recursive: true });

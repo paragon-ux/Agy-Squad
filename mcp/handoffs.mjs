@@ -1700,7 +1700,18 @@ function restrictiveTranscriptPolicyError(homeDir = os.homedir(), explicitHomeOv
             ![undefined, "ok", "missing", "indeterminate"].includes(lineage.lineageStatus))) ||
           [lastPollTime, lastSeenTime].some(ts => ts !== undefined && !Number.isFinite(ts))) throw new Error("Invalid ACS caller session");
       if (now - caller.mtimeMs > 300000) continue;
-      if (lineage?.lineageStatus !== "ok" || ["deny", "self-only"].includes(lineage.launchDirective)) return restriction;
+      if (lineage?.transcriptFound !== true || ["deny", "self-only"].includes(lineage.launchDirective)) return restriction;
+      const topLevel = lineage.sessionKind === "top-level" && lineage.isTopLevelUserSession === true &&
+        lineage.isChildSession === false && lineage.isSwarmChild === false && lineage.parentConvId == null;
+      const child = lineage.isTopLevelUserSession === false && lineage.isChildSession === true &&
+        ((lineage.sessionKind === "swarm" && lineage.isSwarmChild === true) ||
+         (lineage.sessionKind === "subagent" && lineage.isSwarmChild === false)) &&
+        typeof lineage.parentConvId === "string" && /^[a-zA-Z0-9_-]+$/.test(lineage.parentConvId) &&
+        lineage.parentConvId !== "governance-state" && lineage.parentConvId !== callerId;
+      const verifiedLineage = lineage.lineageVersion === 3
+        ? lineage.lineageStatus === "ok" && (topLevel || child)
+        : lineage.lineageVersion === 2 && lineage.lineageStatus === undefined && lineage.lineageFinalized === true && topLevel;
+      if (!verifiedLineage) return restriction;
       verifiedCaller = true;
     }
   } catch {
