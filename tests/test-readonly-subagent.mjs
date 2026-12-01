@@ -461,12 +461,14 @@ try {
         sessionKind: "top-level", launchDirective: null, fileSize: 128, fileMtimeMs: Date.now(), birthTimeMs: Date.now() };
       const v2 = { ...topLevel, lineageVersion: 2 };
       const v3 = { ...topLevel, lineageVersion: 3, lineageStatus: "ok", fileDev: "1", fileIno: "22" };
-      for (const lineage of [v2, v3]) {
+      const v3Swarm = { ...v3, isTopLevelUserSession: false, isChildSession: true, isSwarmChild: true, parentConvId: "parent", rosterName: "spec", sessionKind: "swarm" };
+      const v3Subagent = { ...v3Swarm, isSwarmChild: false, rosterName: null, sessionKind: "subagent" };
+      for (const lineage of [v2, v3, v3Swarm, v3Subagent]) {
         fs.writeFileSync(stateFile, JSON.stringify({ conversationId: uuid, pollCount: 0, lineage }));
-        assert.equal(collectFixture(fixture).collected.length, 1, `ACS v${lineage.lineageVersion} coordinator`);
+        assert.equal(collectFixture(fixture).collected.length, 1, `ACS v${lineage.lineageVersion} ${lineage.sessionKind}`);
         fs.unlinkSync(report);
       }
-      for (const lineage of [undefined, { ...v2, lineageFinalized: false },
+      for (const lineage of [undefined, { ...v2, lineageFinalized: false }, { ...v3, lineageFinalized: false }, { ...v3Subagent, lineageFinalized: false },
         { ...v3, lineageStatus: "indeterminate" }, { ...v3, isChildSession: true },
         { ...v2, isTopLevelUserSession: false, isChildSession: true, sessionKind: "subagent", parentConvId: "parent" },
         { ...v3, launchDirective: "deny" }, { ...v3, launchDirective: "self-only" }]) {

@@ -1709,7 +1709,7 @@ function restrictiveTranscriptPolicyError(homeDir = os.homedir(), explicitHomeOv
         typeof lineage.parentConvId === "string" && /^[a-zA-Z0-9_-]+$/.test(lineage.parentConvId) &&
         lineage.parentConvId !== "governance-state" && lineage.parentConvId !== callerId;
       const verifiedLineage = lineage.lineageVersion === 3
-        ? lineage.lineageStatus === "ok" && (topLevel || child)
+        ? lineage.lineageStatus === "ok" && lineage.lineageFinalized === true && (topLevel || child)
         : lineage.lineageVersion === 2 && lineage.lineageStatus === undefined && lineage.lineageFinalized === true && topLevel;
       if (!verifiedLineage) return restriction;
       verifiedCaller = true;
