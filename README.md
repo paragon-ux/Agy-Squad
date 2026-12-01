@@ -11,7 +11,7 @@ Agy-Squad is a multi-agent swarm planner, code-review harness, and SHA-256 proof
 
 ## Quickstart
 
-Requires Node.js 22 or newer and Google Antigravity Desktop IDE or CLI (agy) with native swarm or subagent support. Works 100% standalone, including live native JSONL Integrity Audits. Optionally pairing with [Agy-Context-Saver](https://paragon-ux.github.io/Agy-Context-Saver/) (2.1.2+ recommended) adds hook-enforced context, shell, and transcript governance.
+Requires Node.js 22 or newer and Google Antigravity Desktop IDE or CLI (agy) with native swarm or subagent support. Works 100% standalone, including live native JSONL Integrity Audits. Optionally pairing with [Agy-Context-Saver](https://paragon-ux.github.io/Agy-Context-Saver/) (2.2.2+ recommended) adds hook-enforced context, shell, and transcript governance.
 
 ```bash
 # Install the plugin, skills, MCP server, and agy-squad CLI
@@ -33,12 +33,12 @@ You do not need Agy-Squad for every task. Use `/boost` when fixing or investigat
 
 ### Read-only subagent report collection
  
-The npm package includes the custom `agy-squad-readonly` subagent type for read-only `invoke_subagent` specialists. Enable it with `readOnlySubagent: true` in `squad_planner` or `--readonly-subagent` with `agy-squad plan --mode subagent`. The specialist returns its Markdown report as chat text and sends only the short `READY` receipt. `agy-squad collect` then writes that report to the planned report slot without changing downstream hashing or verification.
- 
-In a default-open transcript environment, `collect` extracts the final `# Evidence Report` response directly from the worker transcript only when the coordinator binds each worker to its `invoke_subagent` conversation UUID (via `--id-map <worker=uuid>`, `--provenance`, or `--record`) and the receipt `sender` matches that bound UUID. Untrusted UUID text inside receipt messages is ignored. When Agy-Context-Saver policy is restrictive, direct extraction fails closed. Extract through the allowed CLI instead and ingest the resulting JSON:
+The npm package includes the custom `agy-squad-readonly` subagent type for read-only `invoke_subagent` specialists. Enable it with `readOnlySubagent: true` in `squad_planner` or `--readonly-subagent` with `agy-squad plan --mode subagent`. The specialist completes all file reads first (never combining `send_message` with `read_file`), sends only the `<= 500` B `READY` receipt, and immediately emits `# Evidence Report` (with optional closing `#` hashes) as a standalone closing chat response with zero tool calls in that turn. `agy-squad collect` rejects tool-bearing closing turns in JSONL and full-metadata JSON exports and writes verified reports to the planned report slot without changing downstream hashing or verification.
+
+In a default-open transcript environment, `collect` extracts the final `# Evidence Report` response directly from the worker transcript only when the coordinator binds each worker to its `invoke_subagent` conversation UUID (via `--id-map <worker=uuid>`, `--provenance`, or `--record`) and the receipt `sender` matches that bound UUID (`collect` ignores untrusted UUID text inside receipt messages). Direct extraction checks active Agy-Context-Saver `transcript-access.json` policies (including multi-owner files and `open` policies with `deny` patterns) and finalized `v2` or `v3` unrestricted caller lineage (`ANTIGRAVITY_CONVERSATION_ID` with fallback to `GEMINI_CONVERSATION_ID`), failing closed when restricted. Under a restrictive policy, export through `agy-context transcript` and pass `--transcript-json` to `collect`, which rejects clamped, truncated, line-sliced, and tool-bearing exports. Because `agy-context transcript` omits `tool_calls` metadata in `--field content` projections, `collect` accepts authorized `--field content` exports without independent `tool_calls` proof; use `query --mode full --include-tools --full --json` or multi-step `step <N,M> --field all --full --json` when you want `collect` to verify zero tool calls on the closing turn:
  
 ```bash
-agy-context transcript query --id <worker-uuid> --roles assistant --mode full --field content --limit 5 --full --json --out scratch/worker-transcript.json
+agy-context transcript query --id <worker-uuid> --roles assistant --mode full --include-tools --limit 5 --full --json --out scratch/worker-transcript.json
 agy-squad collect --plan scratch/plan.json --handoffs scratch/handoffs.json \
   --transcript-json scratch/agy-squad/squad-<id>/specialist-1/report.md=scratch/worker-transcript.json
 ```

@@ -5,7 +5,7 @@ All notable changes to `Agy-Squad` are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [0.2.3] - 2026-11-27
+## [0.2.3] - 2026-12-01
 
 ### Added
 - `agy-squad plan` writes full cohort plans and staged wave slices to disk with `--out`, `--emit-wave`, `--swarm-pane-out`, `--replace`, and `--compact`, emitting `swarmPane` metadata for the Antigravity Swarm UI Overview.
@@ -21,7 +21,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `agy-squad setup --check` and `agy-squad status` verify every required runtime module, shipped skill, and documentation file alongside `package.json` and `plugin.json` version parity so stale or incomplete copied installs exit nonzero with repair instructions. Maintainer-only skills now fail the check in both copied and linked installs.
 
 ### Fixed
-- Collect only complete closing evidence reports from transcript exports and explain when a partial transcript write calls for a retry.
+- `agy-squad collect` extracts only complete closing `# Evidence Report` responses (with optional closing `#` hashes) from transcripts and exports, rejects tool-bearing turns (`tool_calls` present), `truncated_fields`, non-`content` projected fields, and clamped or line-sliced inputs, and explains when a partial transcript write calls for a retry. Compatibility note: `agy-context transcript` omits `tool_calls` metadata in `--field content` projections; `collect --transcript-json` still accepts authorized `--field content` exports, while `query --mode full --include-tools --full --json` or multi-step `step <N,M> --field all --full --json` verifies that the closing turn ran zero tools.
 - Preserve shared specialist placement and receipt paths when collecting from a record or relocating reports. Bind the auditor's generated scope even when custom text contains its own Scope heading.
 - `agy-squad bundle-init --from-scope` skips generated `--out` and `--out-dir` record paths during directory walks so `--replace` runs do not invalidate `verifiedFiles` hashes, while failing closed if an explicit `--file` input collides with a generated record path.
 - Multi-record `agy-squad finalize --prune` and `agy-squad prune` validate and verify every entry before unlinking any report or record file and emit workspace-scoped `agy-squad prune --workspace ...` recovery commands with accepted SHA-256 digests if a filesystem error interrupts Phase 2, `planSquadCohort` rejects `swarmPaneOutPath` collisions with `--out` plan and wave sidecar files before writing, and `verificationPipeline` and bound Wave 3 auditor briefs single-quote generated slot paths, `<placeholder>` tokens, and `--id-map` bindings once without quoting `Scope:` or `Report slot:` metadata lines.
@@ -31,6 +31,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `agy-squad collect` and `bundle-init` parse `wt=<dir>` only at the start of validated `READY` and `PARTIAL` receipt notes (supporting spaced report roots, preserving quoted path spaces, ignoring `worktree` fields when `message` is missing or `NO_REPORT`, rejecting malformed or conflicting receipts from bound cohort workers, and never collecting leftover files on `NO_REPORT`).
 
 ### Security
+- `agy-squad` verifies regular files without following symlinks (`O_NOFOLLOW`) across transcripts, Agy-Context-Saver policy and session state, report slots, and proof bundles within a user-space single-OS-account cooperating-writer boundary. Direct transcript collection in `agy-squad collect` checks every owner entry in `transcript-access.json` before reading and before writing, enforces Tier-4 child launch restrictions, and resolves caller identity from `ANTIGRAVITY_CONVERSATION_ID` with fallback to `GEMINI_CONVERSATION_ID` (failing closed on conflicts and requiring finalized `v2` or `v3` unrestricted caller lineage).
 - `agy-squad collect` requires an explicit, conflict-checked, bijective coordinator UUID binding (`--id-map <worker=uuid>`, `--provenance <scaffold.json>`, or `--record <record.json>`) plus a matching sender UUID before extracting reports directly from local session transcripts, ignoring untrusted UUID tokens inside worker receipt messages.
 - Worktree receipt validation verifies both `git rev-parse --git-common-dir` repository membership and `git rev-parse --show-toplevel` canonical worktree root identity while excluding the coordinator root, filtering unassigned or cross-squad senders before filesystem or Git probes, and rejecting conflicting isolated worktree claims across distinct worker slots.
 
