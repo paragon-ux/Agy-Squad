@@ -1646,7 +1646,9 @@ function restrictiveTranscriptPolicyError(homeDir = os.homedir(), explicitHomeOv
     stateDirs.push(path.join(stateHome, "agy-context-saver"));
   }
   const restriction = "A restrictive Agy-Context-Saver transcript policy is active. Direct transcript extraction is disabled; run 'agy-context transcript query --id <uuid> --roles assistant --mode full --field content --limit 5 --full --json --out <json>' and pass --transcript-json <slot>=<json>.";
-  const callerId = process.env.GEMINI_CONVERSATION_ID?.trim();
+  const nativeId = process.env.ANTIGRAVITY_CONVERSATION_ID?.trim();
+  const legacyId = process.env.GEMINI_CONVERSATION_ID?.trim();
+  const callerId = nativeId || legacyId;
   const readSnapshot = (root, name, maxBytes) => {
     const opened = readOpenedFileWithStat(path.join(root, name), name, { maxBytes, snapshot: true });
     if (!opened) return null;
@@ -1660,6 +1662,7 @@ function restrictiveTranscriptPolicyError(homeDir = os.homedir(), explicitHomeOv
   let verifiedCaller = false;
   let observedRoot = false;
   try {
+    if (nativeId && legacyId && nativeId !== legacyId) throw new Error("Conflicting ACS caller IDs");
     if (callerId && (!/^[a-zA-Z0-9_-]+$/.test(callerId) || callerId === "governance-state")) throw new Error("Invalid ACS caller ID");
     const roots = new Set();
     for (const stateDir of new Set(stateDirs)) {

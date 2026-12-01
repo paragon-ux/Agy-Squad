@@ -13,6 +13,8 @@ const cli = fileURLToPath(new URL("../bin/agy-squad.mjs", import.meta.url));
 const packageJson = JSON.parse(fs.readFileSync(fileURLToPath(new URL("../package.json", import.meta.url)), "utf8"));
 const uuid = "123e4567-e89b-42d3-a456-426614174000";
 const reportBody = "# Evidence Report\n\nChecked src/a.js:1.";
+delete process.env.ANTIGRAVITY_CONVERSATION_ID;
+delete process.env.GEMINI_CONVERSATION_ID;
 
 function tmpdir(prefix) {
   return fs.realpathSync.native(fs.mkdtempSync(path.join(os.tmpdir(), prefix)));
@@ -468,10 +470,20 @@ try {
         assert.equal(collectFixture(fixture).collected.length, 1, `ACS v${lineage.lineageVersion} ${lineage.sessionKind}`);
         fs.unlinkSync(report);
       }
+      process.env.ANTIGRAVITY_CONVERSATION_ID = uuid;
+      assert.equal(collectFixture(fixture).collected.length, 1, "Matching dual identity");
+      fs.unlinkSync(report);
+      process.env.GEMINI_CONVERSATION_ID = "other";
+      reject(/ACS policy or caller state could not be verified/);
+      delete process.env.GEMINI_CONVERSATION_ID;
+      fs.writeFileSync(stateFile, JSON.stringify({ conversationId: uuid, lineage: v3 }));
+      assert.equal(collectFixture(fixture).collected.length, 1, "Native-only coordinator");
+      fs.unlinkSync(report);
       for (const lineage of [undefined, { ...v2, lineageFinalized: false }, { ...v3, lineageFinalized: false }, { ...v3Subagent, lineageFinalized: false },
         { ...v3, lineageStatus: "indeterminate" }, { ...v3, isChildSession: true },
         { ...v2, isTopLevelUserSession: false, isChildSession: true, sessionKind: "subagent", parentConvId: "parent" },
-        { ...v3, launchDirective: "deny" }, { ...v3, launchDirective: "self-only" }]) {
+        { ...v3, launchDirective: "deny" }, { ...v3, launchDirective: "self-only" },
+        { ...v3Subagent, launchDirective: "deny" }, { ...v3Subagent, launchDirective: "self-only" }]) {
         fs.writeFileSync(stateFile, JSON.stringify({ conversationId: uuid, lineage }));
         reject(/restrictive Agy-Context-Saver transcript policy/);
       }
@@ -479,6 +491,11 @@ try {
       const expired = new Date(Date.now() - 301000);
       fs.utimesSync(stateFile, expired, expired);
       reject(/Fresh ACS caller state is unavailable/);
+      fs.unlinkSync(stateFile);
+      reject(/Fresh ACS caller state is unavailable/);
+      process.env.ANTIGRAVITY_CONVERSATION_ID = "../invalid";
+      reject(/ACS policy or caller state could not be verified/);
+      delete process.env.ANTIGRAVITY_CONVERSATION_ID;
       process.env.GEMINI_CONVERSATION_ID = "coordinator";
       fs.writeFileSync(path.join(stateDir, "agy-session-coordinator.json"), JSON.stringify({ conversationId: "coordinator", lineage: v3 }));
       fs.writeFileSync(stateFile, JSON.stringify({ conversationId: uuid, lineage: { ...v3, launchDirective: "deny" } }));
@@ -487,6 +504,7 @@ try {
       fs.rmSync(stateDir, { recursive: true });
       assert.equal(collectFixture(fixture).collected.length, 1, "Named standalone caller with absent roots works");
     } finally {
+      delete process.env.ANTIGRAVITY_CONVERSATION_ID;
       if (priorCaller === undefined) delete process.env.GEMINI_CONVERSATION_ID;
       else process.env.GEMINI_CONVERSATION_ID = priorCaller;
       fixture.cleanup();
