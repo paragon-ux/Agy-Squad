@@ -346,6 +346,28 @@ try {
     assert.throws(() => collectReportSlots(root, { ...opts, plan: conflictingPlan }), /conflicting original paths/i);
     assert.equal(fs.existsSync(path.join(root, effective)), false);
   }
+  {
+    const [recSpec, recAudit, recAuditUuid] = [reportPath("rec-prov", 1), reportPath("integrity_auditor-rec-prov", 1), "e45d0c62-cbf0-4d4a-90d1-83ccadf5da7d"];
+    for (const [name, convId] of [["spec", aliasUuid], ["aud-ok", recAuditUuid], ["aud-nocid", null], ["aud-bad", "bfbcae26-a510-4789-a010-aa8debeb293d"]]) {
+      write(`scratch/rec-${name}.json`, JSON.stringify({ ...(convId ? { convId } : {}), items: [{ type: "PLANNER_RESPONSE", step_index: 2, content: `# Evidence Report\n\n${name}` }] }));
+    }
+    const prov = { entries: [{ squadId: "rec-prov", workerName: "rec-worker", conversationId: aliasUuid }, { squadId: "rec-prov", reportSlot: recAudit, conversationId: recAuditUuid }] };
+    const recs = [{ integrityAuditSlots: [recAudit] }, { integrityReport: recAudit }].map(f => ({
+      squadId: "rec-prov", assignments: [{ conversationId: "<invoke_subagent:rec-worker:conversationId>", report: recSpec }], ...f
+    }));
+    for (const [rec, audJson] of [[recs[0], "scratch/rec-aud-ok.json"], [recs[1], "scratch/rec-aud-nocid.json"]]) {
+      for (const extra of [{ provenance: prov }, { idMap: { "rec-worker": aliasUuid, [recAudit]: recAuditUuid } }]) {
+        const ok = collectReportSlots(root, { record: rec, ...extra, transcriptJson: [`${recSpec}=scratch/rec-spec.json`, `${recAudit}=${audJson}`] });
+        assert.deepEqual(ok.collected.map(c => [c.slot, c.transcriptProvenance.conversationId]), [[recSpec, aliasUuid], [recAudit, recAuditUuid]]);
+        for (const s of [recSpec, recAudit]) fs.unlinkSync(path.join(root, s));
+      }
+    }
+    for (const rec of recs) {
+      assert.throws(() => collectReportSlots(root, { record: rec, provenance: prov, transcriptJson: [`${recSpec}=scratch/rec-spec.json`, `${recAudit}=scratch/rec-aud-bad.json`] }), /does not match coordinator binding/i);
+      assert.throws(() => collectReportSlots(root, { record: rec, provenance: prov, idMap: { [recAudit]: "bfbcae26-a510-4789-a010-aa8debeb293d" }, transcriptJson: [`${recAudit}=scratch/rec-aud-ok.json`] }), /Conflicting conversationId/i);
+    }
+    assert.deepEqual([exists(recSpec), exists(recAudit)], [false, false]);
+  }
 
   const dashRoot = "scratch — files/nested/agy-squad";
   const dashReport = reportPath("alpha", 1, dashRoot);

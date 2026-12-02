@@ -2258,15 +2258,6 @@ function collectReportSlots(root, options = {}) {
         bindCohortSender(effectiveWn, a.report);
       }
     }
-    for (const entry of provenance?.entries ?? []) {
-      if (entry?.squadId !== undefined && entry.squadId !== record.squadId) continue;
-      const targetSlot = entry?.reportSlot !== undefined
-        ? rebaseIfNeeded(entry.reportSlot)
-        : (typeof entry?.workerName === "string" ? workerKeyToSlot.get(entry.workerName.trim()) : undefined);
-      if (targetSlot && targetSlotSet.has(targetSlot)) {
-        bindSlotConversationId(targetSlot, entry.conversationId, false, "provenance");
-      }
-    }
     let hasExplicitAuditSlot = false;
     for (const slot of record.integrityAuditSlots ?? []) {
       addSlot(slot, true, recordInheritOptional);
@@ -2275,6 +2266,15 @@ function collectReportSlots(root, options = {}) {
     if (record.integrityReport !== undefined) {
       addSlot(record.integrityReport, true, recordInheritOptional);
       hasExplicitAuditSlot = true;
+    }
+    for (const entry of provenance?.entries ?? []) {
+      if (entry?.squadId !== undefined && entry.squadId !== record.squadId) continue;
+      const targetSlot = entry?.reportSlot !== undefined
+        ? rebaseIfNeeded(entry.reportSlot)
+        : (typeof entry?.workerName === "string" ? workerKeyToSlot.get(entry.workerName.trim()) : undefined);
+      if (targetSlot && targetSlotSet.has(targetSlot)) {
+        bindSlotConversationId(targetSlot, entry.conversationId, false, "provenance");
+      }
     }
     if (!hasExplicitAuditSlot && record.requireIntegrityAudit !== false) {
       const scopedAuditDir = `${rootPrefix}/squad-${encodeURIComponent(`integrity_auditor-${record.squadId}`)}`;
