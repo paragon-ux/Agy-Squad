@@ -1,39 +1,109 @@
-<svg xmlns="http://www.w3.org/2000/svg" class="pele pele-flowchart" viewBox="0 0 792 412" width="792" height="412" style="max-width:100%;height:auto;--_bg:var(--pele-bg,#fff);--_fg:var(--pele-fg,#1f1f1f);--_m:var(--pele-muted,#6e6e6e);--_l:var(--pele-line,#1f1f1f);--_s:var(--pele-surface,#f3f3f3);--_a:var(--pele-surface-alt,#e6e6e6);--_b:var(--pele-border,#8a8a8a);--_c:var(--pele-accent,#5b7bd5);color:var(--_fg);--_r:var(--pele-radius,4px);--_fm:var(--pele-font-mono,monospace);font:16px sans-serif;letter-spacing:normal;word-spacing:normal;text-transform:none;direction:ltr;font-family:var(--pele-font,sans-serif)" fill="var(--_fg)" role="graphics-document document" aria-roledescription="flowchart">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 860 324" width="860" height="324" style="max-width:100%;height:auto" role="img" aria-labelledby="slc-title slc-desc">
+  <title id="slc-title">Six-Step Swarm and Subagent Lifecycle with Dual-Verdict Gate</title>
+  <desc id="slc-desc">Six connected steps across two stages: 1. Plan and Scope, 2. Spawn Cohort, 3. Inspect and Post Pointer, connected via Reactive Wakeup to 4. Collect and Lead Check, 5. Dual-Verdict Gate, and 6. Seal, Prune, and Close.</desc>
   <style>
     :root {
-      --pele-font: -apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans", Helvetica, Arial, sans-serif;
-      --pele-bg: #ffffff;
-      --pele-fg: #1f2328;
-      --pele-muted: #656d76;
-      --pele-line: #57606a;
-      --pele-surface: #f6f8fa;
-      --pele-surface-alt: #eaeef2;
-      --pele-border: #d0d7de;
-      --pele-accent: #0969da;
-      --pele-series-1: #0969da;
-      --pele-series-2: #1a7f37;
-      --pele-series-3: #9a6700;
-      --pele-series-4: #8250df;
-      --pele-series-5: #cf222e;
-      --pele-series-6: #bf3989;
+      --font: -apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans", Helvetica, Arial, sans-serif;
+      --mono: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, monospace;
+      --bg: #ffffff;
+      --fg: #1f2328;
+      --muted: #57606a;
+      --border: #d0d7de;
+      --line: #57606a;
+      --surface: #f6f8fa;
+      --card: #ffffff;
+      --accent: #0969da;
+      --accent-soft: #eef6ff;
+      --accent-border: #80b3f2;
+      --green: #1a7f37;
+      --green-soft: #eef8f0;
+      --green-border: #52a868;
     }
     @media (prefers-color-scheme: dark) {
       :root {
-        --pele-bg: #0d1117;
-        --pele-fg: #e6edf3;
-        --pele-muted: #8b949e;
-        --pele-line: #8b949e;
-        --pele-surface: #161b22;
-        --pele-surface-alt: #21262d;
-        --pele-border: #30363d;
-        --pele-accent: #2f81f7;
-        --pele-series-1: #2f81f7;
-        --pele-series-2: #3fb950;
-        --pele-series-3: #d29922;
-        --pele-series-4: #a371f7;
-        --pele-series-5: #f85149;
-        --pele-series-6: #db61a2;
+        --bg: #0d1117;
+        --fg: #e6edf3;
+        --muted: #9ea7b3;
+        --border: #30363d;
+        --line: #8b949e;
+        --surface: #161b22;
+        --card: #0d1117;
+        --accent: #58a6ff;
+        --accent-soft: #121d2b;
+        --accent-border: #2f5d96;
+        --green: #3fb950;
+        --green-soft: #122117;
+        --green-border: #2d7a43;
       }
     }
+    text { font-family: var(--font); fill: var(--fg); }
+    .sec { font-size: 12px; font-weight: 700; fill: var(--muted); letter-spacing: 0.01em; }
+    .title { font-size: 12.5px; font-weight: 600; text-anchor: middle; }
+    .sub { font-size: 11px; fill: var(--muted); text-anchor: middle; }
+    .mono { font-family: var(--mono); font-size: 11px; font-weight: 600; fill: var(--muted); text-anchor: middle; }
+    .badge { font-family: var(--mono); font-size: 10.5px; font-weight: 600; fill: var(--accent); text-anchor: middle; }
   </style>
-<g class="pele-clusters"><g class="pele-cluster" data-id="P2"><rect x="8" y="182" width="775.22" height="221.59" fill="var(--_a)" fill-opacity="0.5" stroke="var(--_b)" style="rx:var(--_r)"/><text class="pele-cluster-label" fill="var(--_m)" x="122" y="207.6" text-anchor="middle">Stage 2: Verify, Bundle &amp; Close</text></g><g class="pele-cluster" data-id="P1"><rect x="65.31" y="8" width="660.61" height="126" fill="var(--_a)" fill-opacity="0.5" stroke="var(--_b)" style="rx:var(--_r)"/><text class="pele-cluster-label" fill="var(--_m)" x="172" y="33.6" text-anchor="middle">Stage 1: Plan &amp; Execute</text></g></g><g class="pele-edges" fill="none" stroke="var(--_l)" stroke-linecap="round"><g class="pele-edge" data-id="L_S1_S2_0"><path d="M265.39,81L306.39,81"/><path class="pele-marker" d="M313.39,81L305.39,84.36L305.39,77.64Z" fill="var(--_l)" stroke="none"/></g><g class="pele-edge" data-id="L_S2_S3_0"><path d="M515.23,81L556.23,81"/><path class="pele-marker" d="M563.23,81L555.23,84.36L555.23,77.64Z" fill="var(--_l)" stroke="none"/></g><g class="pele-edge" data-id="L_S4_S5_0"><path d="M181,302.79L214.38,302.79"/><path class="pele-marker" d="M221.38,302.79L213.38,306.15L213.38,299.43Z" fill="var(--_l)" stroke="none"/></g><g class="pele-edge" data-id="L_S5_S6_0"><path d="M479.92,302.79L520.92,302.79"/><path class="pele-marker" d="M527.92,302.79L519.92,306.15L519.92,299.43Z" fill="var(--_l)" stroke="none"/></g><g class="pele-edge" data-id="L_P1_P2_0"><path d="M395.61,134L395.61,175"/><path class="pele-marker" d="M395.61,182L392.25,174L398.97,174Z" fill="var(--_l)" stroke="none"/></g></g><g class="pele-nodes"><g class="pele-node pele-shape-rect" data-id="S1" transform="translate(175.35,81)"><rect x="-90.04" y="-33" width="180.08" height="66" fill="var(--_s)" stroke="var(--_b)" style="rx:var(--_r)"/><text class="pele-label" text-anchor="middle" xml:space="preserve"><tspan x="0" y="-4.9">1. Plan</tspan><tspan x="0" y="16.1">plan or dispatch</tspan></text></g><g class="pele-node pele-shape-rect" data-id="S2" transform="translate(414.31,81)"><rect x="-100.92" y="-33" width="201.84" height="66" fill="var(--_s)" stroke="var(--_b)" style="rx:var(--_r)"/><text class="pele-label" text-anchor="middle" xml:space="preserve"><tspan x="0" y="-4.9">2. Spawn</tspan><tspan x="0" y="16.1">/swarm or subagent</tspan></text></g><g class="pele-node pele-shape-rect" data-id="S3" transform="translate(634.57,81)"><rect x="-71.34" y="-33" width="142.69" height="66" fill="var(--_s)" stroke="var(--_b)" style="rx:var(--_r)"/><text class="pele-label" text-anchor="middle" xml:space="preserve"><tspan x="0" y="-4.9">3. Work</tspan><tspan x="0" y="16.1">write report.md</tspan></text></g><g class="pele-node pele-shape-rect" data-id="S4" transform="translate(100.69,302.79)"><rect x="-80" y="-33" width="160" height="66" fill="var(--_s)" stroke="var(--_b)" style="rx:var(--_r)"/><text class="pele-label" text-anchor="middle" xml:space="preserve"><tspan x="0" y="-4.9">4. Post Receipt</tspan><tspan x="0" y="16.1">READY|PARTIAL &lt;=500B</tspan></text></g><g class="pele-node pele-shape-diam" data-id="S5" transform="translate(350.65,302.79)"><polygon points="0,-80.79 129.27,0 0,80.79 -129.27,0" fill="var(--_s)" stroke="var(--_b)"/><text class="pele-label" text-anchor="middle" xml:space="preserve"><tspan x="0" y="-15.4">5. Dual Verdict</tspan><tspan x="0" y="5.6">Lead PASS +</tspan><tspan x="0" y="26.6">audit-&lt;id&gt; CLEAN</tspan></text></g><g class="pele-node pele-shape-stadium" data-id="S6" transform="translate(645.57,302.79)"><rect x="-117.65" y="-33" width="235.3" height="66" rx="33" fill="var(--_s)" stroke="var(--_b)"/><text class="pele-label" text-anchor="middle" xml:space="preserve"><tspan x="0" y="-4.9">6. Verify &amp; Close</tspan><tspan x="0" y="16.1">bundle..prune / kill</tspan></text></g></g></svg>
+
+  <rect x="0.75" y="0.75" width="858.5" height="322.5" rx="12" fill="var(--bg)" stroke="var(--border)" stroke-width="1.25"/>
+
+  <!-- Stage 1 Band -->
+  <g id="slc-stage1">
+    <rect x="20" y="16" width="820" height="124" rx="10" fill="var(--surface)" stroke="var(--border)" stroke-width="1"/>
+    <text class="sec" x="36" y="38">STAGE 1: PLAN, LAUNCH WAVES &amp; EMIT POINTERS</text>
+
+    <rect x="36" y="50" width="244" height="76" rx="6" fill="var(--card)" stroke="var(--accent-border)" stroke-width="1"/>
+    <text class="title" x="158" y="73" style="fill:var(--accent)">1. Plan &amp; Scope</text>
+    <text class="mono" x="158" y="94">plan (--out) | dispatch</text>
+    <text class="sub" x="158" y="113">swarmPane + .wave1/.wave2</text>
+
+    <line x1="280" y1="88" x2="300" y2="88" stroke="var(--line)" stroke-width="1.75"/>
+    <polygon points="308,88 299,83.5 299,92.5" fill="var(--line)"/>
+
+    <rect x="308" y="50" width="244" height="76" rx="6" fill="var(--card)" stroke="var(--border)" stroke-width="1"/>
+    <text class="title" x="430" y="73">2. Spawn Cohort</text>
+    <text class="mono" x="430" y="94">/swarm waves | subagent</text>
+    <text class="sub" x="430" y="113">inherit, share, branch, readonly</text>
+
+    <line x1="552" y1="88" x2="572" y2="88" stroke="var(--line)" stroke-width="1.75"/>
+    <polygon points="580,88 571,83.5 571,92.5" fill="var(--line)"/>
+
+    <rect x="580" y="50" width="244" height="76" rx="6" fill="var(--card)" stroke="var(--border)" stroke-width="1"/>
+    <text class="title" x="702" y="73">3. Inspect &amp; Post Pointer</text>
+    <text class="sub" x="702" y="94">Write report.md or transcript</text>
+    <text class="mono" x="702" y="113">READY | PARTIAL &lt;= 500 B</text>
+  </g>
+
+  <!-- Stage 2 and 3 Band -->
+  <g id="slc-stage2">
+    <rect x="20" y="184" width="820" height="124" rx="10" fill="var(--surface)" stroke="var(--border)" stroke-width="1"/>
+    <text class="sec" x="36" y="206">STAGE 2 &amp; 3: COLLECT, DUAL-VERDICT AUDIT &amp; CLEAN CLOSURE</text>
+
+    <rect x="36" y="218" width="244" height="76" rx="6" fill="var(--card)" stroke="var(--border)" stroke-width="1"/>
+    <text class="title" x="158" y="241">4. Collect &amp; Lead Check</text>
+    <text class="mono" x="158" y="262">collect + Wave 2 cite-check</text>
+    <text class="mono" x="158" y="281">bundle-init --digest</text>
+
+    <line x1="280" y1="256" x2="300" y2="256" stroke="var(--line)" stroke-width="1.75"/>
+    <polygon points="308,256 299,251.5 299,260.5" fill="var(--line)"/>
+
+    <rect x="308" y="218" width="244" height="76" rx="6" fill="var(--green-soft)" stroke="var(--green-border)" stroke-width="1.25"/>
+    <text class="title" x="430" y="241" style="fill:var(--green)">5. Dual-Verdict Gate</text>
+    <text class="mono" x="430" y="262">Content Verdict: PASS</text>
+    <text class="mono" x="430" y="281">+ audit-&lt;id&gt; CLEAN</text>
+
+    <line x1="552" y1="256" x2="572" y2="256" stroke="var(--green)" stroke-width="1.75"/>
+    <polygon points="580,256 571,251.5 571,260.5" fill="var(--green)"/>
+
+    <rect x="580" y="218" width="244" height="76" rx="6" fill="var(--accent-soft)" stroke="var(--accent-border)" stroke-width="1.25"/>
+    <text class="title" x="702" y="241" style="fill:var(--accent)">6. Seal, Prune &amp; Close</text>
+    <text class="mono" x="702" y="262">finalize -&gt; deliver -&gt; prune</text>
+    <text class="sub" x="702" y="281">Kill swarm/monitor &#183; 4 checks</text>
+  </g>
+
+  <!-- Connected Step 3 to Step 4 Reactive Wakeup Channel -->
+  <path d="M702,126 L702,154 Q702,162 694,162 L528,162" fill="none" stroke="var(--accent)" stroke-width="1.75"/>
+  <rect x="374" y="152" width="154" height="20" rx="10" fill="var(--accent-soft)" stroke="var(--accent-border)" stroke-width="1"/>
+  <text class="badge" x="451" y="166">Reactive Wakeup</text>
+  <path d="M374,162 L18,162 Q10,162 10,170 L10,248 Q10,256 18,256 L28,256" fill="none" stroke="var(--accent)" stroke-width="1.75"/>
+  <polygon points="36,256 27,251.5 27,260.5" fill="var(--accent)"/>
+</svg>

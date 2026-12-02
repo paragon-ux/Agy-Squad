@@ -1,0 +1,112 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 860 208" width="860" height="208" style="max-width:100%;height:auto" role="img" aria-labelledby="t1-title t1-desc">
+  <title id="t1-title">Tier 1: Benchmark Turn Savings and Collision-Free Read-Only Fan-Out</title>
+  <desc id="t1-desc">Left: proportional bar chart comparing 319 LLM turns in /teamwork against 49 turns in Agy-Squad (-84.6%). Right: fan-out graph showing overlapping read-only lenses converging into automatic transcript report collection with linear O(N) cost and zero board or file-write turn tax.</desc>
+  <style>
+    :root {
+      --font: -apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans", Helvetica, Arial, sans-serif;
+      --mono: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, monospace;
+      --bg: #ffffff;
+      --fg: #1f2328;
+      --muted: #57606a;
+      --border: #d0d7de;
+      --line: #8c959f;
+      --bar-base: #d8dee4;
+      --accent: #0969da;
+      --accent-soft: #eef6ff;
+      --accent-border: #80b3f2;
+      --green: #1a7f37;
+      --green-soft: #eef8f0;
+      --green-border: #52a868;
+      --surface: #f6f8fa;
+    }
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg: #0d1117;
+        --fg: #e6edf3;
+        --muted: #9ea7b3;
+        --border: #30363d;
+        --line: #6e7681;
+        --bar-base: #30363d;
+        --accent: #58a6ff;
+        --accent-soft: #121d2b;
+        --accent-border: #2f5d96;
+        --green: #3fb950;
+        --green-soft: #122117;
+        --green-border: #2d7a43;
+        --surface: #161b22;
+      }
+    }
+    text { font-family: var(--font); fill: var(--fg); }
+    .sec { font-size: 12px; font-weight: 700; fill: var(--muted); letter-spacing: 0.01em; }
+    .lbl { font-size: 12.5px; font-weight: 600; }
+    .num { font-family: var(--mono); font-size: 12px; font-weight: 600; }
+    .kpi { font-size: 13px; font-weight: 700; }
+    .sub { font-size: 11px; fill: var(--muted); }
+    .pill { font-size: 12px; font-weight: 600; text-anchor: middle; }
+  </style>
+
+  <rect x="0.75" y="0.75" width="858.5" height="206.5" rx="12" fill="var(--bg)" stroke="var(--border)" stroke-width="1.25"/>
+  <line x1="400" y1="24" x2="400" y2="184" stroke="var(--border)" stroke-width="1"/>
+
+  <!-- LEFT: Proportional Benchmark Bars -->
+  <g id="t1-bars">
+    <text class="sec" x="28" y="34">ASSISTANT LLM TURNS (MATCHED BENCHMARK)</text>
+
+    <text class="lbl" x="28" y="70" style="fill:var(--muted)">/teamwork</text>
+    <rect x="114" y="54" width="216" height="22" rx="5" fill="var(--bar-base)"/>
+    <text class="num" x="338" y="70" style="fill:var(--muted)">319</text>
+
+    <text class="lbl" x="28" y="104" style="fill:var(--accent)">Agy-Squad</text>
+    <rect x="114" y="88" width="34" height="22" rx="5" fill="var(--accent)"/>
+    <text class="num" x="158" y="104" style="fill:var(--green)">49 (-84.6%)</text>
+
+    <!-- Two KPI chips -->
+    <rect x="28" y="132" width="166" height="52" rx="8" fill="var(--surface)" stroke="var(--border)" stroke-width="1"/>
+    <text class="kpi" x="42" y="154" style="fill:var(--accent)">3.49x faster</text>
+    <text class="sub" x="42" y="172">6m 30s vs. 22m 41s</text>
+
+    <rect x="206" y="132" width="168" height="52" rx="8" fill="var(--surface)" stroke="var(--border)" stroke-width="1"/>
+    <text class="kpi" x="220" y="154" style="fill:var(--green)">0 B idle MCP</text>
+    <text class="sub" x="220" y="172">-76.3% worker logs</text>
+  </g>
+
+  <!-- RIGHT: Bezier Fan-Out and Fan-In Graph -->
+  <g id="t1-fanout">
+    <text class="sec" x="428" y="34">COLLISION-FREE READ-ONLY FAN-OUT (LINEAR O(N))</text>
+
+    <!-- Bezier curves out + arrowheads -->
+    <path d="M528,118 C548,118 550,68 566,68" fill="none" stroke="var(--line)" stroke-width="1.5"/>
+    <polygon points="572,68 565,64.5 565,71.5" fill="var(--line)"/>
+    <path d="M528,118 L566,118" fill="none" stroke="var(--line)" stroke-width="1.5"/>
+    <polygon points="572,118 565,114.5 565,121.5" fill="var(--line)"/>
+    <path d="M528,118 C548,118 550,168 566,168" fill="none" stroke="var(--line)" stroke-width="1.5"/>
+    <polygon points="572,168 565,164.5 565,171.5" fill="var(--line)"/>
+
+    <!-- Bezier curves in + arrowhead -->
+    <path d="M686,68 C702,68 704,118 718,118" fill="none" stroke="var(--green)" stroke-width="1.5"/>
+    <path d="M686,118 L718,118" fill="none" stroke="var(--green)" stroke-width="1.5"/>
+    <path d="M686,168 C702,168 704,118 718,118" fill="none" stroke="var(--green)" stroke-width="1.5"/>
+    <polygon points="724,118 716,114 716,122" fill="var(--green)"/>
+
+    <!-- Source node -->
+    <rect x="428" y="90" width="100" height="56" rx="8" fill="var(--accent-soft)" stroke="var(--accent-border)" stroke-width="1.25"/>
+    <text class="pill" x="478" y="114" style="fill:var(--accent)">Same Files</text>
+    <text class="sub" x="478" y="132" text-anchor="middle">0 write risk</text>
+
+    <!-- 3 parallel read-only lens pills -->
+    <rect x="574" y="52" width="112" height="32" rx="16" fill="var(--surface)" stroke="var(--border)" stroke-width="1"/>
+    <text class="pill" x="630" y="72">Security</text>
+
+    <rect x="574" y="102" width="112" height="32" rx="16" fill="var(--surface)" stroke="var(--border)" stroke-width="1"/>
+    <text class="pill" x="630" y="122">Architecture</text>
+
+    <rect x="574" y="152" width="112" height="32" rx="16" fill="var(--surface)" stroke="var(--border)" stroke-width="1"/>
+    <text class="pill" x="630" y="172">Perf &amp; Tests</text>
+
+    <!-- Auto-Collect target node -->
+    <rect x="726" y="84" width="116" height="68" rx="8" fill="var(--green-soft)" stroke="var(--green-border)" stroke-width="1.25"/>
+    <text class="pill" x="784" y="109" style="fill:var(--green)">Auto-Collect</text>
+    <text class="sub" x="784" y="126" text-anchor="middle">From transcript</text>
+    <text class="sub" x="784" y="141" text-anchor="middle">0 board / write tax</text>
+  </g>
+</svg>

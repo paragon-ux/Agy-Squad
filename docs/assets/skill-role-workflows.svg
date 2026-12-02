@@ -1,39 +1,134 @@
-<svg xmlns="http://www.w3.org/2000/svg" class="pele pele-flowchart" viewBox="0 0 504 1049" width="504" height="1049" style="max-width:100%;height:auto;--_bg:var(--pele-bg,#fff);--_fg:var(--pele-fg,#1f1f1f);--_m:var(--pele-muted,#6e6e6e);--_l:var(--pele-line,#1f1f1f);--_s:var(--pele-surface,#f3f3f3);--_a:var(--pele-surface-alt,#e6e6e6);--_b:var(--pele-border,#8a8a8a);--_c:var(--pele-accent,#5b7bd5);color:var(--_fg);--_r:var(--pele-radius,4px);--_fm:var(--pele-font-mono,monospace);font:16px sans-serif;letter-spacing:normal;word-spacing:normal;text-transform:none;direction:ltr;font-family:var(--pele-font,sans-serif)" fill="var(--_fg)" role="graphics-document document" aria-roledescription="flowchart">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 860 364" width="860" height="364" style="max-width:100%;height:auto" role="img" aria-labelledby="srw-title srw-desc">
+  <title id="srw-title">Skill Role Workflows, Dual-Verdict Rework Loops, and 4-Check Closure</title>
+  <desc id="srw-desc">Two-row workflow: Row 1 sequences Operator planning, Wave 1 specialists, Wave 2 or Review Lead cite-check, and Wave 3 Flat Trace Auditor with an INTEGRITY VIOLATION rework loop. Row 2 routes Final Verdict Gate into an Implementer Fix Loop on FAIL or into finalize, deliverable synthesis, prune --records, and 4-Check Closure on PASS.</desc>
   <style>
     :root {
-      --pele-font: -apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans", Helvetica, Arial, sans-serif;
-      --pele-bg: #ffffff;
-      --pele-fg: #1f2328;
-      --pele-muted: #656d76;
-      --pele-line: #57606a;
-      --pele-surface: #f6f8fa;
-      --pele-surface-alt: #eaeef2;
-      --pele-border: #d0d7de;
-      --pele-accent: #0969da;
-      --pele-series-1: #0969da;
-      --pele-series-2: #1a7f37;
-      --pele-series-3: #9a6700;
-      --pele-series-4: #8250df;
-      --pele-series-5: #cf222e;
-      --pele-series-6: #bf3989;
+      --font: -apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans", Helvetica, Arial, sans-serif;
+      --mono: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, monospace;
+      --bg: #ffffff;
+      --fg: #1f2328;
+      --muted: #57606a;
+      --border: #d0d7de;
+      --line: #57606a;
+      --surface: #f6f8fa;
+      --accent: #0969da;
+      --accent-soft: #eef6ff;
+      --accent-border: #80b3f2;
+      --green: #1a7f37;
+      --green-soft: #eef8f0;
+      --green-border: #52a868;
+      --amber: #9a6700;
+      --amber-soft: #fff8c5;
+      --amber-border: #d4a72c;
+      --warn: #b4232c;
+      --warn-soft: #ffebe9;
     }
     @media (prefers-color-scheme: dark) {
       :root {
-        --pele-bg: #0d1117;
-        --pele-fg: #e6edf3;
-        --pele-muted: #8b949e;
-        --pele-line: #8b949e;
-        --pele-surface: #161b22;
-        --pele-surface-alt: #21262d;
-        --pele-border: #30363d;
-        --pele-accent: #2f81f7;
-        --pele-series-1: #2f81f7;
-        --pele-series-2: #3fb950;
-        --pele-series-3: #d29922;
-        --pele-series-4: #a371f7;
-        --pele-series-5: #f85149;
-        --pele-series-6: #db61a2;
+        --bg: #0d1117;
+        --fg: #e6edf3;
+        --muted: #9ea7b3;
+        --border: #30363d;
+        --line: #8b949e;
+        --surface: #161b22;
+        --accent: #58a6ff;
+        --accent-soft: #121d2b;
+        --accent-border: #2f5d96;
+        --green: #3fb950;
+        --green-soft: #122117;
+        --green-border: #2d7a43;
+        --amber: #d29922;
+        --amber-soft: #2b2111;
+        --amber-border: #845d0e;
+        --warn: #ff7b72;
+        --warn-soft: #2d1418;
       }
     }
+    text { font-family: var(--font); fill: var(--fg); }
+    .sec { font-size: 12px; font-weight: 700; fill: var(--muted); letter-spacing: 0.01em; }
+    .title { font-size: 12.5px; font-weight: 600; text-anchor: middle; }
+    .sub { font-size: 11px; fill: var(--muted); text-anchor: middle; }
+    .mono { font-family: var(--mono); font-size: 11px; font-weight: 600; fill: var(--muted); text-anchor: middle; }
+    .badge { font-family: var(--mono); font-size: 10.5px; font-weight: 600; text-anchor: middle; }
   </style>
-<g class="pele-edges" fill="none" stroke="var(--_l)" stroke-linecap="round"><g class="pele-edge" data-id="L_OP_PLAN_0"><path d="M315.51,56L315.51,97"/><path class="pele-marker" d="M315.51,104L312.15,96L318.87,96Z" fill="var(--_l)" stroke="none"/></g><g class="pele-edge" data-id="L_PLAN_COHORT_0"><path d="M292.14,170C292.14,187.5 183.56,187.5 183.56,205L183.56,211"/><path class="pele-marker" d="M183.56,218L180.2,210L186.92,210Z" fill="var(--_l)" stroke="none"/></g><g class="pele-edge" data-id="L_PLAN_PEERS_0"><path d="M338.88,170C338.88,187.5 386.71,187.5 386.71,205L386.71,211" stroke-dasharray="3 4"/><path class="pele-marker" d="M386.71,218L383.35,210L390.07,210Z" fill="var(--_l)" stroke="none"/></g><g class="pele-edge" data-id="L_COHORT_LEAD_0"><path d="M154.87,284L154.87,292.97C154.87,298.73 91.38,298.73 91.38,304.5L91.38,365"/><path class="pele-marker" d="M91.38,372L88.02,364L94.74,364Z" fill="var(--_l)" stroke="none"/></g><g class="pele-edge" data-id="L_LEAD_AUD_0"><path d="M91.38,438L91.38,498.5C91.38,506.19 157.26,506.19 157.26,513.88L157.26,519"/><path class="pele-marker" d="M157.26,526L153.9,518L160.62,518Z" fill="var(--_l)" stroke="none"/></g><g class="pele-edge" data-id="L_AUD_COHORT_0"><path d="M232.43,526L232.43,513C232.43,475.5 275.75,475.5 275.75,438L275.75,372C275.75,334.5 212.25,334.5 212.25,297L212.25,291"/><path class="pele-marker" d="M212.25,284L215.61,292L208.89,292Z" fill="var(--_l)" stroke="none"/></g><g class="pele-edge" data-id="L_AUD_FINAL_0"><path d="M194.85,592L194.85,673"/><path class="pele-marker" d="M194.85,680L191.49,672L198.21,672Z" fill="var(--_l)" stroke="none"/></g><g class="pele-edge" data-id="L_FINAL_IMPL_0"><path d="M171.05,746L171.05,754.97C171.05,760.73 106.97,760.73 106.97,766.5L106.97,812"/><path class="pele-marker" d="M106.97,819L103.61,811L110.33,811Z" fill="var(--_l)" stroke="none"/></g><g class="pele-edge" data-id="L_IMPL_FINAL_0"><path d="M213.93,819L213.93,753"/><path class="pele-marker" d="M213.93,746L217.29,754L210.57,754Z" fill="var(--_l)" stroke="none"/></g><g class="pele-edge" data-id="L_FINAL_BUN_0"><path d="M229.93,746L229.93,754.97C229.93,758.36 386.71,763.11 386.71,766.5L386.71,812"/><path class="pele-marker" d="M386.71,819L383.35,811L390.07,811Z" fill="var(--_l)" stroke="none"/></g><g class="pele-edge" data-id="L_BUN_CLS_0"><path d="M386.71,885L386.71,926"/><path class="pele-marker" d="M386.71,933L383.35,925L390.07,925Z" fill="var(--_l)" stroke="none"/></g></g><g class="pele-edge-labels" font-size="14"><g class="pele-edge-label" data-id="L_COHORT_LEAD_0"><rect x="32.9" y="306.5" width="116.95" height="36" rx="3" fill="var(--_bg)"/><text text-anchor="middle" xml:space="preserve"><tspan x="91.38" y="320.4">write report.md +</tspan><tspan x="91.38" y="338.4">READY &lt;= 500 B</tspan></text></g><g class="pele-edge-label" data-id="L_LEAD_AUD_0"><rect x="39.13" y="460.5" width="104.49" height="36" rx="3" fill="var(--_bg)"/><text text-anchor="middle" xml:space="preserve"><tspan x="91.38" y="474.4">provisional</tspan><tspan x="91.38" y="492.4">Content Verdict</tspan></text></g><g class="pele-edge-label" data-id="L_AUD_COHORT_0"><rect x="193.18" y="387" width="165.15" height="36" rx="3" fill="var(--_bg)"/><text text-anchor="middle" xml:space="preserve"><tspan x="275.75" y="400.9">INTEGRITY VIOLATION:</tspan><tspan x="275.75" y="418.9">reject &amp; rework</tspan></text></g><g class="pele-edge-label" data-id="L_AUD_FINAL_0"><rect x="114.99" y="614.5" width="159.72" height="36" rx="3" fill="var(--_bg)"/><text text-anchor="middle" xml:space="preserve"><tspan x="194.85" y="628.4">Target Squad +</tspan><tspan x="194.85" y="646.4">Integrity Verdict: CLEAN</tspan></text></g><g class="pele-edge-label" data-id="L_FINAL_IMPL_0"><rect x="10" y="768.5" width="193.93" height="21" rx="3" fill="var(--_bg)"/><text x="106.97" y="783.9" text-anchor="middle">FAIL / REQUEST_CHANGES</text></g><g class="pele-edge-label" data-id="L_FINAL_BUN_0"><rect x="324.36" y="768.5" width="124.72" height="21" rx="3" fill="var(--_bg)"/><text x="386.71" y="783.9" text-anchor="middle">PASS / APPROVE</text></g></g><g class="pele-nodes"><g class="pele-node pele-shape-rect" data-id="OP" transform="translate(315.51,32)"><rect x="-98.03" y="-24" width="196.06" height="48" fill="var(--_s)" stroke="var(--_b)" style="rx:var(--_r)"/><text class="pele-label" x="0" y="5.6" text-anchor="middle">Operator / Coordinator</text></g><g class="pele-node pele-shape-rect" data-id="PLAN" transform="translate(315.51,137)"><rect x="-100" y="-33" width="200" height="66" fill="var(--_s)" stroke="var(--_b)" style="rx:var(--_r)"/><text class="pele-label" text-anchor="middle" xml:space="preserve"><tspan x="0" y="-4.9">squad_planner / dispatch</tspan><tspan x="0" y="16.1">/ diagnose.mjs</tspan></text></g><g class="pele-node pele-shape-rect" data-id="COHORT" transform="translate(183.56,251)"><rect x="-80.69" y="-33" width="161.38" height="66" fill="var(--_s)" stroke="var(--_b)" style="rx:var(--_r)"/><text class="pele-label" text-anchor="middle" xml:space="preserve"><tspan x="0" y="-4.9">Working Leads or</tspan><tspan x="0" y="16.1">Flat Specialists</tspan></text></g><g class="pele-node pele-shape-rect" data-id="PEERS" transform="translate(386.71,251)"><rect x="-82.46" y="-33" width="164.93" height="66" fill="var(--_s)" stroke="var(--_b)" style="rx:var(--_r)"/><text class="pele-label" text-anchor="middle" xml:space="preserve"><tspan x="0" y="-4.9">/swarm Support:</tspan><tspan x="0" y="16.1">monitor &amp; narrator</tspan></text></g><g class="pele-node pele-shape-rect" data-id="LEAD" transform="translate(91.38,405)"><rect x="-71.8" y="-33" width="143.6" height="66" fill="var(--_s)" stroke="var(--_b)" style="rx:var(--_r)"/><text class="pele-label" text-anchor="middle" xml:space="preserve"><tspan x="0" y="-4.9">Working Lead /</tspan><tspan x="0" y="16.1">Review Lead</tspan></text></g><g class="pele-node pele-shape-rect" data-id="AUD" transform="translate(194.85,559)"><rect x="-128" y="-33" width="256" height="66" fill="var(--_s)" stroke="var(--_b)" style="rx:var(--_r)"/><text class="pele-label" text-anchor="middle" xml:space="preserve"><tspan x="0" y="-4.9">Flat Integrity Auditor</tspan><tspan x="0" y="16.1">(audit-&lt;id&gt; | integrity_auditor)</tspan></text></g><g class="pele-node pele-shape-rect" data-id="FINAL" transform="translate(194.85,713)"><rect x="-75.8" y="-33" width="151.6" height="66" fill="var(--_s)" stroke="var(--_b)" style="rx:var(--_r)"/><text class="pele-label" text-anchor="middle" xml:space="preserve"><tspan x="0" y="-4.9">Lead / Reviewer</tspan><tspan x="0" y="16.1">Final Recheck</tspan></text></g><g class="pele-node pele-shape-rect" data-id="IMPL" transform="translate(156.45,852)"><rect x="-106.9" y="-33" width="213.81" height="66" fill="var(--_s)" stroke="var(--_b)" style="rx:var(--_r)"/><text class="pele-label" text-anchor="middle" xml:space="preserve"><tspan x="0" y="-4.9">Implementer Fix -&gt;</tspan><tspan x="0" y="16.1">Same-Cohort Re-Review</tspan></text></g><g class="pele-node pele-shape-rect" data-id="BUN" transform="translate(386.71,852)"><rect x="-83.36" y="-33" width="166.72" height="66" fill="var(--_s)" stroke="var(--_b)" style="rx:var(--_r)"/><text class="pele-label" text-anchor="middle" xml:space="preserve"><tspan x="0" y="-4.9">bundle -&gt; verify -&gt;</tspan><tspan x="0" y="16.1">finalize --prune</tspan></text></g><g class="pele-node pele-shape-rect" data-id="CLS" transform="translate(386.71,987)"><rect x="-109.14" y="-54" width="218.29" height="108" fill="var(--_s)" stroke="var(--_b)" style="rx:var(--_r)"/><text class="pele-label" text-anchor="middle" xml:space="preserve"><tspan x="0" y="-25.9">4-Check Closure:</tspan><tspan x="0" y="-4.9">kill workers + monitor,</tspan><tspan x="0" y="16.1">subagents [],</tspan><tspan x="0" y="37.1">tasks 0, child cmds exited</tspan></text></g></g></svg>
+
+  <rect x="0.75" y="0.75" width="858.5" height="362.5" rx="12" fill="var(--bg)" stroke="var(--border)" stroke-width="1.25"/>
+  <text class="sec" x="24" y="32">SKILL ROLE WORKFLOWS, DUAL-VERDICT GATE &amp; 4-CHECK CLOSURE</text>
+
+  <!-- Row 1 Nodes -->
+  <rect x="24" y="52" width="174" height="84" rx="8" fill="var(--surface)" stroke="var(--border)" stroke-width="1"/>
+  <text class="title" x="111" y="76">1. Operator &amp; Plan</text>
+  <text class="mono" x="111" y="97">plan | dispatch</text>
+  <text class="sub" x="111" y="117">plan.json UI + monitor</text>
+
+  <line x1="198" y1="94" x2="218" y2="94" stroke="var(--line)" stroke-width="1.75"/>
+  <polygon points="226,94 217,89.5 217,98.5" fill="var(--line)"/>
+
+  <rect x="226" y="52" width="182" height="84" rx="8" fill="var(--accent-soft)" stroke="var(--accent-border)" stroke-width="1.25"/>
+  <text class="title" x="317" y="76" style="fill:var(--accent)">2. Wave 1 Specialists</text>
+  <text class="sub" x="317" y="97">Slots or chat transcripts</text>
+  <text class="mono" x="317" y="117">READY &lt;= 500 B</text>
+
+  <line x1="408" y1="94" x2="428" y2="94" stroke="var(--line)" stroke-width="1.75"/>
+  <polygon points="436,94 427,89.5 427,98.5" fill="var(--line)"/>
+
+  <rect x="436" y="52" width="182" height="84" rx="8" fill="var(--surface)" stroke="var(--border)" stroke-width="1"/>
+  <text class="title" x="527" y="76">3. Lead Cite-Check</text>
+  <text class="sub" x="527" y="97">Working or Review Lead</text>
+  <text class="mono" x="527" y="117">PASS | FAIL | BLOCKED</text>
+
+  <line x1="618" y1="94" x2="638" y2="94" stroke="var(--line)" stroke-width="1.75"/>
+  <polygon points="646,94 637,89.5 637,98.5" fill="var(--line)"/>
+
+  <rect x="646" y="52" width="190" height="84" rx="8" fill="var(--green-soft)" stroke="var(--green-border)" stroke-width="1.25"/>
+  <text class="title" x="741" y="76" style="fill:var(--green)">4. Flat Trace Auditor</text>
+  <text class="mono" x="741" y="97">audit-&lt;id&gt; + Digest</text>
+  <text class="mono" x="741" y="117">CLEAN | VIOLATION</text>
+
+  <!-- Non-Crossing Inter-Row Loops: INTEGRITY VIOLATION (y=136..168) above CLEAN (y=196) -->
+  <path d="M690,136 C690,168 317,168 317,144" fill="none" stroke="var(--warn)" stroke-width="1.5" stroke-dasharray="4 3"/>
+  <polygon points="317,136 313,144 321,144" fill="var(--warn)"/>
+  <rect x="380" y="150" width="246" height="20" rx="10" fill="var(--warn-soft)" stroke="var(--warn)" stroke-width="1"/>
+  <text class="badge" x="503" y="164" style="fill:var(--warn)">INTEGRITY VIOLATION: reject &amp; rework</text>
+
+  <path d="M760,136 L760,188 Q760,196 752,196 L130,196 Q122,196 122,204 L122,212" fill="none" stroke="var(--green)" stroke-width="1.75"/>
+  <polygon points="122,220 117.5,211 126.5,211" fill="var(--green)"/>
+  <rect x="536" y="186" width="184" height="20" rx="10" fill="var(--green-soft)" stroke="var(--green-border)" stroke-width="1"/>
+  <text class="badge" x="628" y="200" style="fill:var(--green)">Target Squad + CLEAN</text>
+
+  <!-- Row 2 Nodes -->
+  <rect x="24" y="220" width="196" height="84" rx="8" fill="var(--surface)" stroke="var(--border)" stroke-width="1.25"/>
+  <text class="title" x="122" y="244">5. Final Verdict Gate</text>
+  <text class="sub" x="122" y="265">Both Lead PASS &amp; Audit CLEAN</text>
+  <text class="sub" x="122" y="285">Routes FAIL vs. PASS</text>
+
+  <!-- FAIL Remediation Loop -->
+  <line x1="220" y1="248" x2="240" y2="248" stroke="var(--amber)" stroke-width="1.5"/>
+  <polygon points="248,248 240,244 240,252" fill="var(--amber)"/>
+  <line x1="248" y1="276" x2="228" y2="276" stroke="var(--amber)" stroke-width="1.5" stroke-dasharray="3 2"/>
+  <polygon points="220,276 228,272 228,280" fill="var(--amber)"/>
+
+  <rect x="248" y="220" width="186" height="84" rx="8" fill="var(--amber-soft)" stroke="var(--amber-border)" stroke-width="1.25"/>
+  <text class="title" x="341" y="244" style="fill:var(--amber)">Implementer Fix Loop</text>
+  <text class="sub" x="341" y="265">On Content Verdict: FAIL</text>
+  <text class="sub" x="341" y="285">Same-cohort re-review</text>
+
+  <!-- PASS Bypass Track into Bundle and Deliver -->
+  <path d="M122,304 L122,328 Q122,336 130,336 L539,336 Q547,336 547,328 L547,312" fill="none" stroke="var(--green)" stroke-width="1.75"/>
+  <polygon points="547,304 542.5,313 551.5,313" fill="var(--green)"/>
+  <rect x="254" y="326" width="174" height="20" rx="10" fill="var(--green-soft)" stroke="var(--green-border)" stroke-width="1"/>
+  <text class="badge" x="341" y="340" style="fill:var(--green)">Content Verdict: PASS</text>
+
+  <rect x="454" y="220" width="186" height="84" rx="8" fill="var(--accent-soft)" stroke="var(--accent-border)" stroke-width="1.25"/>
+  <text class="title" x="547" y="244" style="fill:var(--accent)">6. Bundle &amp; Deliver</text>
+  <text class="mono" x="547" y="265">finalize -&gt; deliverable</text>
+  <text class="mono" x="547" y="285">prune --records</text>
+
+  <line x1="640" y1="262" x2="652" y2="262" stroke="var(--green)" stroke-width="1.75"/>
+  <polygon points="660,262 651,257.5 651,266.5" fill="var(--green)"/>
+
+  <rect x="660" y="220" width="176" height="84" rx="8" fill="var(--green-soft)" stroke="var(--green-border)" stroke-width="1.5"/>
+  <text class="title" x="748" y="244" style="fill:var(--green)">7. 4-Check Closure</text>
+  <text class="sub" x="748" y="265">Kill swarm + monitor</text>
+  <text class="sub" x="748" y="285">0 active tasks &amp; procs</text>
+</svg>

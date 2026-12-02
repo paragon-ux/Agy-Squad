@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 820 548" width="820" height="548" style="max-width:100%;height:auto" role="img" aria-labelledby="arch-title arch-desc">
   <title id="arch-title">Agy-Squad, Google Antigravity, and Agy-Context-Saver Architecture</title>
-  <desc id="arch-desc">Three-layer overview showing Agy-Squad planning and proof verification above Google Antigravity's native swarm runtime and the optional Agy-Context-Saver hook and forensics companion.</desc>
+  <desc id="arch-desc">Three-layer overview showing Agy-Squad planning, O(N) collection, and SHA-256 verification above Google Antigravity's native swarm and subagent runtime and the optional Agy-Context-Saver hook and transcript companion.</desc>
   <style>
     :root {
       --font: -apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans", Helvetica, Arial, sans-serif;
@@ -47,39 +47,39 @@
     .arrow-head { fill: var(--line); }
   </style>
 
-  <!-- Self-contained adaptive canvas background (seamless on GitHub/Zensical light and dark) -->
+  <!-- Self-contained adaptive canvas background (clean on GitHub and Zensical light and dark) -->
   <rect x="0" y="0" width="820" height="548" rx="12" fill="var(--bg)"/>
 
   <!-- Layer 1: Agy-Squad -->
   <g id="layer-squad">
     <rect x="12" y="12" width="796" height="136" rx="10" fill="var(--band-squad)" stroke="var(--band-squad-border)" stroke-width="1.25"/>
-    <text class="band-title" x="28" y="36" style="fill:var(--accent)">Agy-Squad<tspan class="band-sub" dx="10">Planning, Governance &amp; Proof</tspan></text>
+    <text class="band-title" x="28" y="36" style="fill:var(--accent)">Agy-Squad<tspan class="band-sub" dx="10">Quota-Saving Cohorts, Wave Governance &amp; Proof</tspan></text>
 
     <!-- Node A1 -->
     <rect x="28" y="52" width="232" height="78" rx="6" fill="var(--card)" stroke="var(--card-border)" stroke-width="1"/>
     <text class="node-title" x="144" y="84">Plan &amp; Scope</text>
-    <text class="node-sub" x="144" y="105">Assign roles &amp; file boundaries</text>
+    <text class="node-sub" x="144" y="105">Roles, slice hints &amp; boundaries</text>
 
-    <!-- A1 -> A2 -->
+    <!-- A1 to A2 -->
     <line class="arrow-line" x1="260" y1="91" x2="286" y2="91"/>
     <polygon class="arrow-head" points="294,91 285,86.5 285,95.5"/>
 
     <!-- Node A2 -->
     <rect x="294" y="52" width="232" height="78" rx="6" fill="var(--card)" stroke="var(--card-border)" stroke-width="1"/>
     <text class="node-title" x="410" y="84">Scoped Briefs &amp; Reports</text>
-    <text class="node-sub" x="410" y="105">File reports &amp; short receipts</text>
+    <text class="node-sub" x="410" y="105">Report slots &amp; &lt;= 500 B receipts</text>
 
-    <!-- A2 -> A3 -->
+    <!-- A2 to A3 -->
     <line class="arrow-line" x1="526" y1="91" x2="552" y2="91"/>
     <polygon class="arrow-head" points="560,91 551,86.5 551,95.5"/>
 
     <!-- Node A3 -->
     <rect x="560" y="52" width="232" height="78" rx="6" fill="var(--card)" stroke="var(--card-border)" stroke-width="1"/>
     <text class="node-title" x="676" y="84">agy-squad CLI</text>
-    <text class="node-sub" x="676" y="105">Verify &amp; seal proof bundles</text>
+    <text class="node-sub" x="676" y="105">O(N) collect, verify &amp; SHA-256</text>
   </g>
 
-  <!-- Layer 1 <-> Layer 2 Connectors -->
+  <!-- Layer 1 and Layer 2 Connectors -->
   <g id="connectors-1-2">
     <line class="arrow-line" x1="240" y1="148" x2="240" y2="198"/>
     <polygon class="arrow-head" points="240,206 235.5,197 244.5,197"/>
@@ -104,8 +104,8 @@
 
     <!-- Node B2 -->
     <rect x="294" y="246" width="232" height="78" rx="6" fill="var(--card)" stroke="var(--card-border)" stroke-width="1"/>
-    <text class="node-title" x="410" y="278">Parallel Subagents</text>
-    <text class="node-sub" x="410" y="299">Fallback when swarm is off</text>
+    <text class="node-title" x="410" y="278">Isolated Subagents</text>
+    <text class="node-sub" x="410" y="299">Parallel read-only &amp; child runs</text>
 
     <!-- Node B3 -->
     <rect x="560" y="246" width="232" height="78" rx="6" fill="var(--card)" stroke="var(--card-border)" stroke-width="1"/>
@@ -113,7 +113,7 @@
     <text class="node-sub" x="676" y="299">Sleep idle, resume on finish</text>
   </g>
 
-  <!-- Layer 2 <-> Layer 3 Connectors (Optional Companion) -->
+  <!-- Layer 2 and Layer 3 Connectors (Optional Companion) -->
   <g id="connectors-2-3">
     <line class="arrow-line" x1="240" y1="342" x2="240" y2="392" stroke-dasharray="4 3"/>
     <polygon class="arrow-head" points="240,400 235.5,391 244.5,391"/>
@@ -126,7 +126,7 @@
     <text class="edge-label" x="580" y="374">compressed output &amp; audit logs</text>
   </g>
 
-  <!-- Layer 3: Optional Agy-Context-Saver -->
+  <!-- Layer 3: Optional Agy-Context-Saver (three parallel companion capabilities) -->
   <g id="layer-acs">
     <rect x="12" y="400" width="796" height="136" rx="10" fill="var(--band-acs)" stroke="var(--band-acs-border)" stroke-width="1.25" stroke-dasharray="6 4"/>
     <text class="band-title" x="28" y="424" style="fill:var(--purple)">Agy-Context-Saver<tspan class="band-sub" dx="10">Optional Companion: Guard Hooks &amp; Transcript Forensics</tspan></text>
@@ -136,22 +136,14 @@
     <text class="node-title" x="144" y="472">Pre-Tool Guard Hook</text>
     <text class="node-sub" x="144" y="493">Bounds file reads &amp; access</text>
 
-    <!-- C1 -> C2 -->
-    <line class="arrow-line" x1="260" y1="479" x2="286" y2="479"/>
-    <polygon class="arrow-head" points="294,479 285,474.5 285,483.5"/>
-
     <!-- Node C2 -->
     <rect x="294" y="440" width="232" height="78" rx="6" fill="var(--card)" stroke="var(--card-border)" stroke-width="1"/>
     <text class="node-title" x="410" y="472">Shell Output Compression</text>
     <text class="node-sub" x="410" y="493">Compact shell &amp; search logs</text>
 
-    <!-- C2 -> C3 -->
-    <line class="arrow-line" x1="526" y1="479" x2="552" y2="479"/>
-    <polygon class="arrow-head" points="560,479 551,474.5 551,483.5"/>
-
     <!-- Node C3 -->
     <rect x="560" y="440" width="232" height="78" rx="6" fill="var(--card)" stroke="var(--card-border)" stroke-width="1"/>
-    <text class="node-title" x="676" y="472">Transcript Forensics</text>
-    <text class="node-sub" x="676" y="493">Trace audits &amp; poll limits</text>
+    <text class="node-title" x="676" y="472">Transcript CLI &amp; Isolation</text>
+    <text class="node-sub" x="676" y="493">self-only access &amp; trace audits</text>
   </g>
 </svg>

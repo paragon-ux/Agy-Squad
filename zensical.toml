@@ -15,6 +15,7 @@ reviews/
 
 nav = [
   { "Overview" = "index.md" },
+  { "Features" = "features.md" },
   { "Getting Started" = "getting-started.md" },
   { "Core Workflows" = "core-workflows.md" },
   { "Roles & Skill Workflows" = "roles-and-workflows.md" },
@@ -24,6 +25,7 @@ nav = [
     { "Day-One Review (day-one-review)" = "skills/day-one-review.md" },
     { "Swarm Governance (swarm-governance)" = "skills/swarm-governance.md" },
     { "Self-Diagnosis (self-diagnosis)" = "skills/self-diagnosis.md" },
+    { "Platform-Fit (platform-fit)" = "skills/platform-fit.md" },
   ] },
   { "Concepts" = "concepts.md" },
   { "Tools" = "tools.md" },

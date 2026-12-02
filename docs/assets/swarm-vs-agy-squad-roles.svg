@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 920 704" width="920" height="704" style="max-width:100%;height:auto" role="img" aria-labelledby="cmp-title cmp-desc">
   <title id="cmp-title">Native Antigravity /swarm vs. Agy-Squad Roles and Configuration Additions</title>
-  <desc id="cmp-desc">Side-by-side comparison of native Antigravity /swarm roles and Agy-Squad governed roles, highlighting non-overlapping scopes, model pinning, workspace isolation, report slots with one-line receipts, dual-gate integrity auditing, and per-worker transcript access directives.</desc>
+  <desc id="cmp-desc">Side-by-side comparison of native Antigravity /swarm roles and Agy-Squad governed roles, highlighting Wave 1 scoped specialists, Wave 2 cite-check leads, Wave 3 independent trace auditors, slim board receipts, and per-worker transcript access directives.</desc>
   <style>
     :root {
       --font: -apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans", Helvetica, Arial, sans-serif;
@@ -59,7 +59,7 @@
     .arrow-head { fill: var(--line); }
   </style>
 
-  <!-- Self-contained adaptive canvas background (seamless on GitHub/Zensical light and dark) -->
+  <!-- Self-contained adaptive canvas background (clean on GitHub and Zensical light and dark) -->
   <rect x="0" y="0" width="920" height="704" rx="12" fill="var(--bg)"/>
 
   <!-- LEFT PANEL: Native Antigravity /swarm -->
@@ -68,21 +68,17 @@
     <text class="panel-title" x="36" y="44">Native Antigravity /swarm</text>
     <text class="panel-sub" x="36" y="63">Built-in multi-agent runtime and shared message board</text>
 
-    <!-- Coordinator -->
     <rect x="108" y="80" width="240" height="54" rx="6" fill="var(--card)" stroke="var(--card-border)" stroke-width="1"/>
     <text class="node-title" x="228" y="103">Coordinator</text>
     <text class="node-sub" x="228" y="121">Posts task briefs &amp; collects replies</text>
 
-    <!-- Coordinator -> Board -->
     <line class="arrow-line" x1="228" y1="134" x2="228" y2="152"/>
     <polygon class="arrow-head" points="228,158 224,150 232,150"/>
 
-    <!-- Shared Board -->
     <rect x="36" y="158" width="384" height="44" rx="6" fill="var(--board-bg)" stroke="var(--card-border)" stroke-width="1"/>
     <text class="board-title" x="228" y="177">Shared Message Board</text>
     <text class="board-sub" x="228" y="193">Freeform updates &amp; full replies visible to all workers</text>
 
-    <!-- Board -> Workers -->
     <line class="arrow-line" x1="94" y1="202" x2="94" y2="224"/>
     <polygon class="arrow-head" points="94,230 90,222 98,222"/>
     <line class="arrow-line" x1="228" y1="202" x2="228" y2="224"/>
@@ -90,7 +86,6 @@
     <line class="arrow-line" x1="362" y1="202" x2="362" y2="224"/>
     <polygon class="arrow-head" points="362,230 358,222 366,222"/>
 
-    <!-- Generic Workers -->
     <rect x="36" y="230" width="116" height="72" rx="6" fill="var(--card)" stroke="var(--card-border)" stroke-width="1"/>
     <text class="node-title" x="94" y="261">Worker 1</text>
     <text class="node-sub" x="94" y="280">Generic brief</text>
@@ -103,7 +98,6 @@
     <text class="node-title" x="362" y="261">Worker 3</text>
     <text class="node-sub" x="362" y="280">Generic brief</text>
 
-    <!-- Optional Monitor and Narrator -->
     <rect x="36" y="330" width="384" height="90" rx="6" fill="none" stroke="var(--card-border)" stroke-width="1" stroke-dasharray="4 3"/>
     <text class="board-sub" x="228" y="349">Optional native support helpers</text>
 
@@ -115,7 +109,6 @@
     <text class="node-title" x="320" y="380">Narrator</text>
     <text class="node-sub" x="320" y="396">Swarm UI summary</text>
 
-    <!-- Baseline note -->
     <text class="foot-note" x="228" y="446">All coordination flows through the shared board;</text>
     <text class="foot-note" x="228" y="464">no built-in file-scope checks, proof bundles, or trace audit</text>
   </g>
@@ -132,89 +125,79 @@
     <text class="panel-title" x="500" y="44" style="fill:var(--accent)">Native /swarm + Agy-Squad</text>
     <text class="panel-sub" x="500" y="63">Same native runtime, configured with role &amp; proof governance</text>
 
-    <!-- Coordinator -->
     <rect x="572" y="80" width="240" height="54" rx="6" fill="var(--card)" stroke="var(--panel-squad-border)" stroke-width="1"/>
     <text class="node-title" x="692" y="103">Coordinator</text>
     <text class="node-sub" x="692" y="121">Pins models, scopes &amp; seals bundles</text>
 
-    <!-- Coordinator -> Board -->
     <line class="arrow-line" x1="692" y1="134" x2="692" y2="152"/>
     <polygon class="arrow-head" points="692,158 688,150 696,150"/>
 
-    <!-- Shared Board (Slimmed) -->
     <rect x="500" y="158" width="384" height="44" rx="6" fill="var(--board-squad-bg)" stroke="var(--panel-squad-border)" stroke-width="1"/>
     <text class="board-title" x="692" y="177">Shared Message Board (Slim Receipts Only)</text>
     <text class="board-sub" x="692" y="193">One-line status pointers; full evidence stays in report files</text>
 
-    <!-- Board -> Content Plane and Audit Plane -->
-    <line class="arrow-line" x1="596" y1="202" x2="596" y2="220"/>
-    <polygon class="arrow-head" points="596,226 592,218 600,218"/>
+    <!-- Board to Wave 1 Content Plane (x=592) and Wave 3 Audit Plane (x=796, dashed) -->
+    <line class="arrow-line" x1="592" y1="202" x2="592" y2="220"/>
+    <polygon class="arrow-head" points="592,226 588,218 596,218"/>
 
-    <line class="arrow-line" x1="796" y1="202" x2="796" y2="220"/>
+    <line class="arrow-line" x1="796" y1="202" x2="796" y2="220" stroke-dasharray="4 3"/>
     <polygon class="arrow-head" points="796,226 792,218 800,218"/>
 
-    <!-- Content Plane: Scoped Specialists -->
-    <rect x="500" y="226" width="192" height="60" rx="6" fill="var(--card)" stroke="var(--card-border)" stroke-width="1"/>
-    <text class="node-title" x="596" y="252">Scoped Specialists</text>
-    <text class="node-sub" x="596" y="271">Separate files &#8594; report.md</text>
+    <!-- Content Plane: Scoped Specialists (width=184, 24px gap before Audit column) -->
+    <rect x="500" y="226" width="184" height="60" rx="6" fill="var(--card)" stroke="var(--card-border)" stroke-width="1"/>
+    <text class="node-title" x="592" y="252">Scoped Specialists</text>
+    <text class="node-sub" x="592" y="271">Wave 1 &#183; files &#8594; report.md</text>
 
-    <!-- Specialists -> Working Lead -->
-    <line class="arrow-line" x1="596" y1="286" x2="596" y2="306"/>
-    <polygon class="arrow-head" points="596,312 592,304 600,304"/>
+    <line class="arrow-line" x1="592" y1="286" x2="592" y2="306"/>
+    <polygon class="arrow-head" points="592,312 588,304 596,304"/>
 
-    <!-- Content Plane: Optional Working Lead / Reviewer -->
-    <rect x="500" y="312" width="192" height="58" rx="6" fill="var(--card)" stroke="var(--card-border)" stroke-width="1"/>
-    <text class="node-title" x="596" y="337">Working Lead / Reviewer</text>
-    <text class="node-sub" x="596" y="355">Optional; content verdict</text>
+    <!-- Content Plane: Optional Working Lead / Reviewer (width=184) -->
+    <rect x="500" y="312" width="184" height="58" rx="6" fill="var(--card)" stroke="var(--card-border)" stroke-width="1"/>
+    <text class="node-title" x="592" y="337">Working Lead / Reviewer</text>
+    <text class="node-sub" x="592" y="355">Wave 2: cite-check &amp; verdict</text>
 
     <!-- Audit Plane: Flat Integrity Auditor -->
     <rect x="708" y="226" width="176" height="72" rx="6" fill="var(--audit-bg)" stroke="var(--audit-border)" stroke-width="1.25"/>
     <text class="node-title" x="796" y="248" style="fill:var(--green)">Flat Integrity Auditor</text>
-    <text class="node-sub" x="796" y="267">Independent peer; checks</text>
-    <text class="node-sub" x="796" y="284">traces &amp; SHA-256 hashes</text>
+    <text class="node-sub" x="796" y="267">Wave 3 peer; batch-checks</text>
+    <text class="node-sub" x="796" y="284">traces &amp; Evidence Digest</text>
 
-    <!-- Auditor -> Dual-Gate Sign-Off -->
     <line class="arrow-line" x1="796" y1="298" x2="796" y2="314" style="stroke:var(--green)"/>
     <polygon points="796,320 792,312 800,312" style="fill:var(--green)"/>
 
-    <!-- Dual-Gate Box under Auditor -->
     <rect x="708" y="320" width="176" height="50" rx="6" fill="var(--card)" stroke="var(--audit-border)" stroke-width="1.25"/>
     <text class="board-title" x="796" y="341" style="fill:var(--green)">Dual-Gate Sign-Off</text>
     <text class="board-sub" x="796" y="358">Content + Audit required</text>
 
-    <!-- Lead -> Dual-Gate connector -->
-    <line class="arrow-line" x1="692" y1="345" x2="702" y2="345" stroke-dasharray="3 2"/>
-    <polygon class="arrow-head" points="708,345 701,341.5 701,348.5"/>
+    <!-- Lead to Dual-Gate connector across 24px gap (x=684..708) -->
+    <line class="arrow-line" x1="686" y1="345" x2="700" y2="345" stroke-dasharray="3 2"/>
+    <polygon class="arrow-head" points="706,345 699,341.5 699,348.5"/>
 
-    <!-- Native Monitor and Narrator (strictly observational) -->
+    <!-- Zero-token Swarm UI and Optional Monitor -->
     <rect x="500" y="388" width="384" height="52" rx="6" fill="var(--card)" stroke="var(--card-border)" stroke-width="1" stroke-dasharray="4 3"/>
-    <text class="node-title" x="692" y="410">Native Monitor &amp; Narrator (Observational Only)</text>
-    <text class="node-sub" x="692" y="427">Stall alerts &amp; Swarm UI; never briefed, never edit or vote</text>
+    <text class="node-title" x="692" y="410">Zero-Token Swarm UI + Optional Monitor</text>
+    <text class="node-sub" x="692" y="427">Direct Swarm UI plan (no narrator); [done] stops monitor cron</text>
 
-    <!-- Summary line -->
     <text class="foot-note" x="692" y="461">Runs inside native /swarm; never replaces the host runtime</text>
   </g>
 
-  <!-- BOTTOM PANEL: What Agy-Squad Adds / Changes -->
+  <!-- BOTTOM PANEL: What Agy-Squad Adds or Changes -->
   <g id="panel-additions">
     <rect x="16" y="502" width="888" height="186" rx="10" fill="var(--panel-add)" stroke="var(--panel-native-border)" stroke-width="1.25"/>
     <text class="section-title" x="36" y="529">What Agy-Squad adds to native /swarm configuration (without replacing it)</text>
 
-    <!-- Card 1 -->
     <rect x="36" y="544" width="272" height="128" rx="6" fill="var(--card)" stroke="var(--card-border)" stroke-width="1"/>
     <text class="card-head" x="52" y="570">1. Scope, Model &amp; Isolation</text>
-    <text class="bullet" x="52" y="596">&#8226; Non-overlapping file scopes per worker</text>
-    <text class="bullet" x="52" y="618">&#8226; Explicit per-role model pinning</text>
-    <text class="bullet" x="52" y="640">&#8226; Shared or isolated worktrees</text>
+    <text class="bullet" x="52" y="596">&#8226; Non-overlapping or read-only scopes</text>
+    <text class="bullet" x="52" y="618">&#8226; Per-role models &amp; live model swap</text>
+    <text class="bullet" x="52" y="640">&#8226; Worktrees + pre-kill report rescue</text>
 
-    <!-- Card 2 -->
     <rect x="324" y="544" width="272" height="128" rx="6" fill="var(--card)" stroke="var(--card-border)" stroke-width="1"/>
     <text class="card-head" x="340" y="570">2. Report Files &amp; Slim Receipts</text>
-    <text class="bullet" x="340" y="596">&#8226; Local report.md files per role</text>
-    <text class="bullet" x="340" y="618">&#8226; One-line status receipts on the board</text>
-    <text class="bullet" x="340" y="640">&#8226; Replaces long board replies &amp; bloat</text>
+    <text class="bullet" x="340" y="596">&#8226; Local slots or transcript collection</text>
+    <text class="bullet" x="340" y="618">&#8226; &lt;= 500 B status lines on the board</text>
+    <text class="bullet" x="340" y="640">&#8226; Cuts LLM turns 84.6% vs. /teamwork</text>
 
-    <!-- Card 3 -->
     <rect x="612" y="544" width="272" height="128" rx="6" fill="var(--card)" stroke="var(--card-border)" stroke-width="1"/>
     <text class="card-head" x="628" y="570">3. Dual-Gate Proof &amp; Access</text>
     <text class="bullet" x="628" y="596">&#8226; Content review split from SHA-256 audit</text>

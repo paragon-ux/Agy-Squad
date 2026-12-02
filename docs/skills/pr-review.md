@@ -1,28 +1,40 @@
 # `pr-review`: Pull Request & Branch Review (Standard v1.5.0)
 
-Use `pr-review` when auditing a pull request, branch diff, or CI run in the active repository. It is a **Task Spec** skill that enforces the [Agy-Squad PR Review Standard v1.5.0](https://github.com/paragon-ux/Agy-Squad/blob/main/.agents/skills/pr-review/references/pr-review-standard.md) and pairs with [`swarm-governance`](swarm-governance.md) when run across a `/swarm` team.
+Use `pr-review` to review a pull request, branch diff (`base..head`), or CI failure under the [Agy-Squad PR Review Standard v1.5.0](https://github.com/paragon-ux/Agy-Squad/blob/main/.agents/skills/pr-review/references/pr-review-standard.md). Pair it with [`swarm-governance`](swarm-governance.md) when splitting a multi-area PR across `/swarm` specialists.
 
-- **Source specification:** [`.agents/skills/pr-review/SKILL.md`](https://github.com/paragon-ux/Agy-Squad/blob/main/.agents/skills/pr-review/SKILL.md)
-- **Normative standard:** [`pr-review-standard.md`](https://github.com/paragon-ux/Agy-Squad/blob/main/.agents/skills/pr-review/references/pr-review-standard.md) (`v1.5.0`)
-- **Canonical role map & closure gate:** [Roles, skill workflows, and runtime closure](../roles-and-workflows.md)
+| Reference | Location |
+| --- | --- |
+| Source skill | [`.agents/skills/pr-review/SKILL.md`](https://github.com/paragon-ux/Agy-Squad/blob/main/.agents/skills/pr-review/SKILL.md) |
+| Normative standard | [`pr-review-standard.md`](https://github.com/paragon-ux/Agy-Squad/blob/main/.agents/skills/pr-review/references/pr-review-standard.md) |
+| Role map and closure gate | [Roles, skill workflows, and runtime closure](../roles-and-workflows.md) |
+
+## Run in Antigravity chat
+
+```text
+# Single-agent or small-diff review (<= 6-8 files)
+/pr-review
+
+# Multi-area PR split across governed /swarm specialists
+/swarm Use swarm-governance and /pr-review to review this branch against main
+```
 
 ## When to use `pr-review`
 
-- Reviewing a PR, branch comparison (`base..head`), or CI run against the repository's contracts and tests.
-- Re-verifying remediations on an existing PR review ledger before recommending approval.
-- For broad non-diff evidence bundles or Direction decisions, use [`full-review`](full-review.md); for cold Day-1 external launch audits, use [`day-one-review`](day-one-review.md).
+- Audit a PR or branch diff against repository architecture contracts and tests.
+- Re-verify fixes on an existing review before recommending merge.
+- Switch to [`full-review`](full-review.md) for non-diff repository audits or architectural choices, and [`day-one-review`](day-one-review.md) for cold first-time-user launch checks.
 
-## Core invariants
+## Core rules
 
-1. **Architecture before runtime:** Trace `design thesis -> decision -> contract -> implementation -> verification` against the target repository's architecture docs or ADRs (when present) before trusting passing tests. Never rewrite contracts to match defective code.
-2. **Eleven mandatory categories (`ARCH`..`DEP`, `SEC`):** Map every changed artifact to one primary category across `ARCH`, `DOC`, `SKILL`, `MCP`, `RUN`, `SVC`, `DB`, `SCRIPT`, `TEST`, `DEP`, and `SEC` (security, trust boundaries, and vulnerabilities) without double-counting. Exploitable security defects own primary category `SEC` and cross-reference affected layers.
-3. **Strict content vs. integrity gate:** Separate `Content Verdict: PASS | FAIL | BLOCKED` from the independent flat Integrity Auditor's `Target Squad`, `Evidence Digest: <64-hex>`, and `Integrity Verdict: CLEAN | INTEGRITY VIOLATION`.
-4. **`1 ID = 1 Row` durability:** Assign one atomic ID per defect (`P0`-`P2` 10-field records; `P3` compact table rows) and route post-remediation residuals, deferred items, and by-design observations exclusively to Section 8.
+1. Check architecture docs and ADRs (when present) against public interfaces, code, and tests before trusting green test output.
+2. Map every changed file once across all 11 categories: `ARCH`, `DOC`, `SKILL`, `MCP`, `RUN`, `SVC`, `DB`, `SCRIPT`, `TEST`, `DEP`, and `SEC` (security and trust boundaries).
+3. Keep code evaluation (`Content Verdict: PASS | FAIL | BLOCKED`) separate from independent transcript verification (`Integrity Verdict: CLEAN | INTEGRITY VIOLATION`).
+4. Give each defect its own atomic row ID (`1 ID = 1 Row`) and record post-fix residuals or intentional tradeoffs in Section 8 of the report.
 
 ## Workflow
 
-1. **Pre-flight intake and defaults (`Operator / Review Lead`):** Run a single-agent review directly, use `/boost` for small single-module diffs (`<= 6-8` files) that do not need multi-squad partitioning, or pair with [`swarm-governance`](swarm-governance.md) on `/swarm`. Read-only PR reviews start right away with built-in defaults (`flat` for inline tasks, staged `layered` waves for manifests with `lead` blocks unless `--topology flat` is passed, `inherit` workspace mode, the coordinator's model, and flat `audit-<id>` trace verification), calling `ask_question` only if writable workers overlap on `inherit` or you ask to customize settings.
-2. **Pin provenance:** Record repository, PR URL, base/head SHAs, uncommitted dirty delta, CI run SHAs, append-only `Session Provenance` table, file inventory, and evidence limits.
-3. **Architecture trace & 11-category review:** Trace contracts before runtime checks, evaluate all eleven categories (`ARCH`..`DEP`, `SEC`), and coordinate `/swarm` specialists via [`swarm-governance`](swarm-governance.md) if multi-agent execution is selected.
-4. **Independent integrity audit:** When a cohort ran or integrity verification is enabled, run a flat Integrity Auditor (`audit-<id>`) to verify tool traces and SHA-256 digests before issuing a final recommendation.
-5. **Verdict, re-verification & delivery:** Recommend `Approve` only when material categories are covered, blockers are closed and re-checked at the fixed commit, and audit status is `CLEAN`. Deliver the structured `v1.5.0` report in chat or an Antigravity artifact by default, or save to `docs/reviews/<review-slug>.md` when the repository already maintains `docs/reviews/` or the user explicitly requests it.
+1. Run a single-agent review or `/boost` on small single-module diffs (`<= 6-8` files), or pair with [`swarm-governance`](swarm-governance.md) on `/swarm` for multi-area PRs (launches on Turn 1 with built-in defaults unless writable scopes overlap).
+2. Record the repository, PR URL, base/head SHAs, dirty working-tree state, CI run IDs, and changed files.
+3. Trace contracts before runtime behavior across all 11 categories (`ARCH`..`DEP`, `SEC`).
+4. Run the flat Integrity Auditor (`audit-<id>`) on multi-agent cohorts to verify tool execution traces and SHA-256 digests.
+5. Recommend `Approve` only when blockers are closed at the pinned commit and audit status is `CLEAN`. Deliver the report in chat or an Antigravity artifact by default, or save to `docs/reviews/<review-slug>.md` when the repository already maintains `docs/reviews/` or the user explicitly requests it.

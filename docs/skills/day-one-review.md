@@ -1,39 +1,75 @@
 # `day-one-review`: Cold First-Time-User Launch Audit & Remediation
 
-Use `day-one-review` when auditing a repository from the perspective of a cold Day-1 developer installing and using it publicly tomorrow, then remediating confirmed findings and running cumulative follow-up reviews without digression.
+Use `day-one-review` to test a repository cold as a first-time user installing and running it tomorrow, auto-fix confirmed in-repo defects, and verify launch readiness across cumulative follow-up passes.
 
-- **Source specification:** [`.agents/skills/day-one-review/SKILL.md`](https://github.com/paragon-ux/Agy-Squad/blob/main/.agents/skills/day-one-review/SKILL.md)
-- **Protocol reference:** [`day-one-protocol.md`](https://github.com/paragon-ux/Agy-Squad/blob/main/.agents/skills/day-one-review/references/day-one-protocol.md)
-- **Governing standard:** [PR Review Standard v1.5.0](https://github.com/paragon-ux/Agy-Squad/blob/main/.agents/skills/pr-review/references/pr-review-standard.md)
-- **Canonical role map & closure gate:** [Roles, skill workflows, and runtime closure](../roles-and-workflows.md)
+| Reference | Location |
+| --- | --- |
+| Source skill | [`.agents/skills/day-one-review/SKILL.md`](https://github.com/paragon-ux/Agy-Squad/blob/main/.agents/skills/day-one-review/SKILL.md) |
+| Governing standard | [PR Review Standard v1.5.0](https://github.com/paragon-ux/Agy-Squad/blob/main/.agents/skills/pr-review/references/pr-review-standard.md) |
+| Role map and closure gate | [Roles, skill workflows, and runtime closure](../roles-and-workflows.md) |
 
-## Execution defaults vs. explicit `/swarm` opt-in
+> [!IMPORTANT]
+> Multi-round and full-launch-gate runs **edit repository files automatically** in Stage 3 to fix confirmed defects. Commit or stash uncommitted work first, or pass `single-round` in your prompt for a strictly read-only audit.
 
-- **Default (no `/swarm`):** Runs via direct `invoke_subagent` or single-agent execution to stay focused and avoid `/swarm` board overhead.
-- **Explicit `/swarm` opt-in:** Only when the user explicitly asks for `/swarm`, pair with [`swarm-governance`](swarm-governance.md) using a **flat `/swarm`** compiled via `squad_planner` (`agy-squad plan --topology flat --read-only`), split into category-scoped read-only specialists tailored to the target repository plus **one flat Integrity Auditor (`audit-<id>`)** (structurally matching flat `self-diagnosis`, generalized for any target repository).
+## Run in Antigravity chat
 
-## Exact 4-stage workflow
+Include your preferred cadence in the prompt to launch right away without a Stage 1 cadence prompt:
 
-1. **Stage 1: Cadence intake & `scratch/` audit anchor:** Before launching `r1`, ask the user strictly which review cadence they want without asking for or injecting bug hypotheses:
-   - **Single-round cold audit (`r1` only):** read-only report and ship verdict, then stop.
-   - **Multi-round (`r1` -> remediate -> `r2` cumulative):** iterate until the target ship verdict passes.
-   - **Full public-launch gate (`r1` -> remediate -> `r2` -> unanchored live `raw-final`):** adds a fresh unanchored consumer live trial before merge or tag.
-   - **Target stop verdict (multi-round or full gate):** confirm whether remediation stops at `SHIP NOW` (`0` open P0-P3) or `SHIP WITH MINOR POLISH` (`0` P0/P1/SEC and `<= 2` non-SEC P2/P3 polish items).
-   Anchor all review files under `scratch/day-one-review/` (or a user-designated path), confirm `.gitignore` and release-tarball exclusion so audit artifacts never ship accidentally (use `docs/reviews/` only if explicitly requested), and pin branch, `HEAD` SHA, dirty delta, and runtime environment.
-2. **Stage 2: Raw, unguided initial review (`r1`) with live consumer install:** Enforces a strict **Anti-Anchoring Rule** (putting `[agy-transcript-access: self-only]` or `deny` on line 1 of `r1` and `raw-final` subagent prompts whenever `Agy-Context-Saver` is installed, keeping cross-session transcripts isolated while letting long audits query their own post-compaction transcript). On `r1`, do **not** read prior review ledgers (`docs/reviews/*`), internal planning docs (`docs/plans/*`), `git log`, PR self-claims, or maintainer hypotheses before packing the release artifact, installing it into a disposable consumer project (normal + `--ignore-scripts` where applicable), compiling public types strictly (`skipLibCheck: false` for TypeScript SDKs), and walking the target repository live from the outside in (for governance or transcript plugins, run synthetic `.system_generated` consumer checks via hermetic test scripts rather than inline shell literals that trip active host hooks):
-   - First 60 seconds (`README`, diagrams/jargon, Quickstart, package/site metadata)
-   - Clean install, setup, upgrade, and rollback (fresh host, `--ignore-scripts`, off-`PATH`, cross-OS, strict public typecheck)
-   - Everyday usage inside an unrelated user project (zero checkout assumptions, live CLI/SDK/MCP dogfooding, error clarity, friction)
-   - Security and trust boundaries (`4.11 SEC`: execution surface, downloads/checksums, permissions, secret hygiene, `timeout 5`-bounded linear-time regex / ReDoS probes, least-privilege CI workflow `permissions:` / `concurrency:`, uninstall cleanliness)
-   - Packaging, CI, and release pipeline (tarball allowlist, exact artifact publish, multi-OS CI)
-   Write `scratch/day-one-review/day-one-review-r1.md` conforming to Standard `v1.5.0` Sections 1-8 (`ARCH`..`DEP`, `SEC`), the **Cold Day-1 User-Journey Trace Matrix**, and the explicit **4-tier Ship Verdict**:
-   - **`SHIP NOW`**: `0` open P0/P1/P2/P3 actionable in-repo defects (only tracked Section 8 residuals, upstream deferrals, or informational notes remain, if any).
-   - **`SHIP WITH MINOR POLISH`**: `0` P0/P1/SEC blockers and at most `<= 2` small, localized P2/P3 polish items with zero broken consumer install, compile, SDK, or core-command contracts.
-   - **`FIX BEFORE RELEASE`**: `0` P0/P1/SEC blockers, but **`>= 3` open P2/P3 items** or any P2 breaking consumer compilation, installation, or core documented workflows (under Stage 3, all concrete in-repo P0-P3 defects are fixed automatically to reach the target stop verdict).
-   - **`HOLD BEFORE PUBLIC RELEASE`**: Any open P0/P1 blocker, any unresolved `SEC` vulnerability, or any unreviewed material category.
-3. **Stage 3: Auto-fix P0-P3, ask only on Section 8 residuals & selective resume:** Keep code edits separate from review passes and checkpoint clean git state. In a Day-1 launch review, **P3 findings are concrete user-facing in-repo defects and are remediated automatically alongside P0-P2, no questions asked.** Reserve **Section 8 (`Post-Remediation Residuals & Deferred Dispositions`)** as the decision gate where the agent asks the user before acting or deferring: external/upstream dependencies, intentional behavior/contract trade-offs that could break existing suites or users, policy-gated files (such as benchmark definitions), and subjective suggestions.
-   - **2-round escalation stop-rule:** If any finding ID remains `Open` after 2 remediation rounds (still `Open` in `r3`), stop heuristic patching and apply an architectural or structural replacement before launching the next verification round.
-   - **CPU/daemon & live-hook serialization rule:** Default Stage 3 remediation to a single coding subagent whenever the target repository uses native indexers, local daemons, database locks, or live symlinked plugin/hook files (reserving parallel coding subagents for lightweight, independent modules).
-   - **Pre-push checks:** Run targeted suites + `timeout 5`-bounded adversarial probes on narrow intermediate `r2+` deltas, and run the full local gate (full tests, strict consumer typecheck, preflight, packaging, docs/lint, `timeout 5`-bounded ReDoS probes, and least-privilege CI workflow `permissions:` / `concurrency:`) on the `SHIP NOW` pass or whenever shared/cross-cutting files change.
-   - **Interruption rule:** If remediation is interrupted (rate limit, timeout, disconnect, pause), inspect `manage_subagents(Action='list')` and **resume ONLY the interrupted subagent(s)**. Never send unsolicited messages to healthy running workers and never spawn duplicate replacement subagents over existing work. Only if a subagent permanently died mid-edit, run a read-only recovery audit first (git diff + worker transcript including tool calls) before finishing only the unremediated remainder.
-4. **Stage 4: Cumulative follow-up reviews (`r2`, `r3`, ...) & unanchored live `raw-final`:** Follow-up reviews build directly on `r1` inside the same audit directory (`day-one-review-r2.md` linking `Prior review: day-one-review-r1.md`), keeping previously `Closed` P1/P2 findings as compact 1-line rows in Section 7's Closure Table (referencing `r<N>` for their full 10-field card) while reserving full 10-field cards for findings opened, re-opened, or closed in the current round. On narrow intermediate deltas (1-2 open IDs without shared-file edits), `r2+` runs targeted test suites and `timeout 5` probes, reserving a single full-gate confirmation for `SHIP NOW`. Under the full public-launch gate (or when requested), run one fresh unanchored live consumer trial (`day-one-review-raw-final.md` with `[agy-transcript-access: self-only]` or `deny` when `Agy-Context-Saver` is installed) before merging or tagging.
+```text
+# Read-only cold install audit and ship verdict (no repo edits)
+/day-one-review single-round
+
+# Audit, auto-fix confirmed in-repo bugs on a clean git tree, and re-verify
+/day-one-review multi-round
+
+# Full pre-release gate: r1 -> auto-fix -> r2 -> fresh unanchored raw-final pass
+/day-one-review full launch gate
+```
+
+## Execution mode
+
+| Mode | How it runs |
+| --- | --- |
+| Default (no `/swarm`) | Uses single-agent execution or direct `invoke_subagent` calls to avoid `/swarm` board overhead |
+| Opt-in `/swarm` | Pairs with [`swarm-governance`](swarm-governance.md) when you explicitly prefix `/swarm`, running a flat read-only category cohort (`agy-squad plan --topology flat --read-only`) plus one flat Integrity Auditor (`audit-<id>`) |
+
+## Four-stage workflow
+
+### Stage 1: Cadence intake and `scratch/` anchor
+If the user prompt did not already pick a cadence, ask which cadence to run without injecting bug hypotheses:
+
+| Cadence | Scope |
+| --- | --- |
+| Single-round (`r1` only) | Cold read-only consumer trial and ship verdict, then stop |
+| Multi-round (`r1` -> fix -> `r2`) | Fix confirmed defects and re-verify until reaching `SHIP NOW` or `SHIP WITH MINOR POLISH` |
+| Full launch gate (`r1` -> fix -> `r2` -> `raw-final`) | Adds a fresh unanchored live consumer trial (`raw-final`) before release |
+
+Write audit files under gitignored `scratch/day-one-review/` (use `docs/reviews/` only if requested) and record branch, `HEAD` SHA, and host environment.
+
+### Stage 2: Cold initial review (`r1`) and live consumer install
+- Enforce cold isolation: place `[agy-transcript-access: self-only]` (or `deny`) on line 1 of `r1` and `raw-final` subagent prompts when `Agy-Context-Saver` is installed, and skip prior review logs, `docs/plans/*`, `git log`, and PR claims before testing the product cold.
+- Pack the release artifact, install it into a disposable consumer directory (normal + `--ignore-scripts`), run strict public typechecks (`skipLibCheck: false` for TypeScript SDKs), and exercise documented commands end to end:
+  - First-minute onboarding (`README`, Quickstart, diagrams, `--help` output)
+  - Fresh install, upgrade, off-`PATH` behavior, and clean uninstall
+  - Everyday usage inside an external consumer project
+  - Security and trust boundaries (`4.11 SEC`, checksums, secret redaction, `timeout 5`-bounded ReDoS probes, CI workflow permissions)
+  - Tarball contents and multi-OS release gates
+- Record Standard `v1.5.0` findings, the Cold Day-1 User Workflow Trace Matrix, and one **4-tier Ship Verdict**:
+
+| Ship verdict | Criteria |
+| --- | --- |
+| `SHIP NOW` | `0` open actionable in-repo defects (only tracked Section 8 residuals or external deferrals remain) |
+| `SHIP WITH MINOR POLISH` | `0` blockers or `SEC` issues and `<= 2` localized minor polish items with intact install, compile, and core workflows |
+| `FIX BEFORE RELEASE` | `0` critical or `SEC` blockers, but `>= 3` open medium/minor items or a defect breaking install, types, or documented commands |
+| `HOLD BEFORE PUBLIC RELEASE` | Any open critical blocker, unresolved `SEC` vulnerability, or unreviewed material category |
+
+### Stage 3: Auto-fix defects and pause only on Section 8 residuals
+- Fix all concrete in-repo defects automatically on a clean git checkpoint, and pause for user input **only on Section 8 residuals** (external dependencies, intentional contract tradeoffs, benchmark definitions, or subjective preferences).
+- If any finding stays `Open` in `r3` after two fix rounds, replace incremental patches with a structural fix.
+- Serialize edits through a single coding subagent when the repository uses local daemons, indexers, database locks, or live symlinked hooks.
+- Run targeted tests plus `timeout 5` probes on narrow deltas, and run the full test, typecheck, preflight, package, docs, and `timeout 5` ReDoS gate on the `SHIP NOW` pass.
+- On interruption, check `manage_subagents(Action='list')` and resume **only** interrupted workers without spawning duplicates.
+
+### Stage 4: Cumulative follow-up (`r2`, `r3`) and `raw-final`
+- Link `day-one-review-r2.md` back to `r1`, compacting previously closed items to `1-line rows` in Section 7's Closure Table while writing full 10-field cards only for findings opened, re-opened, or closed in the current round.
+- Under the full launch gate, run one fresh unanchored consumer pass (`day-one-review-raw-final.md` with `[agy-transcript-access: self-only]` or `deny`) before tagging or publishing.

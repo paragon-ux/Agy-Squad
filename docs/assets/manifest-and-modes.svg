@@ -1,39 +1,112 @@
-<svg xmlns="http://www.w3.org/2000/svg" class="pele pele-flowchart" viewBox="0 0 734 616" width="734" height="616" style="max-width:100%;height:auto;--_bg:var(--pele-bg,#fff);--_fg:var(--pele-fg,#1f1f1f);--_m:var(--pele-muted,#6e6e6e);--_l:var(--pele-line,#1f1f1f);--_s:var(--pele-surface,#f3f3f3);--_a:var(--pele-surface-alt,#e6e6e6);--_b:var(--pele-border,#8a8a8a);--_c:var(--pele-accent,#5b7bd5);color:var(--_fg);--_r:var(--pele-radius,4px);--_fm:var(--pele-font-mono,monospace);font:16px sans-serif;letter-spacing:normal;word-spacing:normal;text-transform:none;direction:ltr;font-family:var(--pele-font,sans-serif)" fill="var(--_fg)" role="graphics-document document" aria-roledescription="flowchart">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 860 426" width="860" height="426" style="max-width:100%;height:auto" role="img" aria-labelledby="mm-title mm-desc">
+  <title id="mm-title">squad_planner and dispatch_squad Inputs, Pre-Flight Validation, and Outputs</title>
+  <desc id="mm-desc">Three-band diagram showing cohort sources, topologies, and model options flowing through squad_planner and dispatch_squad pre-flight overlap and model validation into /swarm wave sidecars, read-only subagent payloads, and integrityAuditPlan plus verificationPipeline commands.</desc>
   <style>
     :root {
-      --pele-font: -apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans", Helvetica, Arial, sans-serif;
-      --pele-bg: #ffffff;
-      --pele-fg: #1f2328;
-      --pele-muted: #656d76;
-      --pele-line: #57606a;
-      --pele-surface: #f6f8fa;
-      --pele-surface-alt: #eaeef2;
-      --pele-border: #d0d7de;
-      --pele-accent: #0969da;
-      --pele-series-1: #0969da;
-      --pele-series-2: #1a7f37;
-      --pele-series-3: #9a6700;
-      --pele-series-4: #8250df;
-      --pele-series-5: #cf222e;
-      --pele-series-6: #bf3989;
+      --font: -apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans", Helvetica, Arial, sans-serif;
+      --mono: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, monospace;
+      --bg: #ffffff;
+      --fg: #1f2328;
+      --muted: #57606a;
+      --border: #d0d7de;
+      --line: #57606a;
+      --surface: #f6f8fa;
+      --card: #ffffff;
+      --accent: #0969da;
+      --accent-soft: #eef6ff;
+      --accent-border: #80b3f2;
+      --green: #1a7f37;
+      --green-soft: #eef8f0;
+      --green-border: #52a868;
     }
     @media (prefers-color-scheme: dark) {
       :root {
-        --pele-bg: #0d1117;
-        --pele-fg: #e6edf3;
-        --pele-muted: #8b949e;
-        --pele-line: #8b949e;
-        --pele-surface: #161b22;
-        --pele-surface-alt: #21262d;
-        --pele-border: #30363d;
-        --pele-accent: #2f81f7;
-        --pele-series-1: #2f81f7;
-        --pele-series-2: #3fb950;
-        --pele-series-3: #d29922;
-        --pele-series-4: #a371f7;
-        --pele-series-5: #f85149;
-        --pele-series-6: #db61a2;
+        --bg: #0d1117;
+        --fg: #e6edf3;
+        --muted: #9ea7b3;
+        --border: #30363d;
+        --line: #8b949e;
+        --surface: #161b22;
+        --card: #0d1117;
+        --accent: #58a6ff;
+        --accent-soft: #121d2b;
+        --accent-border: #2f5d96;
+        --green: #3fb950;
+        --green-soft: #122117;
+        --green-border: #2d7a43;
       }
     }
+    text { font-family: var(--font); fill: var(--fg); }
+    .sec { font-size: 12px; font-weight: 700; fill: var(--muted); letter-spacing: 0.01em; }
+    .title { font-size: 12.5px; font-weight: 600; text-anchor: middle; }
+    .sub { font-size: 11px; fill: var(--muted); text-anchor: middle; }
+    .sub-md { font-size: 11.5px; fill: var(--muted); text-anchor: middle; }
+    .mono { font-family: var(--mono); font-size: 11px; font-weight: 600; fill: var(--muted); text-anchor: middle; }
   </style>
-<g class="pele-clusters"><g class="pele-cluster" data-id="OUT"><rect x="8" y="481.04" width="717.06" height="126" fill="var(--_a)" fill-opacity="0.5" stroke="var(--_b)" style="rx:var(--_r)"/><text class="pele-cluster-label" fill="var(--_m)" x="86.02" y="506.64" text-anchor="middle">Compiled Outputs</text></g><g class="pele-cluster" data-id="CORE"><rect x="92" y="203" width="548" height="230.04" fill="var(--_a)" fill-opacity="0.5" stroke="var(--_b)" style="rx:var(--_r)"/><text class="pele-cluster-label" fill="var(--_m)" x="190.72" y="228.6" text-anchor="middle">Compiler &amp; Validation</text></g><g class="pele-cluster" data-id="IN"><rect x="136" y="8" width="465" height="147" fill="var(--_a)" fill-opacity="0.5" stroke="var(--_b)" style="rx:var(--_r)"/><text class="pele-cluster-label" fill="var(--_m)" x="214.58" y="33.6" text-anchor="middle">Planner &amp; Compiler Inputs</text></g></g><g class="pele-edges" fill="none" stroke="var(--_l)" stroke-linecap="round"><g class="pele-edge" data-id="L_M1_M2_0"><path d="M297,328.02L334.18,328.02"/><path class="pele-marker" d="M341.18,328.02L333.18,331.38L333.18,324.66Z" fill="var(--_l)" stroke="none"/></g><g class="pele-edge" data-id="L_IN_CORE_0"><path d="M366.53,155L366.53,196"/><path class="pele-marker" d="M366.53,203L363.17,195L369.89,195Z" fill="var(--_l)" stroke="none"/></g><g class="pele-edge" data-id="L_CORE_OUT_0"><path d="M366.53,433.04L366.53,474.04"/><path class="pele-marker" d="M366.53,481.04L363.17,473.04L369.89,473.04Z" fill="var(--_l)" stroke="none"/></g></g><g class="pele-nodes"><g class="pele-node pele-shape-rect" data-id="I1" transform="translate(230,91.5)"><rect x="-74" y="-33" width="148" height="66" fill="var(--_s)" stroke="var(--_b)" style="rx:var(--_r)"/><text class="pele-label" text-anchor="middle" xml:space="preserve"><tspan x="0" y="-4.9">manifestPath |</tspan><tspan x="0" y="16.1">manifest | task</tspan></text></g><g class="pele-node pele-shape-rect" data-id="I2" transform="translate(459.96,91.5)"><rect x="-120" y="-43.5" width="240" height="87" fill="var(--_s)" stroke="var(--_b)" style="rx:var(--_r)"/><text class="pele-label" text-anchor="middle" xml:space="preserve"><tspan x="0" y="-15.4">plan: --mode|--model</tspan><tspan x="0" y="5.6">--workspace-isolation</tspan><tspan x="0" y="26.6">dispatch: --squad &lt;id&gt;</tspan></text></g><g class="pele-node pele-shape-rect" data-id="M1" transform="translate(200,328.02)"><rect x="-97" y="-43.5" width="194" height="87" fill="var(--_s)" stroke="var(--_b)" style="rx:var(--_r)"/><text class="pele-label" text-anchor="middle" xml:space="preserve"><tspan x="0" y="-15.4">squad_planner (/swarm)</tspan><tspan x="0" y="5.6">dispatch_squad (subagent)</tspan><tspan x="0" y="26.6">+ mcp/briefs.mjs</tspan></text></g><g class="pele-node pele-shape-diam" data-id="M2" transform="translate(477.22,328.02)"><polygon points="0,-85.02 136.03,0 0,85.02 -136.03,0" fill="var(--_s)" stroke="var(--_b)"/><text class="pele-label" text-anchor="middle" xml:space="preserve"><tspan x="0" y="-4.9">scopeOverlaps (readOnly)</tspan><tspan x="0" y="16.1">&amp; knownModels</tspan></text></g><g class="pele-node pele-shape-rect" data-id="O1" transform="translate(105.57,554.04)"><rect x="-82" y="-33" width="164" height="66" fill="var(--_s)" stroke="var(--_b)" style="rx:var(--_r)"/><text class="pele-label" text-anchor="middle" xml:space="preserve"><tspan x="0" y="-4.9">swarmAdd + slots</tspan><tspan x="0" y="16.1">(squad_planner)</tspan></text></g><g class="pele-node pele-shape-rect" data-id="O2" transform="translate(338.95,554.04)"><rect x="-107.82" y="-33" width="215.63" height="66" fill="var(--_s)" stroke="var(--_b)" style="rx:var(--_r)"/><text class="pele-label" text-anchor="middle" xml:space="preserve"><tspan x="0" y="-4.9">Subagents[] + alias note</tspan><tspan x="0" y="16.1">(dispatch_squad)</tspan></text></g><g class="pele-node pele-shape-rect" data-id="O3" transform="translate(599.91,554.04)"><rect x="-105.14" y="-33" width="210.29" height="66" fill="var(--_s)" stroke="var(--_b)" style="rx:var(--_r)"/><text class="pele-label" text-anchor="middle" xml:space="preserve"><tspan x="0" y="-4.9">workers[] &amp; integrityPlan</tspan><tspan x="0" y="16.1">(hydrated by bundle-init)</tspan></text></g></g></svg>
+
+  <rect x="0.75" y="0.75" width="858.5" height="424.5" rx="12" fill="var(--bg)" stroke="var(--border)" stroke-width="1.25"/>
+
+  <!-- Band 1: Inputs -->
+  <g id="mm-inputs">
+    <rect x="16" y="16" width="828" height="110" rx="10" fill="var(--surface)" stroke="var(--border)" stroke-width="1"/>
+    <text class="sec" x="32" y="38">1. PLANNER &amp; COMPILER INPUTS</text>
+
+    <rect x="32" y="50" width="256" height="64" rx="6" fill="var(--card)" stroke="var(--border)" stroke-width="1"/>
+    <text class="title" x="160" y="75">Cohort Source (pick 1)</text>
+    <text class="mono" x="160" y="97">manifestPath | manifest | task</text>
+
+    <rect x="302" y="50" width="264" height="64" rx="6" fill="var(--card)" stroke="var(--border)" stroke-width="1"/>
+    <text class="title" x="434" y="75">Topology, Mode &amp; Isolation</text>
+    <text class="mono" x="434" y="97">flat|layered|mixed &#183; swarm|subagent</text>
+
+    <rect x="580" y="50" width="248" height="64" rx="6" fill="var(--card)" stroke="var(--border)" stroke-width="1"/>
+    <text class="title" x="704" y="75">Models &amp; Read-Only Options</text>
+    <text class="mono" x="704" y="97">knownModels &#183; readonly-subagent</text>
+  </g>
+
+  <!-- Connector 1 to 2 -->
+  <line x1="430" y1="126" x2="430" y2="146" stroke="var(--line)" stroke-width="1.75"/>
+  <polygon points="430,154 425.5,145 434.5,145" fill="var(--line)"/>
+
+  <!-- Band 2: Compiler and Validation -->
+  <g id="mm-compiler">
+    <rect x="16" y="154" width="828" height="110" rx="10" fill="var(--accent-soft)" stroke="var(--accent-border)" stroke-width="1.25"/>
+    <text class="sec" x="32" y="176" style="fill:var(--accent)">2. COMPILER &amp; PRE-FLIGHT VALIDATION (&lt; 10 MS)</text>
+
+    <rect x="32" y="188" width="372" height="64" rx="6" fill="var(--card)" stroke="var(--accent-border)" stroke-width="1"/>
+    <text class="title" x="218" y="213" style="fill:var(--accent)">squad_planner (plan) &amp; dispatch_squad</text>
+    <text class="sub-md" x="218" y="235">Compiles /swarm waves, subagents &amp; brief slice hints</text>
+
+    <line x1="404" y1="220" x2="424" y2="220" stroke="var(--accent)" stroke-width="1.75"/>
+    <polygon points="432,220 423,215.5 423,224.5" fill="var(--accent)"/>
+
+    <rect x="432" y="188" width="396" height="64" rx="6" fill="var(--card)" stroke="var(--accent-border)" stroke-width="1"/>
+    <text class="title" x="630" y="213">Scope, Reader-Overlap &amp; Model Checks</text>
+    <text class="mono" x="630" y="235">siblingOverlaps &#183; readerSiblingOverlaps &#183; knownModels</text>
+  </g>
+
+  <!-- Connector 2 to 3 -->
+  <line x1="430" y1="264" x2="430" y2="284" stroke="var(--line)" stroke-width="1.75"/>
+  <polygon points="430,292 425.5,283 434.5,283" fill="var(--line)"/>
+
+  <!-- Band 3: Compiled Outputs -->
+  <g id="mm-outputs">
+    <rect x="16" y="292" width="828" height="118" rx="10" fill="var(--surface)" stroke="var(--border)" stroke-width="1"/>
+    <text class="sec" x="32" y="314">3. COMPILED PAYLOADS, SIDECARS &amp; PIPELINE</text>
+
+    <rect x="32" y="326" width="258" height="72" rx="6" fill="var(--card)" stroke="var(--accent-border)" stroke-width="1"/>
+    <text class="title" x="161" y="348" style="fill:var(--accent)">/swarm Payloads &amp; Sidecars</text>
+    <text class="mono" x="161" y="368">swarmAdd + swarmPane</text>
+    <text class="sub" x="161" y="386">.wave1.json &amp; .wave2.json</text>
+
+    <rect x="304" y="326" width="252" height="72" rx="6" fill="var(--card)" stroke="var(--border)" stroke-width="1"/>
+    <text class="title" x="430" y="348">Subagent &amp; Read-Only Specs</text>
+    <text class="mono" x="430" y="368">Subagents[] + modelProvenance</text>
+    <text class="sub" x="430" y="386">agy-squad-readonly (mode subagent)</text>
+
+    <rect x="570" y="326" width="258" height="72" rx="6" fill="var(--green-soft)" stroke="var(--green-border)" stroke-width="1.25"/>
+    <text class="title" x="699" y="348" style="fill:var(--green)">Audit &amp; CLI Verification Plan</text>
+    <text class="mono" x="699" y="368">workers[] + integrityAuditPlan</text>
+    <text class="sub" x="699" y="386">verificationPipeline CLI steps</text>
+  </g>
+</svg>

@@ -1,22 +1,21 @@
 # `full-review`: Non-Diff Audits, Evidence Triage & Direction Decisions
 
-Use `full-review` when auditing an entire repository, subsystem, commit range, or non-diff evidence bundle (transcripts, logs, CI runs, benchmarks, prior ledgers), or when the user asks a **Direction decision** question (merge vs. rework, keep vs. close, option selection, sequencing).
+Use `full-review` to audit a whole repository, subsystem, log bundle, or commit history, or to answer an architectural **Direction decision** (merge vs. rework, option selection, sequencing) under [PR Review Standard v1.5.0](https://github.com/paragon-ux/Agy-Squad/blob/main/.agents/skills/pr-review/references/pr-review-standard.md).
 
-- **Source specification:** [`.agents/skills/full-review/SKILL.md`](https://github.com/paragon-ux/Agy-Squad/blob/main/.agents/skills/full-review/SKILL.md)
+- **Source skill:** [`.agents/skills/full-review/SKILL.md`](https://github.com/paragon-ux/Agy-Squad/blob/main/.agents/skills/full-review/SKILL.md)
 - **References:** [`evidence-intake.md`](https://github.com/paragon-ux/Agy-Squad/blob/main/.agents/skills/full-review/references/evidence-intake.md), [`report-template.md`](https://github.com/paragon-ux/Agy-Squad/blob/main/.agents/skills/full-review/references/report-template.md), [`review-roles.md`](https://github.com/paragon-ux/Agy-Squad/blob/main/.agents/skills/full-review/references/review-roles.md)
-- **Governing standard:** [PR Review Standard v1.5.0](https://github.com/paragon-ux/Agy-Squad/blob/main/.agents/skills/pr-review/references/pr-review-standard.md)
-- **Canonical role map & closure gate:** [Roles, skill workflows, and runtime closure](../roles-and-workflows.md)
+- **Role map & closure gate:** [Roles, skill workflows, and runtime closure](../roles-and-workflows.md)
 
 ## When to use `full-review`
 
-- Auditing repository state, a subsystem, or a multi-artifact evidence bundle beyond a single PR diff.
-- Answering an architectural or release **Direction decision** with explicit constraints, options, falsifiers, and sequenced next actions.
-- Keep diagnosis separate from unauthorized code edits. For standard PR diffs use [`pr-review`](pr-review.md); for cold Day-1 launch audits use [`day-one-review`](day-one-review.md).
+- Auditing a repository, subsystem, or multi-artifact evidence bundle (logs, CI runs, transcripts, benchmarks) beyond a single PR diff
+- Resolving a **Direction decision** with explicit constraints, options, falsifiers, and ordered next steps
+- Use [`pr-review`](pr-review.md) for standard PR diffs and [`day-one-review`](day-one-review.md) for cold first-time-user launch audits
 
 ## Workflow
 
-1. **Frame & evidence intake (`Responsible Reviewer`):** State the review or direction question in one sentence, pin `Session Provenance`, and build an explicit **Evidence manifest** (`EID | Artifact | Locator | SHA-256 / size | Class | Access | Examined`). Ingest large logs or transcripts in targeted batch windows rather than step-by-step polling.
-2. **Pin, trace & 11-category coverage (`Working Cohort` -> `Responsible Reviewer`):** Trace contracts before runtime behavior and populate all eleven Standard `v1.5.0` categories (`ARCH`, `DOC`, `SKILL`, `MCP`, `RUN`, `SVC`, `DB`, `SCRIPT`, `TEST`, `DEP`, `SEC`), marking unreviewed or irrelevant buckets explicitly (`Not assessed` or `Not applicable` with a reason; never silently skipped). Issue a **provisional** content verdict.
-3. **Direction decision (Section 7.2, when requested):** Record the decision question, hard constraints, options table (including status quo and minimal option), load-bearing evidence, falsifiers, ordered immediate next actions, and explicit "What not to do" guardrails.
-4. **Two-plane gate (`Responsible Reviewer` <-> `Independent Integrity Auditor`):** When running as a team or `/swarm` (paired with [`swarm-governance`](swarm-governance.md)), the flat Integrity Auditor checks tool traces and file hashes to emit `CLEAN` or `INTEGRITY VIOLATION` (never content `PASS`). On `CLEAN`, the Responsible Reviewer re-checks final artifacts and issues the **final** verdict.
-5. **Delivery & quality gates:** Format using `report-template.md` (Sections 1-8, plus Section 9 only if `/self-diagnosis` cohorts ran), saving under `docs/reviews/<review-slug>.md` when adopted or explicitly requested, or delivering in chat or the Antigravity artifact directory.
+1. **Frame and catalog evidence:** State the review or decision question in one sentence, pin session provenance, and list examined artifacts with sizes/hashes in an evidence manifest (`evidence-intake.md`).
+2. **Evaluate all 11 categories:** Trace architecture contracts before runtime behavior across `ARCH`, `DOC`, `SKILL`, `MCP`, `RUN`, `SVC`, `DB`, `SCRIPT`, `TEST`, `DEP`, and `SEC`, marking unassessed or non-applicable categories explicitly, and issue a provisional content verdict.
+3. **Direction decision (when requested):** Document constraints, candidate options (including status quo and minimal change), supporting evidence, falsifiers, ordered next actions, and explicit non-goals.
+4. **Integrity check (multi-agent runs):** When paired with [`swarm-governance`](swarm-governance.md), verify worker transcripts and file hashes (`CLEAN` vs. `INTEGRITY VIOLATION`) before issuing the final verdict.
+5. **Deliver report:** Format with `report-template.md` and deliver in chat, an Antigravity artifact, or `docs/reviews/<review-slug>.md` when requested or already adopted.

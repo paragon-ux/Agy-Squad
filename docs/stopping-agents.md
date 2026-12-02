@@ -1,39 +1,51 @@
 # Stopping agents
 
-Agy-Squad relies on Antigravity's native stop controls and separates evidence preservation and deterministic scratch teardown from worker termination.
+`Agy-Squad` uses Google Antigravity's native stop controls and separates evidence collection and `scratch/` cleanup from worker termination.
 
-## Stopping order for `/swarm` and subagents
+## How to pause, resume, or stop a run (Desktop IDE & CLI)
 
-- **User-directed immediate stop:** If the user explicitly asks to stop or kill workers, execute `swarm{action: "kill", name: "<worker>"}` (including `monitor`) or `manage_subagents(Action='kill', ConversationIds=[...])` **immediately**; never delay a user-requested kill on bundling, auditing, or worktree merges (preserve already-written local slots if present; uncollected edits in terminated `share`/`branch` copies are discarded).
-- **Normal end-of-run teardown:** When finishing a completed run, terminate workers **after** collecting and verifying their evidence so worktrees and uncommitted report slots are not destroyed prematurely:
+Use plain chat messages or Antigravity's built-in agent panels whenever you want to pause or cancel an active run:
+
+| What you want to do | What to type or click | What happens to quota and files |
+| --- | --- | --- |
+| **Pause a `/swarm` run** | Reply `"Pause the swarm"` in chat | The coordinator posts `[done]` to cancel background monitor crons so the parked swarm costs **zero idle tokens** while keeping worker history and worktrees intact |
+| **Resume a paused `/swarm`** | Reply `"Resume the swarm"` in chat | The coordinator wakes leads and workers top-down so each agent continues from where it left off without rushing partial reports |
+| **Stop all agents right now** | Reply `"Stop all agents now"` in chat, or stop workers from the Swarm UI / CLI `/agents` panel | The coordinator terminates `/swarm` workers (including `monitor`) or subagents right away without waiting on bundling; already-saved `scratch/` reports stay on disk, while uncollected edits inside isolated `share` or `branch` worktrees are discarded |
+| **Start a fresh `/swarm` wave** | Open a new Antigravity conversation | Gives your next wave a clean `/swarm` board because Antigravity keeps retired worker entries in the previous conversation's history |
+
+> [!WARNING]
+> Right after Turn 1 launches `/swarm` workers and emits `open_board`, the Antigravity UI may show `"waiting for my reply"` or `"waiting for user reply"` while workers run. Leave the chat idle unless you want to intervene; native Reactive Wakeup wakes the coordinator automatically when a worker posts `@coordinator` or `swarm_monitor` fires (never schedule a polling timer on `/swarm`).
+
+## Coordinator teardown order for `/swarm` and subagents
+
+When you ask to stop or kill workers early, the coordinator calls `swarm{action: "kill", name: "<worker>"}` (including `monitor`) or `manage_subagents(Action='kill', ConversationIds=[...])` right away and never delays a user-requested stop for bundling, auditing, or worktree merges.
+
+When a run finishes normally, the coordinator collects and verifies reports **before** terminating workers so isolated worktrees and local slots are not deleted early:
 
 | Step | Native `/swarm` workers | `invoke_subagent` cohorts |
 | --- | --- | --- |
-| **1. Preserve evidence** | Verify `lead/report.md`, specialist reports, and `integrity_auditor` reports are written under `scratch/agy-squad/` (or merged from `share`/`branch` workspaces). | Check `/agents` for pending approvals, partial output, or repeated activity before stopping silent children. |
-| **2. Bundle and verify** | Run `agy-squad collect` (when isolated), `bundle-init --digest`, and `agy-squad finalize <record.json> [--prune [--keep-reports]]` (or granular `fingerprint`, `inspect`, `digest`, `bundle`, `verify`, `prune`). | Run `agy-squad bundle-init --digest` and `agy-squad finalize <record.json> [--prune]` (and `rm -rf scratch/agy-squad` if clearing finished bundles after archiving findings into `docs/reviews/<slug>.md` for self-diagnosis runs). |
-| **3. Stop workers and monitors** | Post `[done] <summary>` (no `@`) whenever queued worker work finishes (both before pausing for user input and before shutdown), then call `swarm{action: "kill", name: "<worker>"}` for finished workers **and `monitor` (or any `monitor-*` peer from `swarm status`)** immediately when ending a session (`kill` stops the `*/3` cron at once and deletes `share` or `branch` worktrees). Emit verbatim `open_board` on launch turns, resume turns, and whenever the user asks what the swarm is doing while active (do **not** repeat on intermediate Reactive Wakeups). When resuming a paused swarm, wake tiers top-down (`coordinator -> leads -> workers` in layered mode; `coordinator -> workers` in flat mode) with a plain resume prompt. | Use the CLI `/agents` panel or `manage_subagents(Action='kill', ConversationIds=[...])` with the native IDs recorded from launch receipts. |
-| **4. Run the closure check** | Complete the 4-check runtime closure gate below (`swarm status`, `manage_subagents`, `manage_task`, child OS commands). | Confirm child sessions stopped, `manage_task` shows zero active tasks, and any started child commands exited. |
-
-> [!WARNING]
-> Because `swarm_wait`, `post_message`, and `read_board` arrive one turn after the first `swarm add`, ending the launch turn (or a paused-swarm resume turn) with verbatim `open_board` surfaces the Swarm UI pill right away, **and the Antigravity UI may show `"waiting for my reply"` / `"waiting for user reply"` until a worker message (`@coordinator`) or `swarm_monitor` trigger wakes the coordinator** (rely on native Reactive Wakeup instead of scheduling a one-shot `schedule` watchdog timer to poll `/swarm`; optional `Agy-Context-Saver` denies `/swarm` `schedule` polls). Use `swarm_wait` on subsequent quiet turns without repeating `open_board` on intermediate Reactive Wakeups.
+| **1. Preserve evidence** | Confirm `lead/report.md`, specialist reports, and `integrity_auditor` reports exist under `scratch/agy-squad/` (or collect them from `share`/`branch` worktrees first). | Check `/agents` or `manage_subagents(Action='list')` for pending approvals or still-running children before stopping silent subagents. |
+| **2. Bundle and verify** | Run `agy-squad collect` (when isolated), `bundle-init --digest`, and `agy-squad finalize <record.json> [--prune [--keep-reports]]` (or granular `fingerprint`, `inspect`, `digest`, `bundle`, `verify`, `prune`). | Run `agy-squad bundle-init --digest` and `agy-squad finalize <record.json> [--prune]` (and `rm -rf scratch/agy-squad` after archiving findings into `docs/reviews/<slug>.md` on `self-diagnosis` runs). |
+| **3. Stop workers and monitors** | Post `[done] <summary>` (no `@`) whenever queued worker work finishes (both before pausing for user input and before shutdown), then call `swarm{action: "kill", name: "<worker>"}` for every worker **and `monitor` (or any `monitor-*` peer from `swarm status`)** when ending the session (`kill` stops the `*/3` cron at once and deletes `share` or `branch` worktrees). Emit verbatim `open_board` on launch turns, resume turns, and when asked what an active swarm is doing, without repeating it on routine wakeups. | Use the CLI `/agents` panel or `manage_subagents(Action='kill', ConversationIds=[...])` with the conversation IDs recorded at launch. |
+| **4. Run the closure check** | Complete the 4-check runtime closure gate below (`swarm status`, `manage_subagents`, `manage_task`, child OS commands). | Confirm child sessions stopped, `manage_task` reports zero active tasks, and any child OS commands exited. |
 
 ## Four-check runtime closure checklist
 
-`agy-squad finalize`, `agy-squad bundle`, and `agy-squad verify` check disk artifact SHA-256 digests; they do not inspect live Antigravity runtime state. Although controlled CLI probes verified that workspace/global `PreToolUse` and `PostToolUse` hooks fire on `swarm`, `post_message`, `read_board`, and `invoke_subagent` (while plugin `hooks.json` does not propagate to `/swarm` workers), coordinators must run all four checks before ending a governed run:
+`agy-squad finalize`, `agy-squad bundle`, and `agy-squad verify` validate SHA-256 digests on disk rather than live Antigravity processes. Coordinators run all four checks before ending a governed session:
 
-1. **`swarm{action: "status"}`:** Every non-coordinator member (including `monitor` or any `monitor-*` instance when ending the session, overriding native `/swarm`'s wait-for-cron convention) reports `state: "killed"`, `killed: true`.
-2. **`manage_subagents(Action='list')`:** Reports `0 active subagent(s): []`.
-3. **`manage_task(Action='list')`:** Reports `No background tasks are currently running.` (catches lingering `swarm_monitor` daemon crons or timers).
-4. **Child commands:** Any builds, servers, or watchers launched by agents have exited.
+1. Call `swarm{action: "status"}` on `/swarm` runs and confirm every non-coordinator member (including `monitor` or any `monitor-*` peer) reports `state: "killed"`, `killed: true`.
+2. Call `manage_subagents(Action='list')` when exposed and confirm `0 active subagent(s): []`.
+3. Call `manage_task(Action='list')` and confirm `No background tasks are currently running.` so no `swarm_monitor` crons or timers linger.
+4. Confirm any builds, dev servers, or watchers started by agents during the run have exited.
 
-See [Roles, skill workflows, and runtime closure](roles-and-workflows.md#3-runtime-closure-checklist-and-hook-boundary) for the cross-skill role map and the current hook propagation boundary.
+See [Roles, skill workflows, and runtime closure](roles-and-workflows.md#3-runtime-closure-checklist-and-hook-boundary) for the cross-skill role map and hook boundary.
 
 > [!NOTE]
-> `swarm{action: "kill"}` stops workers permanently and removes their `share` or `branch` worktrees, **but retired (`killed: true`) entries and old messages stay on that conversation's persistent `/swarm` board** (and host channels cannot be toggled via repo config when `swarm` omits `action: "channel"`). Start a new Antigravity conversation per major wave if you want a clean Swarm UI board ([Shared swarm board and channel limits](concepts.md#shared-swarm-board-and-channel-limits)).
+> `swarm{action: "kill"}` stops workers permanently and deletes their `share` or `branch` worktrees, **but retired (`killed: true`) entries and prior messages stay on that conversation's append-only `/swarm` board** (and host channels cannot be enabled from repo config when `swarm` omits `action: "channel"`). Start a new Antigravity conversation per major wave for a fresh Swarm UI board ([Shared swarm board and channel limits](concepts.md#shared-swarm-board-and-channel-limits)).
 
 ## Evidence checkpoints and command cleanup
 
-- **Record an evidence checkpoint before launch:** Reactive Wakeup delivers a message when a child posts one, and the operator inspects `/agents` or `swarm{action: "status"}` at the checkpoint (`10` minutes by default) to catch silent children, pending approvals, or loops.
-- **Stop commands with agents:** Verify that stopping an agent also stops any background command or server it started. A disposable workspace and a bounded test command keep cleanup observable.
-- **Preserve partial evidence on abort:** When stopping a stuck or failing worker early, record its partial report, note whether its commands stopped, and record agent cleanup and command cleanup separately in your run notes.
-- **Keep self-diagnosis teardown separate:** For `/self-diagnosis` runs, see [Three-scope evidence retention and teardown contract](core-workflows.md#4-three-scope-evidence-retention-and-teardown-contract) before pruning bundles or clearing `scratch/agy-squad/`.
+- Inspect `/agents` or `swarm{action: "status"}` at an agreed checkpoint (`10` minutes by default) if a child worker goes quiet, catching pending tool approvals or stuck loops early.
+- Confirm that stopping an agent also stops any background server or watcher it launched, using bounded test timeouts where possible.
+- Preserve any partial `report.md` already written when aborting a stuck worker early, and note agent cleanup and command cleanup separately in run notes.
+- Follow the [Three-scope evidence retention and teardown contract](core-workflows.md#4-three-scope-evidence-retention-and-teardown-contract) on `/self-diagnosis` runs before pruning bundles or clearing `scratch/agy-squad/`.

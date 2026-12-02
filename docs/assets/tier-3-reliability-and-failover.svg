@@ -1,0 +1,111 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 860 198" width="860" height="198" style="max-width:100%;height:auto" role="img" aria-labelledby="t3-title t3-desc">
+  <title id="t3-title">Tier 3: Live Mid-Run Quota Failover and Independent Session Safeguards</title>
+  <desc id="t3-desc">Left: Turn 1 launch hitting a quota limit switches models in place via swarm model while keeping history and worktrees instead of destructive kill + add. Right: three independent session safeguards covering Zero-Cost Pause on pause, ACS self-only isolation at child launch, and Dual Gate Code + Trace verification at sign-off.</desc>
+  <style>
+    :root {
+      --font: -apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans", Helvetica, Arial, sans-serif;
+      --mono: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, monospace;
+      --bg: #ffffff;
+      --fg: #1f2328;
+      --muted: #57606a;
+      --border: #d0d7de;
+      --track: #8c959f;
+      --accent: #0969da;
+      --accent-soft: #eef6ff;
+      --accent-border: #80b3f2;
+      --green: #1a7f37;
+      --green-soft: #eef8f0;
+      --green-border: #52a868;
+      --amber: #9a6700;
+      --amber-soft: #fff8c5;
+      --warn: #b4232c;
+      --purple: #6639ba;
+      --purple-soft: #f7f4fc;
+      --purple-border: #c2a8f0;
+    }
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg: #0d1117;
+        --fg: #e6edf3;
+        --muted: #9ea7b3;
+        --border: #30363d;
+        --track: #6e7681;
+        --accent: #58a6ff;
+        --accent-soft: #121d2b;
+        --accent-border: #2f5d96;
+        --green: #3fb950;
+        --green-soft: #122117;
+        --green-border: #2d7a43;
+        --amber: #d29922;
+        --amber-soft: #2b2111;
+        --warn: #ff7b72;
+        --purple: #bc8cff;
+        --purple-soft: #1b1726;
+        --purple-border: #55407d;
+      }
+    }
+    text { font-family: var(--font); fill: var(--fg); }
+    .sec { font-size: 12px; font-weight: 700; fill: var(--muted); letter-spacing: 0.01em; }
+    .phase { font-size: 10px; font-weight: 700; fill: var(--muted); letter-spacing: 0.03em; text-anchor: middle; }
+    .st { font-size: 12px; font-weight: 600; text-anchor: middle; }
+    .sub { font-size: 11px; fill: var(--muted); text-anchor: middle; }
+    .tag { font-family: var(--mono); font-size: 11px; font-weight: 600; text-anchor: middle; }
+    .warn-lbl { font-size: 11.5px; font-weight: 600; text-anchor: middle; }
+  </style>
+
+  <rect x="0.75" y="0.75" width="858.5" height="196.5" rx="12" fill="var(--bg)" stroke="var(--border)" stroke-width="1.25"/>
+  <line x1="446" y1="24" x2="446" y2="176" stroke="var(--border)" stroke-width="1"/>
+
+  <!-- LEFT: Chronological Railway Switchover for Quota Failover -->
+  <g id="t3-failover">
+    <text class="sec" x="28" y="34">LIVE MID-RUN QUOTA FAILOVER</text>
+
+    <line x1="80" y1="114" x2="136" y2="114" stroke="var(--track)" stroke-width="2"/>
+    <polygon points="142,114 134,110 134,118" fill="var(--track)"/>
+
+    <!-- Upper green in-place switchover from top diamond vertex (162,96) -->
+    <path d="M162,96 C162,62 192,62 224,62 L372,62 C400,62 408,114 422,114 L426,114" fill="none" stroke="var(--green)" stroke-width="2.25"/>
+    <polygon points="432,114 424,110 424,118" fill="var(--green)"/>
+    <rect x="224" y="46" width="148" height="30" rx="15" fill="var(--green-soft)" stroke="var(--green-border)" stroke-width="1.25"/>
+    <text class="tag" x="298" y="65" style="fill:var(--green)">&#10003; swarm model</text>
+    <text class="sub" x="298" y="92">Keeps history &amp; worktree</text>
+
+    <!-- Lower dashed dead-end spur from right diamond vertex (180,114), >= 20px clear of Quota Hit -->
+    <path d="M180,114 L212,114 C228,114 234,170 254,170 L428,170" fill="none" stroke="var(--warn)" stroke-width="1.5" stroke-dasharray="4 3"/>
+    <line x1="428" y1="164" x2="428" y2="176" stroke="var(--warn)" stroke-width="1.75"/>
+    <text class="warn-lbl" x="341" y="161" style="fill:var(--warn)">&#215; kill + add (loses state)</text>
+
+    <!-- Station 1: Turn 1 Launch -->
+    <circle cx="64" cy="114" r="16" fill="var(--accent-soft)" stroke="var(--accent)" stroke-width="1.75"/>
+    <circle cx="64" cy="114" r="5" fill="var(--accent)"/>
+    <text class="st" x="64" y="148">Turn 1 Start</text>
+    <text class="sub" x="64" y="164">agy -p ready</text>
+
+    <!-- Station 2: Quota Limit Diamond (vertices: 162,96 | 180,114 | 162,132 | 144,114) -->
+    <polygon points="162,96 180,114 162,132 144,114" fill="var(--amber-soft)" stroke="var(--amber)" stroke-width="1.5"/>
+    <text class="st" x="162" y="150" style="fill:var(--amber)">Quota Hit</text>
+  </g>
+
+  <!-- RIGHT: Three Non-Chronological Session Safeguard Cards -->
+  <g id="t3-safeguards">
+    <text class="sec" x="466" y="34">INDEPENDENT SESSION SAFEGUARDS</text>
+
+    <rect x="466" y="60" width="122" height="108" rx="8" fill="var(--accent-soft)" stroke="var(--accent-border)" stroke-width="1.25"/>
+    <text class="phase" x="527" y="80">ON PAUSE</text>
+    <text class="st" x="527" y="104" style="fill:var(--accent)">Zero-Cost Pause</text>
+    <text class="sub" x="527" y="124">[done] stops cron</text>
+    <text class="sub" x="527" y="142">0 idle tokens</text>
+
+    <rect x="598" y="60" width="122" height="108" rx="8" fill="var(--purple-soft)" stroke="var(--purple-border)" stroke-width="1.25"/>
+    <text class="phase" x="659" y="80">AT LAUNCH</text>
+    <text class="st" x="659" y="104" style="fill:var(--purple)">ACS self-only</text>
+    <text class="sub" x="659" y="124">Own-chat memory</text>
+    <text class="sub" x="659" y="142">No peer peeking</text>
+
+    <rect x="730" y="60" width="108" height="108" rx="8" fill="var(--green-soft)" stroke="var(--green-border)" stroke-width="1.5"/>
+    <text class="phase" x="784" y="80">AT SIGN-OFF</text>
+    <text class="st" x="784" y="104" style="fill:var(--green)">Dual Gate</text>
+    <text class="sub" x="784" y="124">Code + Trace</text>
+    <text class="sub" x="784" y="142">SHA-256 sealed</text>
+  </g>
+</svg>
