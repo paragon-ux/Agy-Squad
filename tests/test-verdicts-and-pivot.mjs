@@ -207,6 +207,7 @@ try {
   assert.match(payload.Subagents[0].Prompt, /Target Squad: alpha/);
   assert.match(payload.Subagents[0].Prompt, /~\/\.gemini\/antigravity\*\/brain\/<id>\/\.system_generated\/logs\/transcript\.jsonl/);
   assert.match(payload.Subagents[0].Prompt, /agy-context transcript/);
+  assert.match(payload.Subagents[0].Prompt, /\(--out <path> on query\/read\/step if >9 KB\)/);
   assert.doesNotMatch(payload.Subagents[0].Prompt, /rtk grep|rtk find|rtk read|<=150-line|\[agy-transcript-access:/);
 
   // Untargeted on multi-squad manifest throws; empty target and retired adversarial targets return isError
