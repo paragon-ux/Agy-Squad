@@ -1131,7 +1131,7 @@ try {
     assert.match(swarmAuditLeadSpec.Prompt, /read-only '\|' pipes/);
     assert.match(swarmAuditLeadSpec.Prompt, /query --id <uuid> --summary --include-tools --full/);
     assert.match(swarmAuditLeadSpec.Prompt, /read\|step --id <uuid> --full/);
-    assert.match(swarmAuditLeadSpec.Prompt, /\(--out <path> on query\/read\/step if >9 KB\)/);
+    assert.match(swarmAuditLeadSpec.Prompt, /10-45KB spill: read_file output\.txt; >45KB query\/read\/step: --out <path>/);
 
     // SD2-SKILL-01 & SD2-SKILL-02: comparative-research-manifest.json has 0 writable scope overlaps and Wave-2 /swarm lead wording
     const compPlan = planSquadCohort(
@@ -1155,7 +1155,7 @@ try {
     assert.match(compAuditBrief, /agy-context transcript/);
     assert.match(compAuditBrief, /query --id <uuid> --summary --include-tools --full/);
     assert.match(compAuditBrief, /read-only '\|' pipes/);
-    assert.match(compAuditBrief, /\(--out <path> on query\/read\/step if >9 KB\)/);
+    assert.match(compAuditBrief, /10-45KB spill: read_file output\.txt; >45KB query\/read\/step: --out <path>/);
     assert.match(compAuditBrief, /agy-squad digest --workspace .* scratch\/agy-squad\/squad-harness_comparative_audit\/record\.json/);
     assert.match(compAuditBrief, /agy-squad verdict --workspace .* --integrity scratch\/agy-squad\/squad-integrity_auditor\/specialist-1\/report\.md/);
     assert.doesNotMatch(compAuditBrief, /<rel-record>|<rel-slot>/);
