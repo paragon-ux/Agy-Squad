@@ -4,7 +4,7 @@ Pair `swarm-governance` with [`pr-review`](pr-review.md), [`full-review`](full-r
 
 | Reference | Location |
 | --- | --- |
-| Source skill | [`.agents/skills/swarm-governance/SKILL.md`](https://github.com/paragon-ux/Agy-Squad/blob/main/.agents/skills/swarm-governance/SKILL.md) |
+| Source skill | [`skills/swarm-governance/SKILL.md`](https://github.com/paragon-ux/Agy-Squad/blob/main/skills/swarm-governance/SKILL.md) |
 | Role map and 4-check closure gate | [Roles, skill workflows, and runtime closure](../roles-and-workflows.md) |
 | CLI flags and JSON schemas | [Manifest and tool contract](../tools.md) |
 
@@ -41,7 +41,7 @@ Include `swarm-governance` in your `/swarm` prompt alongside a review skill or c
 
 ### Stage 2: Slot reports, digest, and Wave 3 integrity audit
 - Each specialist writes `scratch/agy-squad/squad-<id>/specialist-<N>/report.md` and posts one single-line `<= 500` B receipt (`@coordinator READY <slot> -- <observation>`, prefixed with `wt="<abs-worktree-root>" ` under `share` or `branch`).
-- In flat squads, the coordinator verifies cited `file:line` claims and writes `lead/report.md` (`Content Verdict: PASS | FAIL | BLOCKED`).
+- In flat squads, the coordinator verifies cited `file:line` claims and writes `lead/report.md` with a `Content Verdict` line.
 - Run `agy-squad bundle-init --plan scratch/plan.json --all-squads --handoffs scratch/handoffs.json --id-map <worker=uuid> --from-scope --digest` (or `--out scratch/record.json` for one squad) to verify scoped files, compute the 64-character `Evidence Digest`, and emit pre-bound `auditSwarmAdd` payloads (`auditSwarmAdds` when multiple auditors target a squad; `--id-map` or `--provenance` supplies `/swarm` worker UUIDs so `u1,u2` binds cleanly).
 - Spawn Wave 3 (`audit-<id>`) from `auditSwarmAdd` to audit worker transcripts in one batch pass and write `Target Squad: <id>`, `Evidence Digest: <64-hex>`, and `Integrity Verdict: CLEAN | INTEGRITY VIOLATION` (unless `--no-integrity` was requested).
 

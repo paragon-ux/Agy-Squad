@@ -5,6 +5,16 @@ All notable changes to `Agy-Squad` are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.2.4] - 2026-12-03
+
+### Changed
+- Moved the four shipped user-facing skills (`pr-review`, `full-review`, `day-one-review`, and `swarm-governance`) into the root `skills/` directory alongside `.agents/skills.json`, while keeping maintainer-only `self-diagnosis` and `platform-fit` under `.agents/skills/`, so `agy plugin install` and `agy plugin list` discover every shipped skill directly without running `agy-squad setup` first.
+- Added a portable `mcp_config.json` at the repository root using `"command": "node"` and `"args": ["${PLUGIN_ROOT}/mcp/index.js"]`. During `agy-squad setup`, the installer keeps that portable configuration when Node.js `>= 22` is available on GUI and shell paths, falling back to a local Node `>= 22` launcher only when needed.
+- Declared explicit `tools: [read_file, search_web, send_message]` and `inheritMcp: false` on `agents/agy-squad-readonly.md`, replaced cross-skill `SKILL.md` links with slash-command names, and added the `$schema` URL in `plugin.json` plus extra border padding in `assets/logo.svg`.
+
+### Fixed
+- `agy-squad setup` links `skills/` as a directory in a Git checkout and copies it in package installs. Setup can repair legacy skill layouts from an installed copy. `status` and `--check` verify shipped docs. Setup writes `config.json` only to re-enable an explicitly disabled entry, preserves existing user config modes, and creates backups with `0600` permissions on POSIX.
+
 ## [0.2.3] - 2026-12-01
 
 ### Added
@@ -21,7 +31,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `agy-squad setup --check` and `agy-squad status` verify every required runtime module, shipped skill, and documentation file alongside `package.json` and `plugin.json` version parity so stale or incomplete copied installs exit nonzero with repair instructions. Maintainer-only skills now fail the check in both copied and linked installs.
 
 ### Fixed
-- `agy-squad collect` extracts only complete closing `# Evidence Report` responses (with optional closing `#` hashes) from transcripts and exports, rejects tool-bearing turns (`tool_calls` present), `truncated_fields`, non-`content` projected fields, and clamped or line-sliced inputs, and explains when a partial transcript write calls for a retry. Compatibility note: `agy-context transcript` omits `tool_calls` metadata in `--field content` projections; `collect --transcript-json` still accepts authorized `--field content` exports, while `query --mode full --include-tools --full --json` or multi-step `step <N,M> --field all --full --json` verifies that the closing turn ran zero tools.
+- `agy-squad collect` extracts only complete closing `# Evidence Report` responses (with optional closing `#` hashes) from transcripts and exports, rejects turns containing tool calls, `truncated_fields`, non-`content` projected fields, and clamped or line-sliced inputs, and explains when a partial transcript write calls for a retry. Compatibility note: `agy-context transcript` omits `tool_calls` metadata in `--field content` projections; `collect --transcript-json` still accepts authorized `--field content` exports, while `query --mode full --include-tools --full --json` or multi-step `step <N,M> --field all --full --json` verifies that the closing turn ran zero tools.
 - Preserve shared specialist placement and receipt paths when collecting from a record or relocating reports. Bind the auditor's generated scope even when custom text contains its own Scope heading.
 - `agy-squad bundle-init --from-scope` skips generated `--out` and `--out-dir` record paths during directory walks so `--replace` runs do not invalidate `verifiedFiles` hashes, while failing closed if an explicit `--file` input collides with a generated record path.
 - Multi-record `agy-squad finalize --prune` and `agy-squad prune` validate and verify every entry before unlinking any report or record file and emit workspace-scoped `agy-squad prune --workspace ...` recovery commands with accepted SHA-256 digests if a filesystem error interrupts Phase 2, `planSquadCohort` rejects `swarmPaneOutPath` collisions with `--out` plan and wave sidecar files before writing, and `verificationPipeline` and bound Wave 3 auditor briefs single-quote generated slot paths, `<placeholder>` tokens, and `--id-map` bindings once without quoting `Scope:` or `Report slot:` metadata lines.

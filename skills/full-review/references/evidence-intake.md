@@ -33,7 +33,7 @@ For PRs, pin URL, base/head, mergeability, and CI commit (PR head vs merge commi
 
 ## 3. Transcript Protocol (Batch, Never Poll)
 
-Index in **one batch pass** (counts by `type`/`source`, user turns, assistant messages, tool calls, errors). For Antigravity traces (standalone JSONL vs optional `Agy-Context-Saver`), follow [dual-path trace inspection](../../swarm-governance/references/bundling-and-wire-format.md#dual-path-trace-inspection).
+Index in **one batch pass** (counts by `type`/`source`, user turns, assistant messages, tool calls, errors). For Antigravity traces (standalone JSONL vs optional `Agy-Context-Saver`), follow `/swarm-governance` dual-path trace inspection.
 
 ```bash
 node -e '

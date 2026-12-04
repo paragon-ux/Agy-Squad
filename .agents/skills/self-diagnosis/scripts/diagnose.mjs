@@ -247,11 +247,22 @@ function hasValidSvgEnvelope(svgRaw) {
   return false;
 }
 
+function getSkillBaseDir(name) {
+  return SHIPPED_SKILLS.includes(name)
+    ? path.join(repoRoot, "skills")
+    : path.join(repoRoot, ".agents", "skills");
+}
+
 function checkRelativeLinks(skillFile, markdown, markdownTextCache, existsCache, headingSlugCache = new Map()) {
   const broken = [];
   const dir = path.dirname(skillFile);
-  const skillsRootDir = path.join(repoRoot, ".agents", "skills");
-  const isInsideSkills = skillFile === skillsRootDir || skillFile.startsWith(skillsRootDir + path.sep);
+  const shippedSkillsRoot = path.join(repoRoot, "skills");
+  const maintainerSkillsRoot = path.join(repoRoot, ".agents", "skills");
+  let activeSkillsRoot = null;
+  if (skillFile.startsWith(shippedSkillsRoot + path.sep)) activeSkillsRoot = shippedSkillsRoot;
+  else if (skillFile.startsWith(maintainerSkillsRoot + path.sep)) activeSkillsRoot = maintainerSkillsRoot;
+  const sourceSkill = activeSkillsRoot ? path.relative(activeSkillsRoot, skillFile).split(path.sep)[0] : "";
+  const singleSkillDir = activeSkillsRoot && sourceSkill ? path.join(activeSkillsRoot, sourceSkill) : null;
   const stripped = stripCode(stripHtmlComments(markdown));
 
   for (const { target: rawTarget, fragment } of extractMarkdownLinks(stripped)) {
@@ -273,17 +284,24 @@ function checkRelativeLinks(skillFile, markdown, markdownTextCache, existsCache,
     }
     const label = rawTarget || `#${fragment}`;
     const displayLink = rawTarget ? `${rawTarget}${fragment ? `#${fragment}` : ""}` : `#${fragment}`;
-    if (!isHostedDocs && isInsideSkills) {
-      const rel = path.relative(skillsRootDir, resolved);
-      if (rel === ".." || rel.startsWith(`..${path.sep}`) || path.isAbsolute(rel)) {
-        broken.push(`${displayLink} (escapes .agents/skills/)`);
-        continue;
-      }
-      const sourceSkill = path.relative(skillsRootDir, skillFile).split(path.sep)[0];
-      const targetSkill = rel.split(path.sep)[0];
-      if (SHIPPED_SKILLS.includes(sourceSkill) && MAINTAINER_SKILLS.includes(targetSkill)) {
-        broken.push(`${displayLink} (links shipped skill to repo-only maintainer skill)`);
-        continue;
+    if (!isHostedDocs && singleSkillDir) {
+      const relOwn = path.relative(singleSkillDir, resolved);
+      if (relOwn === ".." || relOwn.startsWith(`..${path.sep}`) || path.isAbsolute(relOwn)) {
+        const inShipped = resolved.startsWith(shippedSkillsRoot + path.sep);
+        const inMaintainer = resolved.startsWith(maintainerSkillsRoot + path.sep);
+        if (activeSkillsRoot === shippedSkillsRoot) {
+          if (inMaintainer || rawTarget.includes("platform-fit") || rawTarget.includes("self-diagnosis")) {
+            broken.push(`${displayLink} (links shipped skill to repo-only maintainer skill)`);
+            continue;
+          }
+          if (!inShipped || path.basename(resolved) === "SKILL.md") {
+            broken.push(`${displayLink} (escapes skill directory ${sourceSkill}/)`);
+            continue;
+          }
+        } else if (!inMaintainer && !inShipped) {
+          broken.push(`${displayLink} (escapes .agents/skills/)`);
+          continue;
+        }
       }
     }
     if (!existsCached(resolved, markdownTextCache, existsCache)) {
@@ -373,16 +391,23 @@ function runDiagnostics() {
   const readonlyAgent = path.join(repoRoot, "agents", "agy-squad-readonly.md");
   if (!fs.existsSync(readonlyAgent)) {
     findings.push({ id: "AGENT-MISSING-READONLY", priority: "P1", summary: "Missing agents/agy-squad-readonly.md" });
+  } else {
+    const roText = fs.readFileSync(readonlyAgent, "utf8");
+    const toolsMatch = /^tools:\s*\[([^\]]*)\]/m.exec(roText);
+    const allowedRo = new Set(["read_file", "search_web", "send_message"]);
+    const declaredRo = toolsMatch ? toolsMatch[1].split(",").map(s => s.trim()).filter(Boolean) : [];
+    if (declaredRo.length === 0 || declaredRo.some(t => !allowedRo.has(t)) || !/^inheritMcp:\s*false\b/m.test(roText)) {
+      findings.push({ id: "AGENT-READONLY-TOOLS", priority: "P1", summary: "agents/agy-squad-readonly.md must declare explicit read-only tools and inheritMcp: false" });
+    }
   }
 
-  const skillsRoot = path.join(repoRoot, ".agents", "skills");
   const skillNames = [...SHIPPED_SKILLS];
   for (const maintainerSkill of MAINTAINER_SKILLS) {
-    if (fs.existsSync(path.join(skillsRoot, maintainerSkill))) skillNames.push(maintainerSkill);
+    if (fs.existsSync(path.join(repoRoot, ".agents", "skills", maintainerSkill))) skillNames.push(maintainerSkill);
   }
   const skillDirs = new Map();
   for (const name of skillNames) {
-    const dir = path.join(skillsRoot, name);
+    const dir = path.join(getSkillBaseDir(name), name);
     const skillMd = path.join(dir, "SKILL.md");
     if (!fs.existsSync(skillMd)) {
       skillDirs.set(name, null);
@@ -395,8 +420,9 @@ function runDiagnostics() {
 
   for (const name of skillNames) {
     const entry = skillDirs.get(name);
+    const skillRelDir = SHIPPED_SKILLS.includes(name) ? `skills/${name}` : `.agents/skills/${name}`;
     if (!entry) {
-      findings.push({ id: `SKILL-MISSING-${name}`, priority: "P1", summary: `Missing .agents/skills/${name}/SKILL.md` });
+      findings.push({ id: `SKILL-MISSING-${name}`, priority: "P1", summary: `Missing ${skillRelDir}/SKILL.md` });
       continue;
     }
     const { dir, skillMd, files } = entry;
@@ -405,7 +431,7 @@ function runDiagnostics() {
     const lines = content.replace(/\r?\n$/, "").split(/\r?\n/).length;
     const fm = parseFrontmatter(content);
     if (!fm?.name || fm.name !== name || !fm.hasDescription) {
-      findings.push({ id: `SKILL-FM-${name}`, priority: "P1", summary: `Invalid frontmatter in .agents/skills/${name}/SKILL.md` });
+      findings.push({ id: `SKILL-FM-${name}`, priority: "P1", summary: `Invalid frontmatter in ${skillRelDir}/SKILL.md` });
     }
     let brokenLinksCount = 0;
     for (const f of files) {
@@ -440,7 +466,7 @@ function runDiagnostics() {
       }
     }
     if (lines > 300 || bytes > 12288) {
-      findings.push({ id: `SKILL-BUDGET-${name}`, priority: "P2", summary: `.agents/skills/${name}/SKILL.md exceeds budget (${lines} lines, ${bytes} B)` });
+      findings.push({ id: `SKILL-BUDGET-${name}`, priority: "P2", summary: `${skillRelDir}/SKILL.md exceeds budget (${lines} lines, ${bytes} B)` });
     }
     skills.push({ name, path: path.relative(repoRoot, skillMd), lines, bytes, estimatedTokens: estimateTokens(bytes), brokenLinksCount });
   }

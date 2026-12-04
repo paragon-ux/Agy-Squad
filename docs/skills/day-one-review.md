@@ -4,8 +4,8 @@ Use `day-one-review` to test a repository cold as a first-time user installing a
 
 | Reference | Location |
 | --- | --- |
-| Source skill | [`.agents/skills/day-one-review/SKILL.md`](https://github.com/paragon-ux/Agy-Squad/blob/main/.agents/skills/day-one-review/SKILL.md) |
-| Governing standard | [PR Review Standard v1.5.0](https://github.com/paragon-ux/Agy-Squad/blob/main/.agents/skills/pr-review/references/pr-review-standard.md) |
+| Source skill | [`skills/day-one-review/SKILL.md`](https://github.com/paragon-ux/Agy-Squad/blob/main/skills/day-one-review/SKILL.md) |
+| Governing standard | [PR Review Standard v1.5.0](https://github.com/paragon-ux/Agy-Squad/blob/main/skills/pr-review/references/pr-review-standard.md) |
 | Role map and closure gate | [Roles, skill workflows, and runtime closure](../roles-and-workflows.md) |
 
 > [!IMPORTANT]

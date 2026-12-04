@@ -8,7 +8,7 @@ description: >-
 
 # Agy-Squad Swarm Governance
 
-Native `/swarm` modifier paired with [`pr-review`](../pr-review/SKILL.md), [`full-review`](../full-review/SKILL.md), opt-in flat [`day-one-review`](../day-one-review/SKILL.md), or maintainer-only `self-diagnosis` (repo-only).
+Native `/swarm` modifier paired with `/pr-review`, `/full-review`, opt-in flat `/day-one-review`, or maintainer-only `self-diagnosis` (repo-only).
 
 Guides: [interop](./references/ecosystem-and-modifiers.md)
 

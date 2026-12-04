@@ -317,8 +317,9 @@ try {
   const pluginDir = path.join(configDir, "plugins", "agy-squad");
   const pluginMcp = JSON.parse(fs.readFileSync(path.join(pluginDir, "mcp_config.json"), "utf8"));
   assert.ok(pluginMcp.mcpServers["agy-squad"], "Plugin mcp_config.json must register agy-squad");
-  // SQ-DEP-002: Linked docs/ resolves inside plugin directory
+  // SQ-DEP-002: Linked docs/ resolves all non-excluded doc pages inside plugin directory
   assert.ok(fs.existsSync(path.join(pluginDir, "docs", "tools.md")), "Plugin docs/tools.md symlink must resolve");
+  assert.ok(fs.existsSync(path.join(pluginDir, "docs", "features.md")), "Plugin docs/features.md symlink must resolve");
 
   const installedMcp = JSON.parse(fs.readFileSync(mcpPath, "utf8"));
   assert.ok(installedMcp.mcpServers["foreign-server"], "Foreign MCP server must be preserved");
@@ -327,18 +328,18 @@ try {
   assert.equal(fs.existsSync(path.join(configDir, "mcp_config.json.bak")), false, "Installer must not clobber shared mcp_config.json.bak (S2-DEP-001)");
   assert.deepEqual(fs.readdirSync(mcpRootDir), ["foreign-server"], "Stale agy-squad* MCP schema caches must be swept");
 
-  // SQ-DEP-003: Omitted config.json entry defaults enabled=true, while enabled=false disables plugin cleanly
+  // SQ-DEP-003: Omitted config.json entry defaults enabled=true without unnecessary config.json writes; disabled entry re-enables on setup
   const installedCfg = JSON.parse(fs.readFileSync(cfgPath, "utf8"));
   assert.equal(installedCfg.plugins["foreign-plugin"]?.enabled, true);
-  assert.equal(installedCfg.plugins["agy-squad"]?.enabled, true);
-  fs.writeFileSync(cfgPath, JSON.stringify({ plugins: { "foreign-plugin": { enabled: true } } }, null, 2) + "\n");
-  const omittedCfgStatus = spawnSync(process.execPath, [cli, "status"], { cwd: repoRoot, env: testEnv, encoding: "utf8" });
-  assert.equal(omittedCfgStatus.status, 0, "Omitted plugins['agy-squad'] should default enabled per plugin.json");
-  fs.writeFileSync(cfgPath, JSON.stringify({ plugins: { "foreign-plugin": { enabled: true }, "agy-squad": { enabled: false } } }, null, 2) + "\n");
+  assert.equal(installedCfg.plugins["agy-squad"], undefined, "setup must not mutate config.json unless re-enabling disabled entry");
+  fs.writeFileSync(cfgPath, JSON.stringify({ plugins: { "foreign-plugin": { enabled: true }, "agy-squad": { enabled: false } } }, null, 2) + "\n", { mode: 0o600 });
   const disabledStatus = spawnSync(process.execPath, [cli, "status"], { cwd: repoRoot, env: testEnv, encoding: "utf8" });
   assert.equal(disabledStatus.status, 1, "Explicitly disabled plugin must exit 1 on status (SQ-DEP-003)");
   assert.match(disabledStatus.stdout, /DISABLED/);
-  fs.writeFileSync(cfgPath, JSON.stringify(installedCfg, null, 2) + "\n");
+  const reenableSetup = spawnSync(process.execPath, [cli, "setup"], { cwd: repoRoot, env: testEnv, encoding: "utf8" });
+  assert.equal(reenableSetup.status, 0, reenableSetup.stderr || reenableSetup.stdout);
+  assert.equal(JSON.parse(fs.readFileSync(cfgPath, "utf8")).plugins["agy-squad"]?.enabled, true, "setup must re-enable explicitly disabled config.json entry");
+  fs.writeFileSync(cfgPath, JSON.stringify(installedCfg, null, 2) + "\n", { mode: 0o600 });
 
   // SQ-DEP-004: Copy fallback replaces prior install cleanly & Windows .cmd shim propagates errorlevel without cmd parse-time bugs
   const { runInstall: runAgySquadInstall, detectExistingInstallation, formatPosixShim, formatWindowsCmdShim } = await import("../scripts/install-register.mjs");
@@ -461,7 +462,7 @@ try {
   const otherCheckout = path.join(tmpProfile, "other-checkout");
   fs.mkdirSync(path.join(otherCheckout, "bin"), { recursive: true });
   fs.mkdirSync(path.join(otherCheckout, "mcp"), { recursive: true });
-  fs.mkdirSync(path.join(otherCheckout, ".agents", "skills"), { recursive: true });
+  fs.mkdirSync(path.join(otherCheckout, "skills"), { recursive: true });
   fs.writeFileSync(path.join(otherCheckout, "bin", "agy-squad.mjs"), "// other\n");
   fs.writeFileSync(path.join(otherCheckout, "mcp", "index.js"), "// other\n");
   const pluginBinDir = path.join(pluginDir, "bin");
@@ -491,7 +492,7 @@ try {
   await runAgySquadInstall({ silent: true });
   const pluginSkillsDir = path.join(pluginDir, "skills");
   fs.rmSync(pluginSkillsDir, { recursive: true, force: true });
-  fs.symlinkSync(path.join(otherCheckout, ".agents", "skills"), pluginSkillsDir, os.platform() === "win32" ? "junction" : "dir");
+  fs.symlinkSync(path.join(otherCheckout, "skills"), pluginSkillsDir, os.platform() === "win32" ? "junction" : "dir");
   const skillsRedirectStatus = spawnSync(process.execPath, [cli, "status"], { cwd: repoRoot, env: testEnv, encoding: "utf8" });
   assert.equal(skillsRedirectStatus.status, 1, "Redirected plugin skills symlink must exit 1 on status");
   assert.match(skillsRedirectStatus.stdout, /REDIRECTED/);
@@ -698,6 +699,9 @@ try {
   fs.writeFileSync(cfgPath, savedValidCfg);
 
   // S2-TEST-002 (S2-SCRIPT-004): Copy-fallback missing docs/tools.md fails docsReady and status exit 1
+  const copyFilter = installerMod.createCopyFilter(repoRoot);
+  assert.equal(copyFilter(path.join(repoRoot, "artifacts", "audit.md")), false);
+  assert.equal(copyFilter(path.join(repoRoot, "docs", "reviews", "audit.md")), false);
   await runAgySquadInstall({ silent: true, forceCopyFallback: true });
   const copyDocsTools = path.join(pluginDir, "docs", "tools.md");
   const savedCopyDocsTools = fs.readFileSync(copyDocsTools, "utf8");
@@ -709,6 +713,41 @@ try {
   assert.equal(missingDocsStatus.status, 1, "S2-TEST-002: missing docsReady must exit 1 on status");
   assert.match(missingDocsStatus.stdout, /INCOMPLETE/);
   fs.writeFileSync(copyDocsTools, savedCopyDocsTools);
+
+  // Missing docs/features.md in copy-fallback must fail docsReady -> INCOMPLETE + exit 1
+  const copyDocsFeatures = path.join(pluginDir, "docs", "features.md");
+  const savedCopyDocsFeatures = fs.readFileSync(copyDocsFeatures, "utf8");
+  fs.rmSync(copyDocsFeatures);
+  assert.equal(detectExistingInstallation().details.plugin.docsReady, false, "Missing docs/features.md must fail docsReady");
+  fs.writeFileSync(copyDocsFeatures, savedCopyDocsFeatures);
+
+  // An installed package can repair its old skill layout through its own shim.
+  const legacySkills = path.join(pluginDir, ".agents", "skills");
+  fs.mkdirSync(path.dirname(legacySkills), { recursive: true });
+  fs.renameSync(path.join(pluginDir, "skills"), legacySkills);
+  const repair = spawnSync(process.execPath, [path.join(pluginDir, "bin", "agy-squad.mjs"), "setup"], {
+    env: testEnv, encoding: "utf8"
+  });
+  assert.equal(repair.status, 0, repair.stderr || repair.stdout);
+  assert.equal(detectExistingInstallation().details.plugin.skillsReady, true);
+
+  // Portable node >= 22 manifest uses command='node' and ${PLUGIN_ROOT}/mcp/index.js without mcp-launch.sh
+  {
+    const portableProf = fs.realpathSync.native(fs.mkdtempSync(path.join(os.tmpdir(), "agy-squad-portable-mcp-")));
+    const prevProf = process.env.AGY_TEST_PROFILE_DIR;
+    process.env.AGY_TEST_PROFILE_DIR = portableProf;
+    try {
+      await installerMod.runInstall({ silent: true, hasPortableNode: true });
+      const pDir = path.join(portableProf, ".gemini", "config", "plugins", "agy-squad");
+      const pMcp = JSON.parse(fs.readFileSync(path.join(pDir, "mcp_config.json"), "utf8"));
+      assert.deepEqual(pMcp.mcpServers["agy-squad"], { command: "node", args: ["${PLUGIN_ROOT}/mcp/index.js"] });
+      assert.equal(fs.existsSync(path.join(pDir, "mcp-launch.sh")), false, "Portable node setup must not generate mcp-launch.sh");
+      assert.equal(installerMod.detectExistingInstallation().isComplete, true);
+    } finally {
+      process.env.AGY_TEST_PROFILE_DIR = prevProf;
+      fs.rmSync(portableProf, { recursive: true, force: true });
+    }
+  }
 
   // S2-SCRIPT-010 & LEAD-SCRIPT-001: plugins: [] / mcpServers: [] array guards in runInstall and runUninstall
   fs.writeFileSync(cfgPath, JSON.stringify({ plugins: [] }, null, 2) + "\n");
@@ -871,6 +910,7 @@ try {
 
       const mSetup = spawnSync(process.execPath, [cli, "setup"], { cwd: repoRoot, env: mEnv, encoding: "utf8" });
       assert.equal(mSetup.status, 0, mSetup.stderr || mSetup.stdout);
+      assert.equal(fs.existsSync(path.join(mCfgDir, "config.json.agy-squad.bak")), true, "Re-enabling disabled config.json entry must create 0600 backup");
 
       // Simulate installing Agy-Context-Saver and editing user preferences AFTER Agy-Squad setup
       const postSetupCfg = JSON.parse(fs.readFileSync(mCfgPath, "utf8"));
@@ -904,8 +944,8 @@ try {
       assert.deepEqual(mergedMcp.mcpServers["agy-squad"], { command: "node", args: ["pre-install.js"] }, "uninstall --restore-backups must restore Agy-Squad's own mcpServers['agy-squad'] entry");
       assert.equal(fs.existsSync(path.join(mCfgDir, "mcp_config.json.agy-squad.bak")), false);
 
-      // Case 2: backup created when agy-squad was absent from config.json removes only agy-squad while preserving foreign plugins
-      fs.writeFileSync(mCfgPath, JSON.stringify({ plugins: { "foreign-plugin": { enabled: true } } }, null, 2) + "\n");
+      // Case 2: backup created only when modifying config.json on restore-backups removes only agy-squad while preserving foreign plugins
+      fs.writeFileSync(mCfgPath, JSON.stringify({ plugins: { "foreign-plugin": { enabled: true }, "agy-squad": { enabled: false } } }, null, 2) + "\n");
       const mSetup2 = spawnSync(process.execPath, [cli, "setup"], { cwd: repoRoot, env: mEnv, encoding: "utf8" });
       assert.equal(mSetup2.status, 0, mSetup2.stderr || mSetup2.stdout);
       const afterSetup2Cfg = JSON.parse(fs.readFileSync(mCfgPath, "utf8"));
@@ -914,7 +954,7 @@ try {
       const mRestoreDirect = spawnSync(process.execPath, [cli, "restore-backups"], { cwd: repoRoot, env: mEnv, encoding: "utf8" });
       assert.equal(mRestoreDirect.status, 0, mRestoreDirect.stderr || mRestoreDirect.stdout);
       const restoredAbsentCfg = JSON.parse(fs.readFileSync(mCfgPath, "utf8"));
-      assert.equal(restoredAbsentCfg.plugins["agy-squad"], undefined, "restore-backups must remove plugins['agy-squad'] when absent in pre-install backup");
+      assert.equal(restoredAbsentCfg.plugins["agy-squad"]?.enabled, false, "restore-backups must restore pre-setup disabled state");
       assert.deepEqual(restoredAbsentCfg.plugins["agy-context-saver"], { enabled: true }, "restore-backups must preserve foreign plugins when removing agy-squad");
       assert.deepEqual(restoredAbsentCfg.plugins["foreign-plugin"], { enabled: true });
 
@@ -1115,7 +1155,7 @@ try {
 
       // UX-SQ-004: forceCopyFallback installed skills contain zero ../../../docs/ or ../../../../docs/ links
       process.env.AGY_TEST_PROFILE_DIR = uxProfile;
-      await runAgySquadInstall({ silent: true, forceCopyFallback: true });
+      await runAgySquadInstall({ silent: true, forceCopyFallback: true, hasPortableNode: false });
       const copiedSkillsRoot = path.join(uxProfile, ".gemini", "config", "plugins", "agy-squad", "skills");
       const walkCopiedMd = (dir) => {
         const res = [];
@@ -1229,7 +1269,7 @@ try {
         const dirLauncherDetect = detectExistingInstallation();
         assert.equal(dirLauncherDetect.details.mcp.pluginRegistered, false, "Directory at mcp-launch.sh must not count as valid launcher");
         fs.rmSync(launcherFile, { recursive: true, force: true });
-        await runAgySquadInstall({ silent: true, forceCopyFallback: true });
+        await runAgySquadInstall({ silent: true, forceCopyFallback: true, hasPortableNode: false });
         assert.equal(fs.existsSync(launcherFile), true);
 
         // Outdated Node 18 on PATH must be skipped in favor of process.execPath by both mcp-launch.sh and POSIX agy-squad CLI shim
@@ -1282,23 +1322,34 @@ try {
       assert.equal(missingPinnedDetect.isComplete, false);
       fs.writeFileSync(path.join(uxPluginDir, "mcp_config.json"), origPluginMcpRaw);
 
-      // RAW-SCRIPT-002: dangling skills symlink inside installed plugin dir is unlinked cleanly on in-place repeat setup (installedSource === true)
+      // RAW-SCRIPT-002: dangling mcp_config.json symlink self-heals on in-place setup (installedSource === true), and dangling skills symlink repairs cleanly via repo setup
+      const uxMcpDest = path.join(uxPluginDir, "mcp_config.json");
       const uxSkillsDest = path.join(uxPluginDir, "skills");
-      fs.rmSync(uxSkillsDest, { recursive: true, force: true });
       let createdDanglingLink = false;
       try {
-        fs.symlinkSync(path.join(uxPluginDir, "does-not-exist-skills-target"), uxSkillsDest, process.platform === "win32" ? "junction" : "dir");
+        fs.rmSync(uxMcpDest, { force: true });
+        fs.symlinkSync(path.join(uxPluginDir, "does-not-exist-mcp.json"), uxMcpDest, "file");
         createdDanglingLink = true;
       } catch {}
       if (createdDanglingLink) {
-        assert.equal(fs.existsSync(uxSkillsDest), false);
-        assert.equal(fs.lstatSync(uxSkillsDest).isSymbolicLink(), true);
+        assert.equal(fs.existsSync(uxMcpDest), false);
         const inPlaceSetup = spawnSync(process.execPath, [path.join(uxPluginDir, "bin", "agy-squad.mjs"), "setup"], {
           cwd: repoRoot,
           env: uxBaseEnv,
           encoding: "utf8"
         });
-        assert.equal(inPlaceSetup.status, 0, `RAW-SCRIPT-002: in-place repeat setup failed on dangling skills symlink: ${inPlaceSetup.stderr || inPlaceSetup.stdout}`);
+        assert.equal(inPlaceSetup.status, 0, `RAW-SCRIPT-002: in-place repeat setup failed on dangling mcp_config.json symlink: ${inPlaceSetup.stderr || inPlaceSetup.stdout}`);
+        assert.equal(fs.existsSync(uxMcpDest), true, "RAW-SCRIPT-002: dangling mcp_config.json symlink must be replaced cleanly on in-place setup");
+
+        fs.rmSync(uxSkillsDest, { recursive: true, force: true });
+        fs.symlinkSync(path.join(uxPluginDir, "does-not-exist-skills-target"), uxSkillsDest, process.platform === "win32" ? "junction" : "dir");
+        const brokenInPlace = spawnSync(process.execPath, [path.join(uxPluginDir, "bin", "agy-squad.mjs"), "setup"], {
+          cwd: repoRoot,
+          env: uxBaseEnv,
+          encoding: "utf8"
+        });
+        assert.notEqual(brokenInPlace.status, 0, "RAW-SCRIPT-002: in-place setup on deleted skills/ without legacy .agents/skills must fail closed");
+        await runAgySquadInstall({ silent: true, forceCopyFallback: true, hasPortableNode: false });
         assert.equal(fs.existsSync(path.join(uxSkillsDest, "pr-review", "SKILL.md")), true, "RAW-SCRIPT-002: dangling skills symlink must be replaced cleanly on repeat setup");
       }
     } finally {
@@ -1445,11 +1496,11 @@ try {
       const linkedPluginDir = path.join(asqProfile, "linked-normal-plugin");
       try {
         await installerMod.populateLinkedPluginDir(repoRoot, linkedPluginDir);
-        assert.equal(fs.lstatSync(path.join(linkedPluginDir, "skills")).isDirectory(), true);
-        assert.equal(fs.lstatSync(path.join(linkedPluginDir, ".agents/skills")).isDirectory(), true);
+        assert.equal(fs.lstatSync(path.join(linkedPluginDir, "skills")).isSymbolicLink(), true, "Linked plugin must expose a single skills directory symlink for agy plugin list discovery");
+        assert.equal(fs.existsSync(path.join(linkedPluginDir, ".agents")), false, "Linked plugin must not expose .agents directory");
         for (const rel of ["skills/platform-fit", "skills/self-diagnosis", ".agents/skills/platform-fit", ".agents/skills/self-diagnosis", "docs/plans", "docs/reviews", "scripts/release-preflight.mjs"]) assert.equal(fs.existsSync(path.join(linkedPluginDir, rel)), false, rel);
         assert.deepEqual(fs.readdirSync(path.join(linkedPluginDir, "skills")).sort(), [...installerMod.SHIPPED_SKILLS].sort());
-        for (const name of installerMod.SHIPPED_SKILLS) assert.equal(fs.realpathSync.native(path.join(linkedPluginDir, "skills", name)), fs.realpathSync.native(path.join(repoRoot, ".agents", "skills", name)));
+        for (const name of installerMod.SHIPPED_SKILLS) assert.equal(fs.realpathSync.native(path.join(linkedPluginDir, "skills", name)), fs.realpathSync.native(path.join(repoRoot, "skills", name)));
       } finally { fs.rmSync(linkedPluginDir, { recursive: true, force: true }); }
 
       // ASQ-SCRIPT-002: Windows off-PATH persistence guidance preserves REG_EXPAND_SZ via DoNotExpandEnvironmentNames + ExpandString
@@ -1480,7 +1531,7 @@ try {
           mcpBak: fs.readFileSync(mcpBakPath, "utf8")
         };
       };
-      const validCfgBefore = fs.readFileSync(cfgJsonPath, "utf8");
+      const validCfgBefore = JSON.stringify({ plugins: { "agy-squad": { enabled: true } } }, null, 2) + "\n";
       const validCfgBak = JSON.stringify({ plugins: {} }, null, 2) + "\n";
       const validMcpBefore = JSON.stringify({ mcpServers: { "agy-squad": { command: "cur" }, foreign: { command: "f" } } }, null, 2) + "\n";
       const validMcpBak = JSON.stringify({ mcpServers: { "agy-squad": { command: "bak" } } }, null, 2) + "\n";
@@ -1730,7 +1781,7 @@ try {
           );
           fs.writeFileSync(
             secCfgPath,
-            JSON.stringify({ theme: "dark", plugins: { "other-plugin": { enabled: true } } }, null, 2) + "\n",
+            JSON.stringify({ theme: "dark", plugins: { "agy-squad": { enabled: false }, "other-plugin": { enabled: true } } }, null, 2) + "\n",
             { mode: 0o600 }
           );
           fs.chmodSync(secMcpPath, 0o600);
@@ -2000,14 +2051,14 @@ try {
         // 1. Stale 0.2.2 copied install
         const copyPkgPath = path.join(copyPluginDir, "package.json");
         const origCopyPkg = fs.readFileSync(copyPkgPath, "utf8");
-        fs.writeFileSync(copyPkgPath, origCopyPkg.replace('"version": "0.2.3"', '"version": "0.2.2"'), "utf8");
+        fs.writeFileSync(copyPkgPath, origCopyPkg.replace('"version": "0.2.4"', '"version": "0.2.2"'), "utf8");
         const stale022Check = spawnSync(process.execPath, [cli, "setup", "--check"], {
           cwd: repoRoot,
           env: copyEnv,
           encoding: "utf8"
         });
-        assert.equal(stale022Check.status, 1, "A3: copied 0.2.2 install must fail 0.2.3 setup --check");
-        assert.match(stale022Check.stderr, /stale plugin version 0\.2\.2 != 0\.2\.3/);
+        assert.equal(stale022Check.status, 1, "A3: copied 0.2.2 install must fail 0.2.4 setup --check");
+        assert.match(stale022Check.stderr, /stale plugin version 0\.2\.2 != 0\.2\.4/);
         fs.writeFileSync(copyPkgPath, origCopyPkg, "utf8");
 
         // 2. Missing mcp/handoffs.mjs runtime module inside copied install

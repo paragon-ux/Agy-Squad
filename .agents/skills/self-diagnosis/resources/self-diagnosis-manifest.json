@@ -4,13 +4,13 @@
       "lead": {
         "role": "Skill & PR-Review Standard Lead",
         "readOnly": true,
-        "objective": "Apply the Agy-Squad PR Review Standard v1.5.0 (.agents/skills/pr-review/SKILL.md) to audit .agents/skills/self-diagnosis, .agents/skills/pr-review, .agents/skills/full-review, .agents/skills/day-one-review, and .agents/skills/swarm-governance for contract accuracy, progressive disclosure, and token efficiency.",
+        "objective": "Apply the Agy-Squad PR Review Standard v1.5.0 (skills/pr-review/SKILL.md) to audit .agents/skills/self-diagnosis, skills/pr-review, skills/full-review, skills/day-one-review, and skills/swarm-governance for contract accuracy, progressive disclosure, and token efficiency.",
         "scopeFiles": [
           ".agents/skills/self-diagnosis",
-          ".agents/skills/pr-review",
-          ".agents/skills/full-review",
-          ".agents/skills/day-one-review",
-          ".agents/skills/swarm-governance",
+          "skills/pr-review",
+          "skills/full-review",
+          "skills/day-one-review",
+          "skills/swarm-governance",
           "docs/tools.md"
         ],
         "instructions": "Preserve 1-ID-per-finding granularity. Coordinator handles Stage 2 audit/bundling per .agents/skills/self-diagnosis/references/execution-and-teardown.md.",
@@ -35,21 +35,21 @@
         {
           "role": "PR-Review Skill & Contract Alignment Auditor",
           "readOnly": true,
-          "objective": "Cross-check .agents/skills/pr-review, .agents/skills/full-review, .agents/skills/day-one-review, and .agents/skills/swarm-governance (including references/) against current Agy-Squad runtime contracts (mcp/index.js, mcp/dispatch.mjs, mcp/briefs.mjs, mcp/handoffs.mjs, docs/plans/LEDGER.md, docs/tools.md) and identify stale guidance or token/prompt optimization opportunities.",
+          "objective": "Cross-check skills/pr-review, skills/full-review, skills/day-one-review, and skills/swarm-governance (including references/) against current Agy-Squad runtime contracts (mcp/index.js, mcp/dispatch.mjs, mcp/briefs.mjs, mcp/handoffs.mjs, docs/plans/LEDGER.md, docs/tools.md) and identify stale guidance or token/prompt optimization opportunities.",
           "scopeFiles": [
-            ".agents/skills/pr-review/SKILL.md",
-            ".agents/skills/pr-review/references/pr-review-standard.md",
-            ".agents/skills/full-review/SKILL.md",
-            ".agents/skills/full-review/references/evidence-intake.md",
-            ".agents/skills/full-review/references/report-template.md",
-            ".agents/skills/full-review/references/review-roles.md",
-            ".agents/skills/day-one-review/SKILL.md",
-            ".agents/skills/day-one-review/references/day-one-protocol.md",
-            ".agents/skills/swarm-governance/SKILL.md",
-            ".agents/skills/swarm-governance/references/bundling-and-wire-format.md",
-            ".agents/skills/swarm-governance/references/ecosystem-and-modifiers.md",
-            ".agents/skills/swarm-governance/references/intake-and-planning.md",
-            ".agents/skills/swarm-governance/references/large-swarms.md",
+            "skills/pr-review/SKILL.md",
+            "skills/pr-review/references/pr-review-standard.md",
+            "skills/full-review/SKILL.md",
+            "skills/full-review/references/evidence-intake.md",
+            "skills/full-review/references/report-template.md",
+            "skills/full-review/references/review-roles.md",
+            "skills/day-one-review/SKILL.md",
+            "skills/day-one-review/references/day-one-protocol.md",
+            "skills/swarm-governance/SKILL.md",
+            "skills/swarm-governance/references/bundling-and-wire-format.md",
+            "skills/swarm-governance/references/ecosystem-and-modifiers.md",
+            "skills/swarm-governance/references/intake-and-planning.md",
+            "skills/swarm-governance/references/large-swarms.md",
             "docs/plans/LEDGER.md",
             "docs/tools.md"
           ],
@@ -124,7 +124,7 @@
           "mcp/index.js",
           "bin/agy-squad.mjs",
           ".agents/skills/self-diagnosis/SKILL.md",
-          ".agents/skills/pr-review/SKILL.md"
+          "skills/pr-review/SKILL.md"
         ],
         "instructions": "Preserve 1-ID-per-finding granularity. Coordinator handles Stage 2 audit/bundling per .agents/skills/self-diagnosis/references/execution-and-teardown.md.",
         "expectedDeliverable": "Synthesis report with Content Verdict: PASS | FAIL | BLOCKED, ranked optimizations, and measured byte/latency deltas."
@@ -133,15 +133,15 @@
         {
           "role": "Prompt, Schema & Skill Token Optimizer",
           "readOnly": true,
-          "objective": "Measure UTF-8 byte and token budgets across mcp/briefs.mjs, mcp/index.js (tools/list schema), and all .agents/skills/*/SKILL.md; identify concrete wording or progressive-disclosure optimizations that reduce context overhead while preserving all contract invariants.",
+          "objective": "Measure UTF-8 byte and token budgets across mcp/briefs.mjs, mcp/index.js (tools/list schema), skills/*/SKILL.md, and .agents/skills/self-diagnosis/SKILL.md; identify concrete wording or progressive-disclosure optimizations that reduce context overhead while preserving all contract invariants.",
           "scopeFiles": [
             "mcp/briefs.mjs",
             "mcp/index.js",
             ".agents/skills/self-diagnosis/SKILL.md",
-            ".agents/skills/pr-review/SKILL.md",
-            ".agents/skills/full-review/SKILL.md",
-            ".agents/skills/day-one-review/SKILL.md",
-            ".agents/skills/swarm-governance/SKILL.md"
+            "skills/pr-review/SKILL.md",
+            "skills/full-review/SKILL.md",
+            "skills/day-one-review/SKILL.md",
+            "skills/swarm-governance/SKILL.md"
           ],
           "expectedDeliverable": "Markdown evidence report with exact byte/token measurements and concrete before/after optimization proposals."
         },
