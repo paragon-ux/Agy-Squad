@@ -501,6 +501,9 @@ try {
     assert.ok(rolesDocText.includes(`skills/${skillPage}.md`), `docs/roles-and-workflows.md must link to skills/${skillPage}.md`);
   }
   assert.match(conceptsDocText, /delivered in chat, an Antigravity artifact, or `docs\/reviews\/<slug>\.md` when requested or already adopted/i);
+  const bundlingRefText = fs.readFileSync(path.join(repoRoot, "skills/swarm-governance/references/bundling-and-wire-format.md"), "utf8");
+  assert.ok(bundlingRefText.includes("`rg`/`grep`/`head`/`tail`/`jq`/`wc`/`cut`/`sort`/`uniq`/`tr` allowed"));
+  assert.ok(bundlingRefText.includes("(use `--out <path>` on `query`, `read` and `step` if raw output exceeds `9 KB`; `list` and `health` have no `--out`)"));
   const changelogText = fs.readFileSync(path.join(repoRoot, "CHANGELOG.md"), "utf8");
   const v013Section = changelogText.slice(changelogText.indexOf("## [0.1.3]"), changelogText.indexOf("## [0.1.2]"));
   assert.match(v013Section, /\bagy-squad finalize\b/);
