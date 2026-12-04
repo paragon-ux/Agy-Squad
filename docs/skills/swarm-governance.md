@@ -4,7 +4,7 @@ Pair `swarm-governance` with [`pr-review`](pr-review.md), [`full-review`](full-r
 
 | Reference | Location |
 | --- | --- |
-| Source skill | [`.agents/skills/swarm-governance/SKILL.md`](https://github.com/paragon-ux/Agy-Squad/blob/main/.agents/skills/swarm-governance/SKILL.md) |
+| Source skill | [`skills/swarm-governance/SKILL.md`](https://github.com/paragon-ux/Agy-Squad/blob/main/skills/swarm-governance/SKILL.md) |
 | Role map and 4-check closure gate | [Roles, skill workflows, and runtime closure](../roles-and-workflows.md) |
 | CLI flags and JSON schemas | [Manifest and tool contract](../tools.md) |
 

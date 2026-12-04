@@ -1,0 +1,10 @@
+{
+  "mcpServers": {
+    "agy-squad": {
+      "command": "node",
+      "args": [
+        "${PLUGIN_ROOT}/mcp/index.js"
+      ]
+    }
+  }
+}

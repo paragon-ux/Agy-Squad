@@ -5,6 +5,7 @@
  */
 import fs from "node:fs";
 import path from "node:path";
+import { spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 import {
   MAINTAINER_SKILLS,
@@ -13,6 +14,9 @@ import {
   SHIPPED_SKILLS,
   isDirectEntryPoint
 } from "./install-register.mjs";
+
+const PLUGIN_SCHEMA_URL = "https://antigravity.google/schemas/v1/plugin.json";
+const ALLOWED_READONLY_TOOLS = new Set(["read_file", "search_web", "send_message"]);
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 
@@ -139,6 +143,9 @@ if (pkg) {
   if (pluginText) {
     try {
       const pluginManifest = JSON.parse(pluginText);
+      if (pluginManifest.$schema !== PLUGIN_SCHEMA_URL) {
+        errors.push(`plugin.json "$schema" must be ${JSON.stringify(PLUGIN_SCHEMA_URL)}.`);
+      }
       if (pluginManifest.name !== pkg.name) {
         errors.push(`plugin.json name ${JSON.stringify(pluginManifest.name)} does not match package.json name ${JSON.stringify(pkg.name)}.`);
       }
@@ -153,12 +160,17 @@ if (pkg) {
       } else if (pkg.homepage && pluginManifest.homepage !== pkg.homepage) {
         errors.push(`plugin.json homepage ${JSON.stringify(pluginManifest.homepage)} does not match package.json homepage ${JSON.stringify(pkg.homepage)}.`);
       }
+      const authorName = typeof pluginManifest.author === "string" ? pluginManifest.author : pluginManifest.author?.name;
+      if (typeof authorName !== "string" || !authorName.trim()) {
+        errors.push('plugin.json must define "author".');
+      }
       if (
         !Array.isArray(pluginManifest.suggestedPrompts) ||
         pluginManifest.suggestedPrompts.length === 0 ||
+        pluginManifest.suggestedPrompts.length > 3 ||
         pluginManifest.suggestedPrompts.some((p) => typeof p !== "string" || !p.trim())
       ) {
-        errors.push('plugin.json must define a non-empty string array "suggestedPrompts".');
+        errors.push('plugin.json must define 1-3 non-empty string entries in "suggestedPrompts".');
       }
       if (typeof pluginManifest.logo !== "string" || !pluginManifest.logo.trim()) {
         errors.push('plugin.json must define a non-empty "logo" path.');
@@ -204,7 +216,7 @@ if (pkg) {
     "install.ps1",
     "CHANGELOG.md",
     "LICENSE",
-    ...SHIPPED_SKILLS.map((skill) => `.agents/skills/${skill}/SKILL.md`)
+    ...SHIPPED_SKILLS.map((skill) => `skills/${skill}/SKILL.md`)
   ];
   for (const runtimeDir of ["bin", "mcp"]) {
     if (!exists(runtimeDir)) continue;
@@ -250,6 +262,8 @@ if (pkg) {
   }
 
   for (const excludedPath of [
+    ".agents",
+    ".agents/skills.json",
     ...MAINTAINER_SKILLS.flatMap((skill) => [
       `.agents/skills/${skill}`,
       `.agents/skills/${skill}/SKILL.md`,
@@ -266,13 +280,35 @@ if (pkg) {
       errors.push(`package.json "files" must exclude ${excludedPath}.`);
     }
   }
-  const skillsEntryIdx = fileEntries.findIndex((entry) => !entry.negated && entry.normalized === ".agents/skills");
-  for (const skill of MAINTAINER_SKILLS) {
-    const recursiveExclusionIdx = fileEntries.findIndex(
-      (entry) => entry.negated && entry.normalized === `.agents/skills/${skill}/**`
-    );
-    if (recursiveExclusionIdx === -1 || (skillsEntryIdx !== -1 && recursiveExclusionIdx < skillsEntryIdx)) {
-      errors.push(`package.json "files" must include "!.agents/skills/${skill}/**" after ".agents/skills".`);
+
+  const docsDir = path.join(root, "docs");
+  if (exists("docs")) {
+    for (const docEntry of fs.readdirSync(docsDir, { withFileTypes: true })) {
+      if (docEntry.isFile() && docEntry.name.endsWith(".md")) {
+        const relDoc = `docs/${docEntry.name}`;
+        if (!isCoveredByFiles(relDoc)) errors.push(`package.json "files" does not cover ${relDoc}.`);
+      }
+    }
+  }
+
+  const agyCandidates = [...(process.env.PATH || "").split(path.delimiter).filter(Boolean), path.join(process.env.HOME || "", ".local/bin")];
+  const agyBin = agyCandidates.map((d) => path.join(d, process.platform === "win32" ? "agy.exe" : "agy")).find((c) => fs.existsSync(c));
+  if (agyBin) {
+    const valRes = spawnSync(agyBin, ["plugin", "validate", "--strict", root], { encoding: "utf8", timeout: 10000 });
+    if (valRes.status !== 0) errors.push(`agy plugin validate --strict failed: ${(valRes.stderr || valRes.stdout || "").trim()}`);
+  }
+
+  const readonlyAgentText = readText("agents/agy-squad-readonly.md");
+  if (readonlyAgentText) {
+    const toolsMatch = /^tools:\s*\[([^\]]*)\]/m.exec(readonlyAgentText);
+    const toolsList = toolsMatch
+      ? toolsMatch[1].split(",").map((t) => t.trim()).filter(Boolean)
+      : [];
+    if (toolsList.length === 0 || toolsList.some((t) => !ALLOWED_READONLY_TOOLS.has(t))) {
+      errors.push(`agents/agy-squad-readonly.md must declare explicit native read-only tools (${[...ALLOWED_READONLY_TOOLS].join(", ")}).`);
+    }
+    if (!/^inheritMcp:\s*false\b/m.test(readonlyAgentText)) {
+      errors.push("agents/agy-squad-readonly.md must set inheritMcp: false.");
     }
   }
 

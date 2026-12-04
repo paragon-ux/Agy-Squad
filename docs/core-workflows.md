@@ -67,7 +67,7 @@ Under restrictive `Agy-Context-Saver` transcript policies (`self-only` or `deny`
 
 ## 2. Review pull requests, repositories, and launches (`v1.5.0`)
 
-[`pr-review`](skills/pr-review.md), [`full-review`](skills/full-review.md), and [`day-one-review`](skills/day-one-review.md) share the [PR Review Standard v1.5.0](https://github.com/paragon-ux/Agy-Squad/blob/main/.agents/skills/pr-review/references/pr-review-standard.md):
+[`pr-review`](skills/pr-review.md), [`full-review`](skills/full-review.md), and [`day-one-review`](skills/day-one-review.md) share the [PR Review Standard v1.5.0](https://github.com/paragon-ux/Agy-Squad/blob/main/skills/pr-review/references/pr-review-standard.md):
 
 | Section | What reviewers check |
 | --- | --- |

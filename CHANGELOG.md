@@ -5,6 +5,16 @@ All notable changes to `Agy-Squad` are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.2.4] - 2026-12-03
+
+### Changed
+- Moved the four shipped user-facing skills (`pr-review`, `full-review`, `day-one-review`, and `swarm-governance`) into the root `skills/` directory alongside `.agents/skills.json`, while keeping maintainer-only `self-diagnosis` and `platform-fit` under `.agents/skills/`, so `agy plugin install` and `agy plugin list` discover every shipped skill directly without running `agy-squad setup` first.
+- Added a portable `mcp_config.json` at the repository root using `"command": "node"` and `"args": ["${PLUGIN_ROOT}/mcp/index.js"]`. During `agy-squad setup`, the installer keeps that portable configuration when Node.js `>= 22` is available on GUI and shell paths, falling back to a local Node `>= 22` launcher only when needed.
+- Declared explicit `tools: [read_file, search_web, send_message]` and `inheritMcp: false` on `agents/agy-squad-readonly.md`, replaced cross-skill `SKILL.md` links with slash-command names, and added the `$schema` URL in `plugin.json` plus extra border padding in `assets/logo.svg`.
+
+### Fixed
+- `agy-squad setup` links the `skills/` directory as a single folder link, verifies all shipped `docs/` pages in `status` and `--check` (preventing missing pages such as `docs/features.md`), skips writing `~/.gemini/config/config.json` unless re-enabling an explicitly disabled `agy-squad` entry, and enforces `0600` file permissions on user config and backup files.
+
 ## [0.2.3] - 2026-12-01
 
 ### Added

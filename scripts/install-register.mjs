@@ -3,13 +3,13 @@
 /**
  * Agy-Squad Registration & Installation Engine
  * Zero-clone cross-platform installer for Google Antigravity:
- * - Links or installs native plugin into ~/.gemini/config/plugins/agy-squad
- * - Links plugin skills (skills -> .agents/skills) for Antigravity discovery
+ * - Links or installs native plugin into ~/.gemini/config/plugins/agy-squad (with skills/ directory)
  * - Registers agy-squad MCP server in ~/.gemini/config/plugins/agy-squad/mcp_config.json and sweeps duplicate global ~/.gemini/config/mcp_config.json entries
- * - Enables agy-squad plugin in ~/.gemini/config/config.json
+ * - Re-enables agy-squad in ~/.gemini/config/config.json only when explicitly disabled
  * - Provisions executable agy-squad CLI shims in ~/.gemini/antigravity/bin/
  */
 
+import { spawnSync } from "node:child_process";
 import crypto from "node:crypto";
 import fs from "node:fs";
 import os from "node:os";
@@ -23,9 +23,9 @@ const repoRoot = path.resolve(__dirname, "..");
 
 export const PACKAGE_VERSION = (() => {
   try {
-    return JSON.parse(fs.readFileSync(path.join(repoRoot, "package.json"), "utf8")).version || "0.2.3";
+    return JSON.parse(fs.readFileSync(path.join(repoRoot, "package.json"), "utf8")).version || "0.2.4";
   } catch {
-    return "0.2.3";
+    return "0.2.4";
   }
 })();
 
@@ -37,6 +37,7 @@ export const MAINTAINER_SKILLS = Object.freeze(["self-diagnosis", "platform-fit"
 export const REQUIRED_RUNTIME_FILES = Object.freeze([
   "package.json",
   "plugin.json",
+  "mcp_config.json",
   "agents/agy-squad-readonly.md",
   "README.md",
   "bin/agy-squad.mjs",
@@ -48,9 +49,8 @@ export const REQUIRED_RUNTIME_FILES = Object.freeze([
   "mcp/verdicts.mjs"
 ]);
 export const REQUIRED_DOC_FILES = Object.freeze(["docs/index.md", "docs/tools.md"]);
-const COPY_EXCLUDED_TOP_DIRS = new Set([".git", ".github", "node_modules", ".venv", ".cache", "scratch", "site", "benchmarks", "tests"]);
+const COPY_EXCLUDED_TOP_DIRS = new Set([".agents", ".git", ".github", "node_modules", ".venv", ".cache", "scratch", "site", "benchmarks", "tests"]);
 const COPY_EXCLUDED_PATHS = Object.freeze([
-  ...MAINTAINER_SKILLS.map((skill) => `.agents/skills/${skill}`),
   "scripts/release-preflight.mjs",
   "docs/plans",
   "docs/reviews"
@@ -216,22 +216,47 @@ export function formatPathGuidanceLines(antigravityBinDir, platform = os.platfor
   ];
 }
 
+function readRegularText(filePath, { followSymlinks = false } = {}) {
+  const statFn = followSymlinks ? fs.statSync : fs.lstatSync;
+  const before = statFn(filePath, { bigint: true, throwIfNoEntry: false });
+  if (!before) return null;
+  if (!before.isFile()) throw new Error(`Expected regular file: ${filePath}`);
+  const flags = fs.constants.O_RDONLY | (fs.constants.O_NONBLOCK ?? 0) | (followSymlinks ? 0 : (fs.constants.O_NOFOLLOW ?? 0));
+  const fd = fs.openSync(filePath, flags);
+  try {
+    const stat = fs.fstatSync(fd, { bigint: true });
+    if (!stat.isFile() || stat.dev !== before.dev || stat.ino !== before.ino) {
+      throw new Error(`File identity changed: ${filePath}`);
+    }
+    return { text: fs.readFileSync(fd, "utf8"), mode: Number(stat.mode & 0o777n) };
+  } finally {
+    fs.closeSync(fd);
+  }
+}
+
 async function safeWriteFileIfChanged(filePath, content, mode) {
   let effectiveMode = mode;
   try {
-    if (fs.existsSync(filePath)) {
+    const existing = readRegularText(filePath);
+    if (existing) {
       if (effectiveMode === undefined && os.platform() !== "win32") {
-        effectiveMode = fs.statSync(filePath).mode & 0o777;
+        effectiveMode = existing.mode;
       }
-      const current = await fsPromises.readFile(filePath, "utf8");
-      if (current === content) {
+      if (existing.text === content) {
         if (mode !== undefined && os.platform() !== "win32") {
           await fsPromises.chmod(filePath, mode);
         }
         return false;
       }
+    } else if (effectiveMode === undefined) {
+      effectiveMode = 0o600;
     }
-  } catch {}
+  } catch (err) {
+    if (err?.message?.startsWith("Expected regular file:") || err?.message?.startsWith("File identity changed:")) {
+      throw err;
+    }
+    if (effectiveMode === undefined) effectiveMode = 0o600;
+  }
   await fsPromises.mkdir(path.dirname(filePath), { recursive: true });
   const tmpPath = `${filePath}.${process.pid}.${crypto.randomUUID()}.tmp`;
   const writeOpts = effectiveMode !== undefined
@@ -254,14 +279,15 @@ async function safeWriteFileIfChanged(filePath, content, mode) {
   return true;
 }
 
-function inspectJsonObject(filePath, label) {
-  if (!fs.existsSync(filePath)) return { exists: false, data: null, error: null, readError: false };
-  let raw;
+function inspectJsonObject(filePath, label, openOptions = undefined) {
+  let opened;
   try {
-    raw = fs.readFileSync(filePath, "utf8");
+    opened = readRegularText(filePath, openOptions);
   } catch (err) {
     return { exists: true, data: null, error: `Cannot read ${label} (${filePath}): ${err.message}`, readError: true };
   }
+  if (!opened) return { exists: false, data: null, error: null, readError: false };
+  const raw = opened.text;
   if (!raw.trim()) {
     return { exists: true, data: null, error: `${label} is empty`, readError: false };
   }
@@ -277,14 +303,32 @@ function inspectJsonObject(filePath, label) {
   return { exists: true, data: parsed, error: null, readError: false };
 }
 
-function readAndValidateJsonFile(filePath, label) {
-  const result = inspectJsonObject(filePath, label);
+function readAndValidateJsonFile(filePath, label, openOptions = undefined) {
+  const result = inspectJsonObject(filePath, label, openOptions);
   if (!result.exists) return null;
   if (result.error) {
     if (result.readError) throw new Error(result.error);
     throw new Error(`Existing ${result.error.replace(label, `${label} (${filePath})`)}; aborting to preserve user configuration.`);
   }
   return result.data;
+}
+
+function walkExpectedDocs(rootDir = repoRoot) {
+  const docsDir = path.join(rootDir, "docs");
+  if (!fs.existsSync(docsDir)) return [...REQUIRED_DOC_FILES];
+  const results = [];
+  const excluded = new Set(["plans", "reviews"]);
+  const walk = (dir, relBase = "docs") => {
+    for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+      if (relBase === "docs" && excluded.has(entry.name)) continue;
+      const rel = `${relBase}/${entry.name}`;
+      const abs = path.join(dir, entry.name);
+      if (entry.isDirectory()) walk(abs, rel);
+      else if (entry.isFile()) results.push(rel);
+    }
+  };
+  walk(docsDir);
+  return results.length > 0 ? results : [...REQUIRED_DOC_FILES];
 }
 
 export function detectExistingInstallation(options = {}) {
@@ -367,10 +411,8 @@ export function detectExistingInstallation(options = {}) {
           ["docs", "docs"],
           ["mcp", "mcp"],
           ["scripts", "scripts"],
-          [".agents", ".agents"],
-          ["skills", path.join(".agents", "skills")]
+          ["skills", "skills"]
         ];
-        let dotAgentsIsSymlink = false;
         for (const [relDir, repoRel] of linkedDirs) {
           const linkPath = path.join(pluginDest, relDir);
           let linkLst = null;
@@ -378,20 +420,6 @@ export function detectExistingInstallation(options = {}) {
             linkLst = fs.lstatSync(linkPath);
           } catch {}
           if (linkLst && linkLst.isSymbolicLink()) {
-            if (relDir === ".agents") {
-              dotAgentsIsSymlink = true;
-            }
-            if (relDir === "skills" && !dotAgentsIsSymlink) {
-              try {
-                const localAgentsSkills = path.join(pluginDest, ".agents", "skills");
-                if (
-                  fs.existsSync(localAgentsSkills) &&
-                  pathsEqual(fs.realpathSync.native(linkPath), fs.realpathSync.native(localAgentsSkills))
-                ) {
-                  continue;
-                }
-              } catch {}
-            }
             details.plugin.isSymlink = true;
             let subdirRedirected = false;
             if (isLocalCheckout) {
@@ -421,21 +449,7 @@ export function detectExistingInstallation(options = {}) {
             }
           }
         }
-        for (const rel of ["skills", path.join(".agents", "skills")]) {
-          for (const skill of SHIPPED_SKILLS) {
-            const linked = path.join(pluginDest, rel, skill);
-            try {
-              if (!fs.lstatSync(linked).isSymbolicLink()) continue;
-              details.plugin.isSymlink = true;
-              details.plugin.target ||= repoRoot;
-              if (isLocalCheckout && !pathsEqual(fs.realpathSync.native(linked), fs.realpathSync.native(path.join(repoRoot, ".agents", "skills", skill)))) {
-                details.plugin.pointsElsewhere = true;
-                details.plugin.target = path.resolve(fs.realpathSync.native(linked), "../../..");
-              }
-            } catch (error) { if (error.code !== "ENOENT") details.plugin.pointsElsewhere = true; }
-          }
-        }
-        for (const rootFile of ["package.json", "plugin.json", "README.md"]) {
+        for (const rootFile of ["package.json", "plugin.json", "README.md", "mcp_config.json"]) {
           const filePath = path.join(pluginDest, rootFile);
           let fileLst = null;
           try {
@@ -500,7 +514,8 @@ export function detectExistingInstallation(options = {}) {
       details.plugin.skillsReady =
         !hasMaintainerSkillLeak &&
         SHIPPED_SKILLS.every((skillName) => fs.existsSync(path.join(skillsPath, skillName, "SKILL.md")));
-      details.plugin.docsReady = REQUIRED_DOC_FILES.every((rel) =>
+      const expectedDocs = [...new Set([...REQUIRED_DOC_FILES, ...walkExpectedDocs(repoRoot)])];
+      details.plugin.docsReady = expectedDocs.every((rel) =>
         fs.existsSync(path.join(pluginDest, rel))
       );
       const resolvedLogoPath = path.resolve(pluginDest, logoTarget);
@@ -528,7 +543,7 @@ export function detectExistingInstallation(options = {}) {
     details.mcp.error = details.mcp.error ? `${details.mcp.error}; ${errMsg}` : errMsg;
   };
 
-  const pluginMcpCheck = inspectJsonObject(pluginMcpJsonPath, "plugin mcp_config.json");
+  const pluginMcpCheck = inspectJsonObject(pluginMcpJsonPath, "plugin mcp_config.json", { followSymlinks: true });
   if (pluginMcpCheck.error) {
     appendMcpError(pluginMcpCheck.error);
   } else if (pluginMcpCheck.data) {
@@ -546,9 +561,14 @@ export function detectExistingInstallation(options = {}) {
         };
         const usesLocalLauncher = entry.command === "/bin/sh" && entry.args[0] === "./mcp-launch.sh";
         const isAbsoluteCmd = path.isAbsolute(entry.command) || /^[a-zA-Z]:[\\/]/.test(entry.command);
+        const scriptArg = entry.args.find((a) => typeof a === "string" && a.includes("mcp/index.js"));
+        const resolvedScriptPath = scriptArg
+          ? path.resolve(pluginDest, scriptArg.replace(/\$\{PLUGIN_ROOT\}/g, pluginDest))
+          : "";
+        const scriptReady = Boolean(resolvedScriptPath && isRegularFile(resolvedScriptPath));
         const commandReady = usesLocalLauncher
-          ? isRegularFile(path.join(pluginDest, "mcp-launch.sh"))
-          : !isAbsoluteCmd || isRegularFile(entry.command);
+          ? isRegularFile(path.join(pluginDest, "mcp-launch.sh")) && scriptReady
+          : (!isAbsoluteCmd || isRegularFile(entry.command)) && scriptReady;
         if (commandReady) {
           details.mcp.pluginRegistered = true;
         }
@@ -712,7 +732,7 @@ export async function populateLinkedPluginDir(sourceRoot, targetPluginDir, optio
       await fsPromises.cp(src, dest, { recursive: true, filter: copyFilter });
     }
   };
-  for (const name of ["agents", "assets", "bin", "mcp"]) await linkEntry(path.join(sourceRoot, name), path.join(targetPluginDir, name));
+  for (const name of ["agents", "assets", "bin", "mcp", "skills"]) await linkEntry(path.join(sourceRoot, name), path.join(targetPluginDir, name));
   for (const name of ["docs", "scripts"]) {
     const source = path.join(sourceRoot, name), dest = path.join(targetPluginDir, name);
     if (!fs.existsSync(source)) continue;
@@ -723,12 +743,8 @@ export async function populateLinkedPluginDir(sourceRoot, targetPluginDir, optio
       if (copyFilter(src)) await linkEntry(src, path.join(dest, entry));
     }
   }
-  for (const rel of [".agents", "skills"]) await removeFsEntry(path.join(targetPluginDir, rel));
-  for (const rel of [path.join(".agents", "skills"), "skills"]) {
-    await fsPromises.mkdir(path.join(targetPluginDir, rel), { recursive: true });
-    for (const skill of SHIPPED_SKILLS) await linkEntry(path.join(sourceRoot, ".agents", "skills", skill), path.join(targetPluginDir, rel, skill));
-  }
-  await ensurePluginSkillsAndMcpManifest(targetPluginDir, options);
+  await removeFsEntry(path.join(targetPluginDir, ".agents"));
+  await ensurePluginSkillsAndMcpManifest(targetPluginDir, { ...options, linked: true });
 }
 function validateAndEscapePosixPath(value, label) {
   if (typeof value !== "string" || !value.trim() || /[\r\n\0]/.test(value)) {
@@ -763,27 +779,52 @@ export function formatPosixMcpLauncher(execPath = process.execPath) {
   return formatPosixNodeWrapper({ execPath, label: "POSIX MCP launcher" });
 }
 
+function isExecutableNode22(cmd, envPath) {
+  const res = spawnSync(cmd, ["-p", "process.versions.node"], {
+    encoding: "utf8",
+    timeout: 2000,
+    env: envPath !== undefined
+      ? { ...process.env, PATH: envPath, ...(os.platform() === "win32" ? { Path: envPath } : {}) }
+      : process.env
+  });
+  return res.status === 0 && isNodeVersionSupported((res.stdout || "").trim());
+}
+
+function detectGuiCompatibleNode() {
+  const currentPath = resolveEnvPathValue();
+  if (os.platform() === "win32") return isExecutableNode22("node.exe", currentPath);
+  return isExecutableNode22("node", currentPath) && isExecutableNode22("node", "/usr/local/bin:/usr/bin:/bin:/opt/homebrew/bin");
+}
+
 async function ensurePluginSkillsAndMcpManifest(targetPluginDir, options = {}) {
   const symlinkSyncImpl = options.symlinkSync || fs.symlinkSync;
   const isWin = os.platform() === "win32";
-  const dotAgentsSkills = path.join(targetPluginDir, ".agents", "skills");
   const skillsDest = path.join(targetPluginDir, "skills");
-  if (!(isWin && options.skipWindowsJunction) && !fs.existsSync(skillsDest) && fs.existsSync(dotAgentsSkills)) {
-    try {
-      const linkStat = fs.lstatSync(skillsDest);
-      if (linkStat.isSymbolicLink()) {
-        await fsPromises.unlink(skillsDest);
+  const legacyDotSkills = path.join(targetPluginDir, ".agents", "skills");
+  if (!fs.existsSync(skillsDest) && fs.existsSync(legacyDotSkills)) {
+    await removeFsEntry(skillsDest);
+    await fsPromises.cp(legacyDotSkills, skillsDest, { recursive: true, filter: copyFilter });
+  }
+  const pluginMcpJson = path.join(targetPluginDir, "mcp_config.json");
+  const launcherPath = path.join(targetPluginDir, "mcp-launch.sh");
+  const usePortableNode = typeof options.hasPortableNode === "boolean" ? options.hasPortableNode : detectGuiCompatibleNode();
+
+  if (usePortableNode) {
+    await removeFsEntry(launcherPath);
+    const repoMcpJson = path.join(repoRoot, "mcp_config.json");
+    if (options.linked && fs.existsSync(repoMcpJson) && path.resolve(targetPluginDir) !== path.resolve(repoRoot)) {
+      await removeFsEntry(pluginMcpJson);
+      try {
+        symlinkSyncImpl(repoMcpJson, pluginMcpJson, "file");
+        return;
+      } catch (err) {
+        if (!["EPERM", "ENOSYS", "EACCES"].includes(err?.code)) throw err;
       }
-    } catch {}
-    try {
-      symlinkSyncImpl(
-        isWin ? dotAgentsSkills : path.join(".agents", "skills"),
-        skillsDest,
-        isWin ? "junction" : "dir"
-      );
-    } catch {
-      await fsPromises.cp(dotAgentsSkills, skillsDest, { recursive: true });
     }
+    if (fs.lstatSync(pluginMcpJson, { throwIfNoEntry: false })?.isSymbolicLink()) await fsPromises.unlink(pluginMcpJson);
+    const portableContent = JSON.stringify({ mcpServers: { [PLUGIN_KEY]: { command: "node", args: ["${PLUGIN_ROOT}/mcp/index.js"] } } }, null, 2) + "\n";
+    await safeWriteFileIfChanged(pluginMcpJson, portableContent, 0o644);
+    return;
   }
 
   let mcpEntry;
@@ -793,7 +834,6 @@ async function ensurePluginSkillsAndMcpManifest(targetPluginDir, options = {}) {
       args: ["./mcp/index.js"]
     };
   } else {
-    const launcherPath = path.join(targetPluginDir, "mcp-launch.sh");
     await safeWriteFileIfChanged(launcherPath, formatPosixMcpLauncher(process.execPath), 0o755);
     mcpEntry = {
       command: "/bin/sh",
@@ -801,17 +841,9 @@ async function ensurePluginSkillsAndMcpManifest(targetPluginDir, options = {}) {
     };
   }
 
-  const pluginMcpJson = path.join(targetPluginDir, "mcp_config.json");
-  const pluginMcpContent = JSON.stringify(
-    {
-      mcpServers: {
-        [PLUGIN_KEY]: mcpEntry
-      }
-    },
-    null,
-    2
-  ) + "\n";
-  await safeWriteFileIfChanged(pluginMcpJson, pluginMcpContent);
+  if (fs.lstatSync(pluginMcpJson, { throwIfNoEntry: false })?.isSymbolicLink()) await fsPromises.unlink(pluginMcpJson);
+  const pluginMcpContent = JSON.stringify({ mcpServers: { [PLUGIN_KEY]: mcpEntry } }, null, 2) + "\n";
+  await safeWriteFileIfChanged(pluginMcpJson, pluginMcpContent, 0o644);
 }
 
 export function formatWindowsCmdShim(targetRoot, execPath = process.execPath) {
@@ -936,8 +968,8 @@ export async function runCheckOnly(options = {}) {
 
   for (const requiredRel of [
     ...REQUIRED_RUNTIME_FILES,
-    ...REQUIRED_DOC_FILES,
-    ...SHIPPED_SKILLS.map((skillName) => `.agents/skills/${skillName}/SKILL.md`)
+    ...walkExpectedDocs(repoRoot),
+    ...SHIPPED_SKILLS.map((skillName) => `skills/${skillName}/SKILL.md`)
   ]) {
     const abs = path.join(repoRoot, requiredRel);
     if (!fs.existsSync(abs)) {
@@ -1046,7 +1078,10 @@ export async function runInstall(options = {}) {
     pluginLst.dev === sourceStat.dev && pluginLst.ino === sourceStat.ino;
 
   if (installedSource) {
-    await ensurePluginSkillsAndMcpManifest(pluginDest);
+    await ensurePluginSkillsAndMcpManifest(pluginDest, options);
+    if (!SHIPPED_SKILLS.every((s) => fs.existsSync(path.join(pluginDest, "skills", s, "SKILL.md")))) {
+      throw new Error(`Incomplete plugin copy at ${pluginDest}: missing skills/. Re-run 'npx --package=agy-squad agy-squad setup' to repair.`);
+    }
     log(`[OK] Native Antigravity Plugin verified: ${pluginDest}`);
   } else if (isTempOrNpx || options.forceCopyFallback) {
     await stageAndSwapPluginDir({
@@ -1055,9 +1090,9 @@ export async function runInstall(options = {}) {
       warn,
       stageInto: async (stagingDir) => {
         await fsPromises.cp(repoRoot, stagingDir, { recursive: true, filter: copyFilter });
-        await ensurePluginSkillsAndMcpManifest(stagingDir, { skipWindowsJunction: true });
+        await ensurePluginSkillsAndMcpManifest(stagingDir, { ...options, skipWindowsJunction: true });
       },
-      afterSwap: os.platform() === "win32" ? (finalDir) => ensurePluginSkillsAndMcpManifest(finalDir) : null
+      afterSwap: os.platform() === "win32" ? (finalDir) => ensurePluginSkillsAndMcpManifest(finalDir, options) : null
     });
     log(`[OK] Native Antigravity Plugin installed to: ${pluginDest}`);
   } else {
@@ -1065,7 +1100,7 @@ export async function runInstall(options = {}) {
       pluginDest,
       pluginLst,
       warn,
-      stageInto: (stagingDir) => populateLinkedPluginDir(repoRoot, stagingDir)
+      stageInto: (stagingDir) => populateLinkedPluginDir(repoRoot, stagingDir, options)
     });
     log(`[OK] Native Antigravity Plugin linked: ${pluginDest} -> ${repoRoot}`);
   }
@@ -1083,8 +1118,8 @@ export async function runInstall(options = {}) {
 
     if (fs.existsSync(mcpJsonPath) && !fs.existsSync(mcpBakPath)) {
       try {
-        const currentRaw = fs.readFileSync(mcpJsonPath, "utf8");
-        if (currentRaw !== nextMcpRaw) {
+        const currentRaw = readRegularText(mcpJsonPath)?.text;
+        if (currentRaw !== undefined && currentRaw !== nextMcpRaw) {
           await safeWriteFileIfChanged(mcpBakPath, currentRaw, 0o600);
           log(`[OK] Created configuration backup: ${mcpBakPath}`);
         }
@@ -1121,22 +1156,22 @@ export async function runInstall(options = {}) {
 
   const nextConfig = validatedConfig ? { ...validatedConfig } : {};
   const prevPluginEntry = nextConfig.plugins?.[PLUGIN_KEY];
-  if (!isPlainObject(prevPluginEntry) || prevPluginEntry.enabled !== true) {
+  if (isPlainObject(prevPluginEntry) && prevPluginEntry.enabled === false) {
     if (fs.existsSync(configJsonPath) && !fs.existsSync(configBakPath)) {
       try {
-        const currentCfgRaw = fs.readFileSync(configJsonPath, "utf8");
-        await safeWriteFileIfChanged(configBakPath, currentCfgRaw, 0o600);
+        const currentCfgRaw = readRegularText(configJsonPath)?.text;
+        if (currentCfgRaw !== undefined) await safeWriteFileIfChanged(configBakPath, currentCfgRaw, 0o600);
       } catch {}
     }
     nextConfig.plugins = {
-      ...(isPlainObject(nextConfig.plugins) ? nextConfig.plugins : {}),
+      ...nextConfig.plugins,
       [PLUGIN_KEY]: {
-        ...(isPlainObject(prevPluginEntry) ? prevPluginEntry : {}),
+        ...prevPluginEntry,
         enabled: true
       }
     };
     await safeWriteFileIfChanged(configJsonPath, JSON.stringify(nextConfig, null, 2) + "\n");
-    log(`[OK] Enabled plugin '${PLUGIN_KEY}' in: ${configJsonPath}`);
+    log(`[OK] Re-enabled plugin '${PLUGIN_KEY}' in: ${configJsonPath}`);
   }
 
   await installCliShims({ targetRoot: pluginDest, log });

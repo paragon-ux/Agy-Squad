@@ -78,9 +78,10 @@ try {
     const agentPath = fileURLToPath(new URL("../agents/agy-squad-readonly.md", import.meta.url));
     const agentText = fs.readFileSync(agentPath, "utf8").replace(/\r\n/g, "\n");
     assert.match(agentText, /^---\nname: agy-squad-readonly\n/);
+    assert.match(agentText, /^tools:\s*\[read_file,\s*search_web,\s*send_message\]$/m);
+    assert.match(agentText, /^inheritMcp:\s*false$/m);
     assert.match(agentText, /^subagent: true$/m);
     assert.match(agentText, /^mainAgent: false$/m);
-    assert.doesNotMatch(agentText, /^tools:/m, "custom agent must use the native default read-only tool set");
     assert.ok(packageJson.files.includes("agents"));
   }
 

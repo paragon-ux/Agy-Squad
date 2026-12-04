@@ -20,7 +20,7 @@ Supports role separation in [../SKILL.md](../SKILL.md): never conflate **content
 - **Strict enums:** Compound/hedged verdicts (`PASS with Advisories`, `CONDITIONAL PASS`) are findings themselves.
 - **Audit scope:** Verify claimed tool runs/outputs, reasoning vs evidence, real non-stubbed artifacts/hashes, and scope/injection compliance. A valid-looking artifact still fails if evidence was fabricated.
 - **Enforcement, not prose:** Emit strict integrity warnings only when an independent auditor, hard `INTEGRITY VIOLATION` block, re-run path, and durable record exist; else label advisory.
-- **Batching:** Default to one flat `audit-<id>` covering all specialists via single-pass batch reads ([dual-path trace inspection](../../swarm-governance/references/bundling-and-wire-format.md#dual-path-trace-inspection)). State covered transcripts, step ranges, and gaps explicitly.
+- **Batching:** Default to one flat `audit-<id>` covering all specialists via single-pass batch reads (`/swarm-governance` dual-path trace inspection). State covered transcripts, step ranges, and gaps explicitly.
 
 ## 3. Checklist
 
