@@ -503,7 +503,8 @@ try {
   assert.match(conceptsDocText, /delivered in chat, an Antigravity artifact, or `docs\/reviews\/<slug>\.md` when requested or already adopted/i);
   const bundlingRefText = fs.readFileSync(path.join(repoRoot, "skills/swarm-governance/references/bundling-and-wire-format.md"), "utf8");
   assert.ok(bundlingRefText.includes("`rg`/`grep`/`head`/`tail`/`jq`/`wc`/`cut`/`sort`/`uniq`/`tr` allowed"));
-  assert.ok(bundlingRefText.includes("(use `--out <path>` on `query`, `read` and `step` if raw output exceeds `9 KB`; `list` and `health` have no `--out`)"));
+  assert.ok(bundlingRefText.includes("pipe `| rg/jq/head/tail` to keep filtered output `< 10 KiB` inline"));
+  assert.ok(bundlingRefText.includes("reserve `--out <path>` on `query`, `read`, and `step` mainly for `> 45 KiB` extractions; `list` and `health` have no `--out`"));
   const toolsDocText = fs.readFileSync(path.join(repoRoot, "docs/tools.md"), "utf8");
   assert.ok(toolsDocText.includes("The JSON `clamped` flag is also set when a query matches more steps than `--limit`"));
   assert.ok(toolsDocText.includes("Set `--limit` to at least the `matchedCount` in the JSON, and narrow the range with `--start <step>` so the export stays small."));
