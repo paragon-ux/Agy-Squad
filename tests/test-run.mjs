@@ -507,6 +507,7 @@ try {
   const toolsDocText = fs.readFileSync(path.join(repoRoot, "docs/tools.md"), "utf8");
   assert.ok(toolsDocText.includes("The JSON `clamped` flag is also set when a query matches more steps than `--limit`"));
   assert.ok(toolsDocText.includes("Set `--limit` to at least the `matchedCount` in the JSON, and narrow the range with `--start <step>` so the export stays small."));
+  assert.ok(rolesDocText.includes("- Workers in restricted child sessions cannot edit the guard's own files, and edits to the transcript CLI source (`lib/transcript-core.mjs`, `bin/agy-context.mjs`) ask the user to confirm."));
   const changelogText = fs.readFileSync(path.join(repoRoot, "CHANGELOG.md"), "utf8");
   const v013Section = changelogText.slice(changelogText.indexOf("## [0.1.3]"), changelogText.indexOf("## [0.1.2]"));
   assert.match(v013Section, /\bagy-squad finalize\b/);
