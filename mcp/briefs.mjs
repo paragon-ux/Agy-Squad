@@ -308,7 +308,7 @@ function buildSubagentSpec(spec, squadId, manifestPath, specialistNumber, report
     : "\nEmit standalone lines (plain text, no backticks, never ';'-joined):\nTarget Squad: <id>\nEvidence Digest: <sha256>\nIntegrity Verdict: CLEAN | INTEGRITY VIOLATION";
   const alignmentLine = isIntegrityAuditor
     ? `Integrity Auditor: ${NATIVE_READ_TOOLS}; no raw .system_generated/ copies. Traces (${traceForensics}${isSwarm ? "; board/status: receipts/roster only; re-execution cannot satisfy CLEAN" : ""}). Fail closed: 'Integrity Verdict: INTEGRITY VIOLATION' if traces missing/tampered.${auditEmitClause}`
-    : `${isSwarm ? "Worker Alignment Policy: Follow squad lead/coordinator policy." : "Subagent Alignment Policy: Follow squad lead policy."} Anti-cheating rule: cite executed checks or file:line; use ${NATIVE_READ_TOOLS}. Retry when inputs change/transient; else partial+blocker.`;
+    : `${isSwarm ? "Worker Alignment Policy: Follow squad lead/coordinator policy." : "Subagent Alignment Policy: Follow squad lead policy."} Anti-cheating rule: cite executed checks or file:line; use ${isReadOnlySubagent ? "bounded read_file" : NATIVE_READ_TOOLS}. Retry when inputs change/transient; else partial+blocker.`;
 
   const hasManifestFile =
     typeof manifestPath === "string" &&

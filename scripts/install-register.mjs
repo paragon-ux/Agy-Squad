@@ -49,7 +49,7 @@ export const REQUIRED_RUNTIME_FILES = Object.freeze([
   "mcp/verdicts.mjs"
 ]);
 export const REQUIRED_DOC_FILES = Object.freeze(["docs/index.md", "docs/tools.md"]);
-const COPY_EXCLUDED_TOP_DIRS = new Set([".agents", ".git", ".github", "node_modules", ".venv", ".cache", "scratch", "site", "benchmarks", "tests"]);
+const COPY_EXCLUDED_TOP_DIRS = new Set([".agents", ".git", ".github", "node_modules", ".venv", ".cache", "scratch", "site", "artifacts", "benchmarks", "tests"]);
 const COPY_EXCLUDED_PATHS = Object.freeze([
   "scripts/release-preflight.mjs",
   "docs/plans",
@@ -803,7 +803,10 @@ async function ensurePluginSkillsAndMcpManifest(targetPluginDir, options = {}) {
   const legacyDotSkills = path.join(targetPluginDir, ".agents", "skills");
   if (!fs.existsSync(skillsDest) && fs.existsSync(legacyDotSkills)) {
     await removeFsEntry(skillsDest);
-    await fsPromises.cp(legacyDotSkills, skillsDest, { recursive: true, filter: copyFilter });
+    await fsPromises.cp(legacyDotSkills, skillsDest, {
+      recursive: true,
+      filter: (src) => src === legacyDotSkills || SHIPPED_SKILLS.includes(path.relative(legacyDotSkills, src).split(path.sep)[0])
+    });
   }
   const pluginMcpJson = path.join(targetPluginDir, "mcp_config.json");
   const launcherPath = path.join(targetPluginDir, "mcp-launch.sh");

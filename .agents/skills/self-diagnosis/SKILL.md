@@ -24,6 +24,6 @@ Guides: [rubric](./references/optimization-and-review-rubric.md) | [execution & 
 ## Workflow
 
 1. **Check:** Run `node .agents/skills/self-diagnosis/scripts/diagnose.mjs [--json]` from repo root.
-2. **Plan & Run:** For multi-agent audits, run `/swarm-governance` Step 0 for missing `/swarm` settings, then plan [`self-diagnosis-manifest.json`](./resources/self-diagnosis-manifest.json) via `agy-squad plan` (`layered` by default unless `--topology flat`) or `agy-squad dispatch` (subagent fallback).
+2. **Plan & Run:** For multi-agent audits, apply `/swarm-governance` Step 0 defaults and confirmation rules, then plan [`self-diagnosis-manifest.json`](./resources/self-diagnosis-manifest.json) via `agy-squad plan` (`layered` by default unless `--topology flat`) or `agy-squad dispatch` (subagent fallback).
 3. **Bundle & Ledger:** Bundle per squad ([commands](./references/execution-and-teardown.md#multi-squad-bundling-and-cleanup)), update the durable ledger, re-verify fixes in place, and close cleanly.
 4. **Verify:** Check [rubric thresholds](./references/optimization-and-review-rubric.md#2-optimization-budgets), confirm deltas, and run `npm test`.

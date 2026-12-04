@@ -58,7 +58,7 @@ Follow Standard v1.5.0 Sections 1-8 across all **11 categories** (`ARCH`..`DEP`,
 
 ## 5. Explicit `/swarm` Opt-In
 
-Launch `/swarm` ONLY when requested, pairing with `/swarm-governance` (Step 0 `ask_question` for any unspecified settings) in **flat** mode:
+Launch `/swarm` ONLY when requested, applying Step 0 of `/swarm-governance` and using **flat** mode:
 
 1. **Flat specialists:** Run `agy-squad plan --topology flat --read-only --role "Arch/Doc/Skill/MCP Auditor" --role "Runtime/Script/Dep Auditor" --role "Test/Sec Auditor" "<cold Day-1 review task>"` (inline task mode uses `--read-only`; manifest mode sets per-agent `readOnly: true`).
 2. **Strict role ordering (Synthesis -> Audit -> Finalize):** After collecting receipts, the **coordinator** verifies cited files/tests, writes `scratch/agy-squad/squad-<id>/lead/report.md` (with plain `Content Verdict: PASS | FAIL | BLOCKED`), and runs `agy-squad verdict` + `agy-squad bundle-init --plan <plan.json> --handoff '<worker>=READY <slot> - <note>' --digest --out <record.json> <verified-files...>`. Next, wake flat **`audit-<id>`** to verify traces via `/swarm-governance` dual-path trace inspection (`Target Squad:`, `Evidence Digest:`, `Integrity Verdict: CLEAN`). Finally, the **coordinator** runs `agy-squad verdict --integrity` + `agy-squad finalize <record.json> --prune` and publishes `day-one-review-r1.md`.

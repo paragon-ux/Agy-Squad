@@ -28,7 +28,7 @@ Use `pr-review` to review a pull request, branch diff (`base..head`), or CI fail
 
 1. Check architecture docs and ADRs (when present) against public interfaces, code, and tests before trusting green test output.
 2. Map every changed file once across all 11 categories: `ARCH`, `DOC`, `SKILL`, `MCP`, `RUN`, `SVC`, `DB`, `SCRIPT`, `TEST`, `DEP`, and `SEC` (security and trust boundaries).
-3. Keep code evaluation (`Content Verdict: PASS | FAIL | BLOCKED`) separate from independent transcript verification (`Integrity Verdict: CLEAN | INTEGRITY VIOLATION`).
+3. Keep the code evaluation (`Content Verdict`) separate from independent transcript verification (`Integrity Verdict: CLEAN | INTEGRITY VIOLATION`).
 4. Give each defect its own atomic row ID (`1 ID = 1 Row`) and record post-fix residuals or intentional tradeoffs in Section 8 of the report.
 
 ## Workflow

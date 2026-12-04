@@ -21,7 +21,7 @@ Canonical map of how `Agy-Squad` skills compose, what each role owns, and the fo
 | --- | --- | --- | --- |
 | **Operator / Primary Agent** | All workflows | Plans, final user deliverable, `finalize`/`prune`, worker teardown | Owns user intake, final synthesis, and the 4-check closure gate |
 | **Coordinator (`/swarm`)** | `swarm-governance` | `swarm/plan.json` Overview, staged `swarm add` waves, `lead/report.md` (flat) | Launches waves, collects isolated slots, runs `agy-squad`, and kills workers on close |
-| **Working Lead** | Layered `/swarm`, `all_l1` subagents | `Content Verdict: PASS \| FAIL \| BLOCKED` in `lead/report.md` | Spawned after specialist receipts arrive; verifies cited files and tests (never audits its own trace) |
+| **Working Lead** | Layered `/swarm`, `all_l1` subagents | `Content Verdict` in `lead/report.md` | Spawned after specialist receipts arrive; verifies cited files and tests (never audits its own trace) |
 | **Specialist** | All skills | `specialist-<N>/report.md` + `<= 500 B` receipt | Inspects assigned `scopeFiles` with real tool calls; never guesses from memory |
 | **Flat Integrity Auditor** | All multi-agent runs (`audit-<id>`) | `Target Squad: <id>`, `Evidence Digest`, `Integrity Verdict: CLEAN \| INTEGRITY VIOLATION` | Checks worker transcripts (standalone JSONL or `agy-context transcript`), scope boundaries, and hashes in one batch pass |
 | **Review Lead** | `pr-review`, `full-review`, `day-one-review` | Review recommendation or 4-tier Day-1 Ship Verdict | Checks 11 categories (`ARCH`..`DEP`, `SEC`) and issues final verdict after `CLEAN` |

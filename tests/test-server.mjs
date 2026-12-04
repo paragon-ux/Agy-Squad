@@ -63,6 +63,8 @@ console.log("Agy-Squad MCP server tests\n");
   assert.ok(planner.inputSchema.properties.executionMode.enum.includes("swarm"));
   assert.ok(planner.inputSchema.properties.executionMode.enum.includes("subagent"));
   assert.ok(planner.inputSchema.properties.boardSince && planner.inputSchema.properties.boardSeqs, "SQ-SWARM-BOARD-SCOPE schema fields exposed");
+  assert.equal(planner.inputSchema.properties.boardSince.maximum, Number.MAX_SAFE_INTEGER);
+  assert.equal(planner.inputSchema.properties.boardSeqs.items.maximum, Number.MAX_SAFE_INTEGER);
   assert.equal(planner.inputSchema.properties.readOnly?.type, "boolean", "OPT-IO-6: readOnly schema field exposed");
   assert.equal(planner.inputSchema.properties.readOnlySubagent?.type, "boolean", "readOnlySubagent schema field exposed");
   assert.equal(planner.inputSchema.properties.roleScopes?.type, "object", "OPT-IO-6: roleScopes schema field exposed");
@@ -107,6 +109,11 @@ console.log("Agy-Squad MCP server tests\n");
   assert.equal(planPayload.executionMode, "swarm");
   assert.equal(planPayload.modelProvenance.pinningSupported, true);
   assert.equal(planPayload.modelValidation.status, "checked-against-supplied-list");
+  const unicodePlan = await send("tools/call", {
+    name: "squad_planner",
+    arguments: { task: "Check role label length", roles: ["🔍".repeat(160)] }
+  });
+  assert.equal(Boolean(unicodePlan.result.isError), false, unicodePlan.result.content[0].text);
   const optIo6Res = await send("tools/call", {
     name: "squad_planner",
     arguments: {

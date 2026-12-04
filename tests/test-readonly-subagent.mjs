@@ -98,6 +98,8 @@ try {
     assert.match(valid.Prompt, /Final-response report contract/);
     assert.match(valid.Prompt, /# Evidence Report/);
     assert.match(valid.Prompt, /1 send_message <= 500 UTF-8 bytes: READY <Report slot>/);
+    assert.match(valid.Prompt, /use bounded read_file/);
+    assert.doesNotMatch(valid.Prompt, /grep_search|find_by_name|git grep/);
     assert.doesNotMatch(valid.Prompt, /Write shared slot/);
     assert.throws(() => buildSubagentSpec(
       { role: "Reader", objective: "Inspect evidence", scopeFiles: ["src/a.js"], typeName: "agy-squad-readonly" },

@@ -699,6 +699,9 @@ try {
   fs.writeFileSync(cfgPath, savedValidCfg);
 
   // S2-TEST-002 (S2-SCRIPT-004): Copy-fallback missing docs/tools.md fails docsReady and status exit 1
+  const copyFilter = installerMod.createCopyFilter(repoRoot);
+  assert.equal(copyFilter(path.join(repoRoot, "artifacts", "audit.md")), false);
+  assert.equal(copyFilter(path.join(repoRoot, "docs", "reviews", "audit.md")), false);
   await runAgySquadInstall({ silent: true, forceCopyFallback: true });
   const copyDocsTools = path.join(pluginDir, "docs", "tools.md");
   const savedCopyDocsTools = fs.readFileSync(copyDocsTools, "utf8");
@@ -717,6 +720,16 @@ try {
   fs.rmSync(copyDocsFeatures);
   assert.equal(detectExistingInstallation().details.plugin.docsReady, false, "Missing docs/features.md must fail docsReady");
   fs.writeFileSync(copyDocsFeatures, savedCopyDocsFeatures);
+
+  // An installed package can repair its old skill layout through its own shim.
+  const legacySkills = path.join(pluginDir, ".agents", "skills");
+  fs.mkdirSync(path.dirname(legacySkills), { recursive: true });
+  fs.renameSync(path.join(pluginDir, "skills"), legacySkills);
+  const repair = spawnSync(process.execPath, [path.join(pluginDir, "bin", "agy-squad.mjs"), "setup"], {
+    env: testEnv, encoding: "utf8"
+  });
+  assert.equal(repair.status, 0, repair.stderr || repair.stdout);
+  assert.equal(detectExistingInstallation().details.plugin.skillsReady, true);
 
   // Portable node >= 22 manifest uses command='node' and ${PLUGIN_ROOT}/mcp/index.js without mcp-launch.sh
   {
