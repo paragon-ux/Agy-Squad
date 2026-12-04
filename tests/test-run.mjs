@@ -504,6 +504,9 @@ try {
   const bundlingRefText = fs.readFileSync(path.join(repoRoot, "skills/swarm-governance/references/bundling-and-wire-format.md"), "utf8");
   assert.ok(bundlingRefText.includes("`rg`/`grep`/`head`/`tail`/`jq`/`wc`/`cut`/`sort`/`uniq`/`tr` allowed"));
   assert.ok(bundlingRefText.includes("(use `--out <path>` on `query`, `read` and `step` if raw output exceeds `9 KB`; `list` and `health` have no `--out`)"));
+  const toolsDocText = fs.readFileSync(path.join(repoRoot, "docs/tools.md"), "utf8");
+  assert.ok(toolsDocText.includes("The JSON `clamped` flag is also set when a query matches more steps than `--limit`"));
+  assert.ok(toolsDocText.includes("Set `--limit` to at least the `matchedCount` in the JSON, and narrow the range with `--start <step>` so the export stays small."));
   const changelogText = fs.readFileSync(path.join(repoRoot, "CHANGELOG.md"), "utf8");
   const v013Section = changelogText.slice(changelogText.indexOf("## [0.1.3]"), changelogText.indexOf("## [0.1.2]"));
   assert.match(v013Section, /\bagy-squad finalize\b/);
