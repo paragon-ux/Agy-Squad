@@ -501,6 +501,14 @@ try {
     assert.ok(rolesDocText.includes(`skills/${skillPage}.md`), `docs/roles-and-workflows.md must link to skills/${skillPage}.md`);
   }
   assert.match(conceptsDocText, /delivered in chat, an Antigravity artifact, or `docs\/reviews\/<slug>\.md` when requested or already adopted/i);
+  const bundlingRefText = fs.readFileSync(path.join(repoRoot, "skills/swarm-governance/references/bundling-and-wire-format.md"), "utf8");
+  assert.ok(bundlingRefText.includes("`rg`/`grep`/`head`/`tail`/`jq`/`wc`/`cut`/`sort`/`uniq`/`tr` allowed"));
+  assert.ok(bundlingRefText.includes("pipe `| rg/jq/head/tail` to keep filtered output `< 10 KiB` inline"));
+  assert.ok(bundlingRefText.includes("reserve `--out <path>` on `query`, `read`, and `step` mainly for `> 45 KiB` extractions; `list` and `health` have no `--out`"));
+  const toolsDocText = fs.readFileSync(path.join(repoRoot, "docs/tools.md"), "utf8");
+  assert.ok(toolsDocText.includes("The JSON `clamped` flag is also set when a query matches more steps than `--limit`"));
+  assert.ok(toolsDocText.includes("Set `--limit` to at least the `matchedCount` in the JSON, and narrow the range with `--start <step>` so the export stays small."));
+  assert.ok(rolesDocText.includes("- Workers in restricted child sessions cannot edit the guard's own files, and edits to the transcript CLI source (`lib/transcript-core.mjs`, `bin/agy-context.mjs`) ask the user to confirm."));
   const changelogText = fs.readFileSync(path.join(repoRoot, "CHANGELOG.md"), "utf8");
   const v013Section = changelogText.slice(changelogText.indexOf("## [0.1.3]"), changelogText.indexOf("## [0.1.2]"));
   assert.match(v013Section, /\bagy-squad finalize\b/);

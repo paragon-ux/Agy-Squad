@@ -5,6 +5,12 @@ All notable changes to `Agy-Squad` are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Changed
+
+- Updated integrity auditor briefs and governance references to match Agy-Context-Saver pipe filtering (`< 10 KiB` inline), direct `read_file` inspection on `10-45 KiB` `output.txt` spills, `> 45 KiB` `--out` usage on `query`/`read`/`step`, clamped export handling, and child-session edit limits.
+
 ## [0.2.4] - 2026-12-03
 
 ### Changed

@@ -174,6 +174,8 @@ agy-squad collect --plan scratch/plan.json --handoffs scratch/handoffs.json \
   --transcript-json scratch/agy-squad/squad-<id>/specialist-1/report.md=scratch/worker-transcript.json
 ```
 
+The JSON `clamped` flag is also set when a query matches more steps than `--limit`, not only when output is cut for size, and `agy-squad collect` rejects a clamped export. Set `--limit` to at least the `matchedCount` in the JSON, and narrow the range with `--start <step>` so the export stays small.
+
 When `[agy-transcript-access: self-only]` or `deny` isolates child sessions during a multi-agent run, keep Wave 3 integrity auditing unblocked by running `agy-context transcript access --mode allowlist --allow @audit-*` or generating a secret-redacted trace index from the parent session with `agy-context transcript export --parent <parent-uuid> --sanitized`.
 
 ### Hot-swapping leads and squads
