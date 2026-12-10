@@ -24,7 +24,7 @@ const AGENT_ALIAS_PAIRS = Object.freeze([
 
 const NATIVE_READ_TOOLS = "native search/read (grep_search/find_by_name + bounded read_file) or git grep -n";
 const TRANSCRIPT_FORENSICS_BASE =
-  "'agy-context transcript' (no &&/;, read-only '|' pipes <10KB): list --parent --lineage|health --id u1,u2 --json -> query --id <uuid> --summary --include-tools (+ --roles error; not error-only) -> step <N,M> --field|read --last-turns|analyze --jq (no bare --full; 10-45KB spill: read_file output.txt; >45KB query/read/step: --out <path>); else ~/.gemini/antigravity*/brain/<id>/.system_generated/logs/transcript.jsonl (+ transcript_full.jsonl)";
+  "'agy-context transcript' (no &&/;, read-only '|' pipes): list --parent --lineage|health --id u1,u2 --json; query --summary --include-tools (+ --roles error, not error-only); step <N,M> --field|read --last-turns|analyze --jq (no bare --full; 10-45KB spill: read_file output.txt; >45KB query/read/step: --out <path>); else ~/.gemini/antigravity*/brain/<id>/.system_generated/logs/transcript.jsonl (+ transcript_full.jsonl)";
 const TRANSCRIPT_FORENSICS_SWARM = `${TRANSCRIPT_FORENSICS_BASE} (swarm: sender=<coordId> + @<workerName>)`;
 
 const superviseCohort = [

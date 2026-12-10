@@ -1130,7 +1130,7 @@ try {
     assert.match(swarmAuditLeadSpec.Prompt, /Integrity Verdict: CLEAN \| INTEGRITY VIOLATION/);
     assert.match(swarmAuditLeadSpec.Prompt, /read-only '\|' pipes/);
     assert.match(swarmAuditLeadSpec.Prompt, /list --parent --lineage\|health --id u1,u2 --json/);
-    assert.match(swarmAuditLeadSpec.Prompt, /query --id <uuid> --summary --include-tools \(\+ --roles error; not error-only\)/);
+    assert.match(swarmAuditLeadSpec.Prompt, /query --summary --include-tools \(\+ --roles error, not error-only\)/);
     assert.match(swarmAuditLeadSpec.Prompt, /step <N,M> --field\|read --last-turns\|analyze --jq/);
     assert.match(swarmAuditLeadSpec.Prompt, /no bare --full/);
     assert.match(swarmAuditLeadSpec.Prompt, /10-45KB spill: read_file output\.txt; >45KB query\/read\/step: --out <path>/);
@@ -1156,7 +1156,7 @@ try {
     const compAuditBrief = compPlan.integrityAuditPlan[0].swarmAdd.brief;
     assert.match(compAuditBrief, /~\/\.gemini\/antigravity\*\/brain\/<id>\/\.system_generated\/logs\/transcript\.jsonl/);
     assert.match(compAuditBrief, /agy-context transcript/);
-    assert.match(compAuditBrief, /query --id <uuid> --summary --include-tools \(\+ --roles error; not error-only\)/);
+    assert.match(compAuditBrief, /query --summary --include-tools \(\+ --roles error, not error-only\)/);
     assert.match(compAuditBrief, /no bare --full/);
     assert.match(compAuditBrief, /read-only '\|' pipes/);
     assert.match(compAuditBrief, /10-45KB spill: read_file output\.txt; >45KB query\/read\/step: --out <path>/);
