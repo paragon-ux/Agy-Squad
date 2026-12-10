@@ -441,8 +441,13 @@ try {
         policy("open", { allow: "  worker  " }), policy("open", { deny: ["worker"] })
       ]) {
         putStore({ owner: policy("open"), extra });
-        reject(/restrictive Agy-Context-Saver transcript policy/);
+        reject(/restrictive Agy-Context-Saver transcript policy.*--last-turns 1 --include-tools.*step <closingStep> --id <uuid> --field all/);
       }
+      assert.throws(
+        () => collectFixture(fixture),
+        (err) => !/--limit 5/.test(err.message),
+        "Restrictive policy remediation must not suggest clamping --limit 5"
+      );
       for (const data of ["{", "[]", '{"policies":[]}', '{"policies":{"extra":5}}',
         JSON.stringify({ policies: { owner: policy("unknown") } }),
         JSON.stringify({ policies: { owner: policy("deny", { updatedAt: "invalid" }) } })]) {
@@ -466,9 +471,10 @@ try {
         sessionKind: "top-level", launchDirective: null, fileSize: 128, fileMtimeMs: Date.now(), birthTimeMs: Date.now() };
       const v2 = { ...topLevel, lineageVersion: 2 };
       const v3 = { ...topLevel, lineageVersion: 3, lineageStatus: "ok", fileDev: "1", fileIno: "22" };
+      const v3FirstStep = { ...v3, firstStepIndex: 0 };
       const v3Swarm = { ...v3, isTopLevelUserSession: false, isChildSession: true, isSwarmChild: true, parentConvId: "parent", rosterName: "spec", sessionKind: "swarm" };
       const v3Subagent = { ...v3Swarm, isSwarmChild: false, rosterName: null, sessionKind: "subagent" };
-      for (const lineage of [v2, v3, v3Swarm, v3Subagent]) {
+      for (const lineage of [v2, v3, v3FirstStep, v3Swarm, v3Subagent]) {
         fs.writeFileSync(stateFile, JSON.stringify({ conversationId: uuid, pollCount: 0, lineage }));
         assert.equal(collectFixture(fixture).collected.length, 1, `ACS v${lineage.lineageVersion} ${lineage.sessionKind}`);
         fs.unlinkSync(report);
@@ -573,6 +579,8 @@ try {
   for (const [label, payload] of [
     ["query", { convId: uuid, clamped: false, steps: [{ type: "PLANNER_RESPONSE", step_index: 7, content: reportBody }] }],
     ["step", { stepIndex: 8, field: "content", clamped: false, data: reportBody }],
+    ["step-all", { convId: uuid, stepIndex: 8, field: "all", clamped: false, step: { type: "PLANNER_RESPONSE", step_index: 8, content: reportBody } }],
+    ["step-all-fallback-idx", { convId: uuid, stepIndex: 8, field: "all", clamped: false, step: { type: "PLANNER_RESPONSE", content: reportBody } }],
     ["batch-projected", { convId: uuid, clamped: false, steps: [
       { stepIndex: 8, data: reportBody },
       { stepIndex: 9, data: "Message sent to parent." },
@@ -633,7 +641,13 @@ try {
     [{ convId: uuid, clamped: false, steps: [{ stepIndex: 8, data: reportBody, truncated_fields: ["content"] }] }, /truncated_fields/],
     [{ convId: uuid, clamped: false, steps: [{ type: "PLANNER_RESPONSE", step_index: 7, content: reportBody, truncated_fields: [] }] }, /truncated_fields/],
     [{ convId: uuid, clamped: false, steps: [{ type: "PLANNER_RESPONSE", step_index: 7, content: "  " }] }, /no .*evidence report/i],
-    [{ convId: uuid, clamped: false, steps: [{ type: "PLANNER_RESPONSE", step_index: 7, content: `# Evidence Report\n${"x".repeat(128 * 1024)}` }] }, /128 KiB/]
+    [{ convId: uuid, clamped: false, steps: [{ type: "PLANNER_RESPONSE", step_index: 7, content: `# Evidence Report\n${"x".repeat(128 * 1024)}` }] }, /128 KiB/],
+    [{ convId: uuid, stepIndex: 8, field: "all", clamped: false, step: { type: "PLANNER_RESPONSE", step_index: 8, content: reportBody, tool_calls: [{ name: "send_message" }] } }, /no final.*Evidence Report/i],
+    [{ convId: uuid, stepIndex: 8, field: "all", clamped: false, step: { type: "PLANNER_RESPONSE", step_index: 8, content: reportBody, truncated_fields: ["content"] } }, /truncated_fields/],
+    [{ convId: uuid, stepIndex: 8, field: "all", clamped: true, step: { type: "PLANNER_RESPONSE", step_index: 8, content: reportBody } }, /clamped/],
+    [{ convId: uuid, stepIndex: 8, field: "all", clamped: false, lineSlice: { startLine: 1, endLine: 5, totalLines: 20, sliced: true }, step: { type: "PLANNER_RESPONSE", step_index: 8, content: reportBody } }, /line-sliced/],
+    [{ convId: uuid, stepIndex: 8, field: "all", clamped: false, step: { type: "PLANNER_RESPONSE", step_index: 8, content: reportBody, lineSlice: { startLine: 1, endLine: 5, totalLines: 20, sliced: true } } }, /line-sliced/],
+    [{ convId: uuid, stepIndex: 8, field: "all", clamped: false, step: { type: "TOOL_RESULT", step_index: 8, content: reportBody } }, /no final.*Evidence Report/i]
   ]) {
     const fixture = makeFixture([], { transcript: false });
     try {
