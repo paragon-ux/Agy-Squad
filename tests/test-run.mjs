@@ -503,11 +503,14 @@ try {
   assert.match(conceptsDocText, /delivered in chat, an Antigravity artifact, or `docs\/reviews\/<slug>\.md` when requested or already adopted/i);
   const bundlingRefText = fs.readFileSync(path.join(repoRoot, "skills/swarm-governance/references/bundling-and-wire-format.md"), "utf8");
   assert.ok(bundlingRefText.includes("`rg`/`grep`/`head`/`tail`/`jq`/`wc`/`cut`/`sort`/`uniq`/`tr` allowed"));
-  assert.ok(bundlingRefText.includes("pipe `| rg/jq/head/tail` to keep filtered output `< 10 KiB` inline"));
-  assert.ok(bundlingRefText.includes("reserve `--out <path>` on `query`, `read`, and `step` mainly for `> 45 KiB` extractions; `list` and `health` have no `--out`"));
+  assert.ok(bundlingRefText.includes("Omit bare `--full` without a read-only pipe (`| rg/jq/head/tail` keeping filtered output `< 10 KiB` inline) or `--out <path>`"));
+  assert.ok(bundlingRefText.includes("reserve `--out <path>` on `query`, `read`, and `step` mainly for `> 45 KiB` extractions (`list` and `health` have no `--out`)"));
+  assert.ok(bundlingRefText.includes("Never use `export --user-export` as an agent evidence-collection fallback"));
+  assert.doesNotMatch(bundlingRefText, /query --id <uuid> --summary --include-tools --full/);
   const toolsDocText = fs.readFileSync(path.join(repoRoot, "docs/tools.md"), "utf8");
   assert.ok(toolsDocText.includes("The JSON `clamped` flag is also set when a query matches more steps than `--limit`"));
-  assert.ok(toolsDocText.includes("Set `--limit` to at least the `matchedCount` in the JSON, and narrow the range with `--start <step>` so the export stays small."));
+  assert.ok(toolsDocText.includes("Prefer `--last-turns 1` (or an explicit closing `step <N>`); if you use `--limit`, set `--limit` to at least the `matchedCount` in the JSON and narrow the range with `--start <step>` so the export stays small."));
+  assert.ok(toolsDocText.includes("Do not use `agy-context transcript export --user-export` as an agent collection fallback"));
   assert.ok(rolesDocText.includes("- Workers in restricted child sessions cannot edit the guard's own files, and edits to the transcript CLI source (`lib/transcript-core.mjs`, `bin/agy-context.mjs`) ask the user to confirm."));
   const changelogText = fs.readFileSync(path.join(repoRoot, "CHANGELOG.md"), "utf8");
   const v013Section = changelogText.slice(changelogText.indexOf("## [0.1.3]"), changelogText.indexOf("## [0.1.2]"));
