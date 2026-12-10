@@ -57,7 +57,7 @@ Reload Antigravity Desktop IDE after setup finishes so the lazy MCP planning too
 
 ## Optional companion: Agy-Context-Saver
 
-`Agy-Squad` runs 100% standalone with native Antigravity. Pairing it with optional [Agy-Context-Saver](https://paragon-ux.github.io/Agy-Context-Saver/) (`2.2.2+`) compounds quota savings: `Agy-Context-Saver` bounds what each agent reads and logs per tool call, while `Agy-Squad` stops multiple agents from duplicating file scopes, flooding the shared board, or fabricating results:
+`Agy-Squad` runs 100% standalone with native Antigravity. Pairing it with optional [Agy-Context-Saver](https://paragon-ux.github.io/Agy-Context-Saver/) (`2.2.2+`, `2.3.0+` recommended) compounds quota savings: `Agy-Context-Saver` bounds what each agent reads and logs per tool call, while `Agy-Squad` stops multiple agents from duplicating file scopes, flooding the shared board, or fabricating results:
 
 - Compresses noisy build and test logs through `RTK`, keeps `read_file` calls bounded to line slices, and blocks `/swarm` timer-polling loops
 - Governs child transcript access across 5 permission tiers and isolates cold reviewers from parent or teammate chats while preserving each agent's own memory across context compactions ([Companion transcript access](skills/swarm-governance.md#companion-transcript-access-and-wave-3-audits))

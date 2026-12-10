@@ -10,7 +10,7 @@ Unstructured multi-agent runs in Google Antigravity burn subscription quota fast
 
 ## Quickstart
 
-Requires Node.js 22+ and Google Antigravity Desktop IDE or CLI (`agy`). `Agy-Squad` runs standalone, or pairs with optional [Agy-Context-Saver](https://paragon-ux.github.io/Agy-Context-Saver/) (`2.2.2+`): `Agy-Context-Saver` bounds what each agent reads and logs per tool call, while `Agy-Squad` stops multiple agents from duplicating file scopes, flooding the shared board, or fabricating results.
+Requires Node.js 22+ and Google Antigravity Desktop IDE or CLI (`agy`). `Agy-Squad` runs standalone, or pairs with optional [Agy-Context-Saver](https://paragon-ux.github.io/Agy-Context-Saver/) (`2.2.2+`, `2.3.0+` recommended for cross-session search, enriched cohort health, caller pointers, and bounded `analyze`): `Agy-Context-Saver` bounds what each agent reads and logs per tool call, while `Agy-Squad` stops multiple agents from duplicating file scopes, flooding the shared board, or fabricating results.
 
 ```bash
 # Install the plugin, skills, lazy MCP planning tools (0 B idle schema cost), and agy-squad CLI

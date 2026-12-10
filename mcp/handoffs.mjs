@@ -1645,7 +1645,7 @@ function restrictiveTranscriptPolicyError(homeDir = os.homedir(), explicitHomeOv
       : path.join(effectiveHome, ".local", "state");
     stateDirs.push(path.join(stateHome, "agy-context-saver"));
   }
-  const restriction = "A restrictive Agy-Context-Saver transcript policy is active. Direct transcript extraction is disabled; run 'agy-context transcript query --id <uuid> --roles assistant --mode full --field content --limit 5 --full --json --out <json>' and pass --transcript-json <slot>=<json>.";
+  const restriction = "A restrictive Agy-Context-Saver transcript policy is active. Direct transcript extraction is disabled; run 'agy-context transcript query --id <uuid> --roles assistant --mode full --last-turns 1 --include-tools --full --json --out <json>' (or 'agy-context transcript step <closingStep> --id <uuid> --field all --full --json --out <json>') and pass --transcript-json <slot>=<json>.";
   const nativeId = process.env.ANTIGRAVITY_CONVERSATION_ID?.trim();
   const legacyId = process.env.GEMINI_CONVERSATION_ID?.trim();
   const callerId = nativeId || legacyId;
@@ -1930,7 +1930,8 @@ function extractAcsJsonReport(root, rawFilePath, verifiedDirs) {
   let conversationId = typeof parsed?.convId === "string" ? parsed.convId : null;
   const records = typeof parsed?.data === "string" ? [parsed]
     : Array.isArray(parsed?.items) ? parsed.items
-    : Array.isArray(parsed?.steps) ? parsed.steps : [];
+    : Array.isArray(parsed?.steps) ? parsed.steps
+    : isPlainObject(parsed?.step) ? [parsed] : [];
   if (records.some(r => r?.clamped === true || r?.step?.clamped === true || isLineSlicedObj(r) || isLineSlicedObj(r?.step))) {
     throw new Error(`Agy-Context-Saver transcript JSON batch entry is line-sliced or clamped: ${rawFilePath}`);
   }
@@ -1956,7 +1957,7 @@ function extractAcsJsonReport(root, rawFilePath, verifiedDirs) {
   if (Object.hasOwn(record, "truncated_fields") || Object.hasOwn(item, "truncated_fields")) {
     throw new Error(`Agy-Context-Saver transcript JSON selected item has truncated_fields: ${rawFilePath}`);
   }
-  const rawStepIndex = Number(projected ? record.stepIndex : item.step_index);
+  const rawStepIndex = Number(projected ? record.stepIndex : (item.step_index ?? record.stepIndex));
   const stepIndex = Number.isFinite(rawStepIndex) ? rawStepIndex : null;
   const bytes = Buffer.byteLength(content, "utf8");
   if (bytes > TRANSCRIPT_REPORT_LIMIT_BYTES) throw new Error(`Agy-Context-Saver transcript report exceeds the 128 KiB ceiling: ${rawFilePath}`);

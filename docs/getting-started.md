@@ -9,7 +9,7 @@
 | Operating system | Linux, macOS, or Windows (Node 22/24 CI matrix; live `agy` verified on Linux/WSL2) | `node -p "process.platform + ' ' + process.arch"` |
 | Node.js | `>= 22.0.0` (22 and 24 tested in CI) | `node --version` |
 | Antigravity | Desktop IDE or CLI (`agy`) with `/swarm` or `invoke_subagent` | `agy --version` |
-| Agy-Context-Saver (optional) | `>= 2.2.2` recommended (optional; adds `RTK` log compression and file/transcript guards) | `agy-context status` |
+| Agy-Context-Saver (optional) | `>= 2.2.2` supported (`>= 2.3.0` recommended; optional, adds `RTK` log compression, file/transcript guards, and bounded forensic CLI) | `agy-context status` |
 
 ---
 

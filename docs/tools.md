@@ -159,24 +159,28 @@ agy-squad collect --plan scratch/plan.json --handoffs scratch/handoffs.json \
   --id-map security=<security-uuid> --id-map performance=<performance-uuid>
 ```
 
-Before reading raw `transcript_full.jsonl`, `agy-squad collect` inspects `Agy-Context-Saver` state (`transcript-access.json` and `agy-session-<id>.json` `lineageVersion` `2`/`3` snapshots via `ANTIGRAVITY_CONVERSATION_ID` / `GEMINI_CONVERSATION_ID`) and fails closed when a restrictive policy (`self-only`, `deny`, or `allowlist`) is active. Under restrictive policies, export an unclamped, non-truncated, unsliced JSON transcript via `agy-context transcript query` and pass `--transcript-json <slot=json>`. `collect` rejects closing turns that executed tools (`tool_calls`); passing `--field content` (matching the CLI's remediation prompt) works cleanly, and passing `--include-tools` without `--field` is also welcomed because an empty tool list proves the closing turn ran zero tools:
+Before reading raw `transcript_full.jsonl`, `agy-squad collect` inspects `Agy-Context-Saver` state (`transcript-access.json` and `agy-session-<id>.json` `lineageVersion` `2`/`3` snapshots via `ANTIGRAVITY_CONVERSATION_ID` / `GEMINI_CONVERSATION_ID`) and fails closed when a restrictive policy (`self-only`, `deny`, or `allowlist`) is active. Under restrictive policies, export an unclamped, non-truncated, unsliced JSON transcript via `agy-context transcript` and pass `--transcript-json <slot=json>`. `collect` rejects closing turns that executed tools (`tool_calls`); prefer `--last-turns 1 --include-tools` (matching the CLI's remediation prompt) or single-step `step <closing-step> --field all` so the export stays unclamped and retains empty tool metadata proving the closing turn ran zero tools (authorized `--field content` projections remain supported for backward compatibility):
 
 ```bash
-# Option A: content-projected export (matches agy-squad collect's built-in error hint)
+# Option A: unclamped last-turn export with tool metadata (matches agy-squad collect's built-in error hint)
 agy-context transcript query --id <worker-uuid> --roles assistant --mode full \
-  --field content --limit 5 --full --json --out scratch/worker-transcript.json
+  --last-turns 1 --include-tools --full --json --out scratch/worker-transcript.json
 
-# Option B: full metadata export (also verifies 0 tool calls on the closing turn)
+# Option B: exact closing-step extraction with full step metadata
+agy-context transcript step <closing-step> --id <worker-uuid> --field all \
+  --full --json --out scratch/worker-transcript.json
+
+# Option C: backward-compatible content-only projection
 agy-context transcript query --id <worker-uuid> --roles assistant --mode full \
-  --include-tools --limit 5 --full --json --out scratch/worker-transcript.json
+  --field content --last-turns 1 --full --json --out scratch/worker-transcript.json
 
 agy-squad collect --plan scratch/plan.json --handoffs scratch/handoffs.json \
   --transcript-json scratch/agy-squad/squad-<id>/specialist-1/report.md=scratch/worker-transcript.json
 ```
 
-The JSON `clamped` flag is also set when a query matches more steps than `--limit`, not only when output is cut for size, and `agy-squad collect` rejects a clamped export. Set `--limit` to at least the `matchedCount` in the JSON, and narrow the range with `--start <step>` so the export stays small.
+The JSON `clamped` flag is also set when a query matches more steps than `--limit`, not only when output is cut for size, and `agy-squad collect` rejects a clamped export. Prefer `--last-turns 1` (or an explicit closing `step <N>`); if you use `--limit`, set `--limit` to at least the `matchedCount` in the JSON and narrow the range with `--start <step>` so the export stays small.
 
-When `[agy-transcript-access: self-only]` or `deny` isolates child sessions during a multi-agent run, keep Wave 3 integrity auditing unblocked by running `agy-context transcript access --mode allowlist --allow @audit-*` or generating a secret-redacted trace index from the parent session with `agy-context transcript export --parent <parent-uuid> --sanitized`.
+When `[agy-transcript-access: self-only]` or `deny` isolates child sessions during a multi-agent run, keep Wave 3 integrity auditing unblocked by running `agy-context transcript access --mode allowlist --allow @audit-*` or generating a secret-redacted trace index from the parent session with `agy-context transcript export --parent <parent-uuid> --sanitized`. Do not use `agy-context transcript export --user-export` as an agent collection fallback; `--user-export` is strictly for explicitly requested user archives.
 
 ### Hot-swapping leads and squads
 

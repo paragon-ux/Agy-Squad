@@ -7,18 +7,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
-### Changed
-
-- Updated integrity auditor briefs and governance references to match Agy-Context-Saver pipe filtering (`< 10 KiB` inline), direct `read_file` inspection on `10-45 KiB` `output.txt` spills, `> 45 KiB` `--out` usage on `query`/`read`/`step`, clamped export handling, and child-session edit limits.
-
-## [0.2.4] - 2026-12-03
+## [0.2.4] - 2026-12-09
 
 ### Changed
+- Modernized integrity auditor briefs and governance references for bounded `Agy-Context-Saver` transcript retrieval (`list --parent --lineage`, `health --parent`/`--id`, inline `query --summary --include-tools` and `--roles error`, batched `step <N,M> --field ...`, `read --last-turns`, and bounded `analyze --jq`, omitting bare `--full` without a `< 10 KiB` read-only pipe or `--out`), while preserving standalone native JSONL inspection, direct `read_file` inspection on `10-45 KiB` `output.txt` spills, child-session edit limits, and the distinction between agent-safe `--sanitized` exports and user-only `--user-export` archives.
+- Updated `agy-squad collect` restrictive-policy remediation hints and documentation to recommend unclamped tool-metadata-preserving exports (`query --last-turns 1 --include-tools --full --json --out` or `step <closingStep> --field all --full --json --out`) while preserving backward compatibility with `--field content` projections, and aligned companion version guidance to support `Agy-Context-Saver` `2.2.2+` with `2.3.0+` recommended.
 - Moved the four shipped user-facing skills (`pr-review`, `full-review`, `day-one-review`, and `swarm-governance`) into the root `skills/` directory alongside `.agents/skills.json`, while keeping maintainer-only `self-diagnosis` and `platform-fit` under `.agents/skills/`, so `agy plugin install` and `agy plugin list` discover every shipped skill directly without running `agy-squad setup` first.
 - Added a portable `mcp_config.json` at the repository root using `"command": "node"` and `"args": ["${PLUGIN_ROOT}/mcp/index.js"]`. During `agy-squad setup`, the installer keeps that portable configuration when Node.js `>= 22` is available on GUI and shell paths, falling back to a local Node `>= 22` launcher only when needed.
 - Declared explicit `tools: [read_file, search_web, send_message]` and `inheritMcp: false` on `agents/agy-squad-readonly.md`, replaced cross-skill `SKILL.md` links with slash-command names, and added the `$schema` URL in `plugin.json` plus extra border padding in `assets/logo.svg`.
 
 ### Fixed
+- `agy-squad collect --transcript-json` now accepts single-step `agy-context transcript step <N> --field all --full --json` outputs (`{ step: { ... } }`) in addition to `query` (`items[]`), batch `step` (`steps[]`), and `--field content` (`data`) projections while preserving standalone zero-tool, truncation, clamping, and provenance checks.
 - `agy-squad setup` links `skills/` as a directory in a Git checkout and copies it in package installs. Setup can repair legacy skill layouts from an installed copy. `status` and `--check` verify shipped docs. Setup writes `config.json` only to re-enable an explicitly disabled entry, preserves existing user config modes, and creates backups with `0600` permissions on POSIX.
 
 ## [0.2.3] - 2026-12-01

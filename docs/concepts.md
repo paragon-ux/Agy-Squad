@@ -65,7 +65,7 @@ The SHA-256 verification archive written alongside `lead/report.md` by `agy-squa
 Antigravity's event-driven notification when a background task, subagent, or `/swarm` `@mention` completes, removing the need for status-polling loops.
 
 ### RTK and optional `Agy-Context-Saver`
-[Agy-Context-Saver](https://paragon-ux.github.io/Agy-Context-Saver/) (`2.2.2+` recommended) is an optional companion plugin that pairs with `RTK` (`>= 1.1.0`) to compress noisy test/build logs, bound large `read_file` calls, and govern child transcript access. Neither is required for standalone `Agy-Squad` runs.
+[Agy-Context-Saver](https://paragon-ux.github.io/Agy-Context-Saver/) (`2.2.2+` supported, `2.3.0+` recommended) is an optional companion plugin that pairs with `RTK` (`>= 1.1.0`) to compress noisy test/build logs, bound large `read_file` calls, and govern child transcript access. Neither is required for standalone `Agy-Squad` runs.
 
 ### Harness efficiency skills (`self-diagnosis` & `platform-fit`)
 Two skills in `Agy-Squad` source checkouts (usable by anyone who clones or forks the repo; omitted from npm installs to keep unrelated workspaces uncluttered) dedicated to shrinking the harness's own token footprint and turn counts: [`self-diagnosis`](skills/self-diagnosis.md) profiles skill token budgets, links, and compiled prompt/MCP byte caps (`diagnose.mjs` + 3-squad efficiency audits), and [`platform-fit`](skills/platform-fit.md) benchmarks `Agy-Squad` cold against native Antigravity surfaces to cut overhead and friction.
