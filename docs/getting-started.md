@@ -9,7 +9,7 @@
 | Operating system | Linux, macOS, or Windows (Node 22/24 CI matrix; live `agy` verified on Linux/WSL2) | `node -p "process.platform + ' ' + process.arch"` |
 | Node.js | `>= 22.0.0` (22 and 24 tested in CI) | `node --version` |
 | Antigravity | Desktop IDE or CLI (`agy`) with `/swarm` or `invoke_subagent` | `agy --version` |
-| Agy-Context-Saver (optional) | `>= 2.2.2` supported (`>= 2.3.0` recommended; optional, adds `RTK` log compression, file/transcript guards, and bounded forensic CLI) | `agy-context status` |
+| Agy-Context-Saver (optional) | `>= 2.2.2` supported (`>= 2.3.0` recommended; optional, adds `RTK` CLI log compression, file/transcript guards, and bounded forensic CLI) | `agy-context status` |
 
 ---
 
@@ -40,8 +40,6 @@ If `agy-squad status` reports `command not found`, add `~/.gemini/antigravity/bi
 
 ### Source checkout and harness efficiency skills (optional)
 
-After setup from a checkout, `agy plugin list` can omit linked skills from its component summary. The Antigravity app loads them from the plugin, and `agy plugin validate --strict ~/.gemini/config/plugins/agy-squad` shows the installed skill count.
-
 Cloning the repository gives anyone access to the self-optimizing harness efficiency skills ([`self-diagnosis`](skills/self-diagnosis.md) and [`platform-fit`](skills/platform-fit.md)), the test suites, and the optional `zensical==0.0.74` docs site (`python3 -m zensical build --clean --strict`):
 
 ```bash
@@ -52,6 +50,8 @@ npm run preflight
 npm test
 npm run verify:package
 ```
+
+After setup from a checkout, `agy plugin list` can omit linked skills from its component summary. Antigravity loads them from the plugin, and `agy plugin validate --strict ~/.gemini/config/plugins/agy-squad` shows the installed skill count.
 
 ### Uninstall and backup restore
 
@@ -107,8 +107,8 @@ In everyday sessions, you do not need to write manifest JSON files or run CLI co
 3. The squad lead (or coordinator in flat runs) spot-checks the cited `file:line` locations and writes `lead/report.md`, an independent auditor checks worker transcripts to confirm tools actually ran, and `agy-squad finalize` seals SHA-256 digests into `lead/report.sources.json` (for zero-write `agy-squad-readonly` subagent cohorts, see [Pathway 1 in Core workflows](core-workflows.md#pathway-1-read-only-subagent-cohorts-and-transcript-collection)).
 4. The coordinator delivers your synthesized report, cleans up temporary `scratch/` files, and stops all workers and child processes ([Stopping agents](stopping-agents.md)).
 
-> [!NOTE]
-> When a `/swarm` run launches on Turn 1 and opens the Swarm UI pill (`open_board`), Antigravity Desktop IDE may display `"waiting for my reply"` or `"waiting for user reply"` while workers run in the background. You do not need to send a reply; native Reactive Wakeup wakes the coordinator automatically as soon as workers post `@coordinator` receipts.
+!!! note
+    When a `/swarm` run launches on Turn 1 and opens the Swarm UI pill (`open_board`), Antigravity Desktop IDE may display `"waiting for my reply"` or `"waiting for user reply"` while workers run in the background. You do not need to send a reply; native Reactive Wakeup wakes the coordinator automatically as soon as workers post `@coordinator` receipts.
 
 ---
 
@@ -120,8 +120,8 @@ When scripting CI pipelines or custom orchestrators, you can run `agy-squad` sub
 
 ### Generate a `/swarm` plan, audit, and proof bundle
 
-> [!TIP]
-> Add `scratch/` to your repository's `.gitignore` (or `.git/info/exclude`) before running cohorts so temporary `scratch/agy-squad/` reports stay untracked.
+!!! tip
+    Add `scratch/` to your repository's `.gitignore` (or `.git/info/exclude`) before running cohorts so temporary `scratch/agy-squad/` reports stay untracked.
 
 ```bash
 # 1. Plan a read-only /swarm cohort in any repository and save the plan JSON atomically
@@ -165,7 +165,7 @@ agy-squad plan --manifest swarm-manifest.json --mode swarm
 
 ### Manual workspace MCP registration (optional)
 
-If you skip `agy-squad setup`, you can register the MCP server manually in `.agents/mcp_config.json` with `"eager": false` so idle chats keep `0 B` of tool-schema cost:
+If you skip `agy-squad setup`, you can register the MCP server manually in `.agents/mcp_config.json` (Antigravity loads MCP tools lazily by default, keeping idle chats at `0 B` of tool-schema cost without extra per-tool flags):
 
 ```json
 {
@@ -175,10 +175,6 @@ If you skip `agy-squad setup`, you can register the MCP server manually in `.age
       "args": ["/absolute/path/to/Agy-Squad/mcp/index.js"],
       "env": {
         "AGY_SQUAD_WORKSPACE": "/absolute/path/to/workspace"
-      },
-      "tools": {
-        "dispatch_squad": { "eager": false },
-        "squad_planner": { "eager": false }
       }
     }
   }
@@ -194,7 +190,7 @@ If you skip `agy-squad setup`, you can register the MCP server manually in `.age
 | **Native `/swarm` alone** | You want open-ended collaboration on the shared board without formal gates | You want disjoint scopes, worktree report collection before `kill`, `< 500 B` receipts, and SHA-256 bundles |
 | **Antigravity `/boost`** | You are fixing a bug or building a feature in one area (`<= 6-8` files) | You are splitting a review or change across multiple subsystems |
 | **Antigravity `run_workflow`** | You are fanning out a scripted batch job (`10-50+` items) returning JSON | You want completed reports preserved if one worker fails, or transcript audits |
-| **Antigravity `/teamwork`** | You want a long autonomous multi-milestone campaign | You want fast 2-to-4 worker cohorts, `< 500 B` wakeups, and `v1.5.0` review tables ([Benchmarks](benchmarks.md)) |
+| **Antigravity `/teamwork`** | You want a long autonomous multi-milestone campaign | You want fast 2-to-4 worker cohorts, `< 500 B` wakeups, and [PR Review Standard `v1.5.0`](skills/pr-review.md) review tables ([Benchmarks](benchmarks.md)) |
 | **Native `invoke_subagent`** | You need 1 to 3 quick read-only `research` lookups | You want manifest scopes, local report slots, and bundle verification |
 
 ---

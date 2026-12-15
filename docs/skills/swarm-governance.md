@@ -36,8 +36,8 @@ Include `swarm-governance` in your `/swarm` prompt alongside a review skill or c
 - Launch Wave 1 specialists from `scratch/plan.wave1.json` via `swarm{action: "add"}`, emit `open_board` on launch and resume turns, and wait with `swarm_wait` (no polling timers).
 - In layered or mixed cohorts, collect isolated `share` or `branch` reports after specialist `READY` receipts arrive (`agy-squad collect --plan scratch/plan.json --handoffs scratch/handoffs.json`), merge writable worker diffs, and spawn Wave 2 domain leads from `scratch/plan.wave2.json` so leads cite-check finished report slots instead of re-reading the repository.
 
-> [!NOTE]
-> Right after Turn 1 emits `open_board`, Antigravity Desktop IDE may display `"waiting for user reply"` while `/swarm` workers run in the background. Leave the chat idle; native Reactive Wakeup wakes the coordinator automatically when workers post `@coordinator` receipts.
+!!! note
+    Right after Turn 1 emits `open_board`, Antigravity Desktop IDE may display `"waiting for user reply"` while `/swarm` workers run in the background. Leave the chat idle; native Reactive Wakeup wakes the coordinator automatically when workers post `@coordinator` receipts.
 
 ### Stage 2: Slot reports, digest, and Wave 3 integrity audit
 - Each specialist writes `scratch/agy-squad/squad-<id>/specialist-<N>/report.md` and posts one single-line `<= 500` B receipt (`@coordinator READY <slot> -- <observation>`, prefixed with `wt="<abs-worktree-root>" ` under `share` or `branch`).

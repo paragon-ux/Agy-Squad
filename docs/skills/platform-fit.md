@@ -1,7 +1,7 @@
 # `platform-fit`: Cold Native Benchmark and Root-Cause Optimization (Standard v1.0.0)
 
-> [!NOTE]
-> `platform-fit` runs inside an `Agy-Squad` source checkout or fork (`package.json` with `"name": "agy-squad"`). Setup excludes it from published npm tarballs so unrelated consumer repositories stay uncluttered. To review or govern an external project, use [`pr-review`](pr-review.md), [`full-review`](full-review.md), [`day-one-review`](day-one-review.md), or [`swarm-governance`](swarm-governance.md).
+!!! note
+    `platform-fit` runs inside an `Agy-Squad` source checkout or fork (`package.json` with `"name": "agy-squad"`). Setup excludes it from published npm tarballs so unrelated consumer repositories stay uncluttered. To review or govern an external project, use [`pr-review`](pr-review.md), [`full-review`](full-review.md), [`day-one-review`](day-one-review.md), or [`swarm-governance`](swarm-governance.md).
 
 `platform-fit` audits and optimizes `Agy-Squad` cold against native Google Antigravity primitives (`/swarm`, `/teamwork`, `/boost`, `invoke_subagent`, `run_workflow`, plugins, and hooks) under Platform-Fit Standard `v1.0.0` before [`self-diagnosis`](self-diagnosis.md) or [`day-one-review`](day-one-review.md).
 
@@ -41,7 +41,7 @@
   - `REALIGN AGAINST NATIVE`: any open `P0`/`P1` or blocking `Section 8` drag leaving `Agy-Squad` slower or more fragile than native Antigravity.
 
 ### Stage 3: Auto-fix P0 to P3 and pause only on Section 8
-- Checkpoint git state, serialize shared skill or contract edits through one coding subagent (because plugin skills symlink live to `.agents/skills`), and fix concrete non-breaking `P0` to `P3` items automatically.
+- Checkpoint git state, serialize shared skill or contract edits through one coding subagent (because plugin skills symlink live to `skills/`, while checkout-only maintainer skills live in `.agents/skills/`), and fix concrete non-breaking `P0` to `P3` items automatically.
 - Pause for human input only on `Section 8` architecture, contract, benchmark, or last-resort cut decisions.
 - Replace incremental prompt patches with a deterministic check, stage gate, or host-enforced primitive if any ID remains `Open` in `r3`.
 - Resume only interrupted workers via `manage_subagents(Action='list')` on interruption, and run `diagnose.mjs --json`, `npm test`, `npm run verify:package`, and `node scripts/release-preflight.mjs` before confirming the target tier.

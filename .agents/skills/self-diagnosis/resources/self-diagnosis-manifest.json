@@ -100,6 +100,7 @@
             "tests/test-verdicts-and-pivot.mjs",
             "tests/test-dispatch.mjs",
             "tests/test-planner.mjs",
+            "tests/test-readonly-subagent.mjs",
             "tests/test-handoffs.mjs",
             "tests/test-run.mjs",
             "tests/test-server.mjs",
