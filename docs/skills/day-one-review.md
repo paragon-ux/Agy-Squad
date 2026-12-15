@@ -8,8 +8,8 @@ Use `day-one-review` to test a repository cold as a first-time user installing a
 | Governing standard | [PR Review Standard v1.5.0](https://github.com/paragon-ux/Agy-Squad/blob/main/skills/pr-review/references/pr-review-standard.md) |
 | Role map and closure gate | [Roles, skill workflows, and runtime closure](../roles-and-workflows.md) |
 
-> [!IMPORTANT]
-> Multi-round and full-launch-gate runs **edit repository files automatically** in Stage 3 to fix confirmed defects. Commit or stash uncommitted work first, or pass `single-round` in your prompt for a strictly read-only audit.
+!!! warning "Important"
+    Multi-round and full-launch-gate runs **edit repository files automatically** in Stage 3 to fix confirmed defects. Commit or stash uncommitted work first, or pass `single-round` in your prompt for a strictly read-only audit.
 
 ## Run in Antigravity chat
 

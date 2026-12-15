@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 860 192" width="860" height="192" style="max-width:100%;height:auto" role="img" aria-labelledby="t4-title t4-desc">
   <title id="t4-title">Tier 4: Isolated Worktree Rescue, Wave Cite-Check, and Clean 4-Check Exit</title>
-  <desc id="t4-desc">Three-lane workspace graph: share and branch git worktrees merge into Rescue Reports before swarm kill, while shared inherit (with 0-token Swarm UI at launch) routes directly into Wave Cite-Check, URL check, and 2-phase safe prune before a verified 4-check workspace exit.</desc>
+  <desc id="t4-desc">Three-lane workspace graph with 0-token Swarm UI across all modes: share and branch git worktrees merge into Rescue Reports before swarm kill, while shared inherit routes directly into Wave Cite-Check, URL check, and 2-phase safe prune before a verified 4-check workspace exit.</desc>
   <style>
     :root {
       --font: -apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans", Helvetica, Arial, sans-serif;
@@ -46,14 +46,16 @@
   </style>
 
   <rect x="0.75" y="0.75" width="858.5" height="190.5" rx="12" fill="var(--bg)" stroke="var(--border)" stroke-width="1.25"/>
-  <text class="sec" x="28" y="30">WORKTREE RESCUE, 0-TOKEN UI, WAVE CITE-CHECK &amp; 4-CHECK CLOSURE</text>
+  <text class="sec" x="28" y="30">WORKTREE RESCUE, WAVE CITE-CHECK &amp; 4-CHECK CLOSURE</text>
+  <rect x="676" y="14" width="160" height="22" rx="11" fill="var(--accent-soft)" stroke="var(--accent-border)" stroke-width="1"/>
+  <text class="sub" x="756" y="29" style="fill:var(--accent);font-weight:600">0-token UI (all modes)</text>
 
-  <!-- Lane 1: inherit (shared workspace + 0-token Swarm UI at launch; bypasses pre-kill worktree rescue) -->
+  <!-- Lane 1: inherit (shared workspace; bypasses pre-kill worktree rescue) -->
   <path d="M38,64 L448,64 C466,64 470,94 478,94" fill="none" stroke="var(--accent)" stroke-width="2"/>
   <polygon points="486,94 477,89.5 477,98.5" fill="var(--accent)"/>
   <circle cx="42" cy="64" r="4.5" fill="var(--accent)"/>
   <circle cx="204" cy="64" r="4.5" fill="var(--accent)"/>
-  <text class="lane" x="60" y="58" style="fill:var(--accent)">inherit (0-token UI)</text>
+  <text class="lane" x="60" y="58" style="fill:var(--accent)">inherit workspace</text>
 
   <!-- Lanes 2 and 3: isolated share and branch worktrees rescued before swarm kill -->
   <path d="M38,118 L296,118" fill="none" stroke="var(--purple)" stroke-width="2"/>

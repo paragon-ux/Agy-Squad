@@ -2,9 +2,21 @@
 
 Use `full-review` to audit a whole repository, subsystem, log bundle, or commit history, or to answer an architectural **Direction decision** (merge vs. rework, option selection, sequencing) under [PR Review Standard v1.5.0](https://github.com/paragon-ux/Agy-Squad/blob/main/skills/pr-review/references/pr-review-standard.md).
 
-- **Source skill:** [`skills/full-review/SKILL.md`](https://github.com/paragon-ux/Agy-Squad/blob/main/skills/full-review/SKILL.md)
-- **References:** [`evidence-intake.md`](https://github.com/paragon-ux/Agy-Squad/blob/main/skills/full-review/references/evidence-intake.md), [`report-template.md`](https://github.com/paragon-ux/Agy-Squad/blob/main/skills/full-review/references/report-template.md), [`review-roles.md`](https://github.com/paragon-ux/Agy-Squad/blob/main/skills/full-review/references/review-roles.md)
-- **Role map & closure gate:** [Roles, skill workflows, and runtime closure](../roles-and-workflows.md)
+| Reference | Location |
+| --- | --- |
+| Source skill | [`skills/full-review/SKILL.md`](https://github.com/paragon-ux/Agy-Squad/blob/main/skills/full-review/SKILL.md) |
+| References | [`evidence-intake.md`](https://github.com/paragon-ux/Agy-Squad/blob/main/skills/full-review/references/evidence-intake.md), [`report-template.md`](https://github.com/paragon-ux/Agy-Squad/blob/main/skills/full-review/references/report-template.md), [`review-roles.md`](https://github.com/paragon-ux/Agy-Squad/blob/main/skills/full-review/references/review-roles.md) |
+| Role map and closure gate | [Roles, skill workflows, and runtime closure](../roles-and-workflows.md) |
+
+## Run in Antigravity chat
+
+```text
+# Whole-subsystem audit or architectural direction decision
+/full-review Decide whether to split src/auth into token and session modules
+
+# Multi-area repository audit split across governed /swarm specialists
+/swarm Use swarm-governance and /full-review to audit security, MCP, and CLI boundaries
+```
 
 ## When to use `full-review`
 

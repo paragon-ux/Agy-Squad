@@ -2,8 +2,8 @@
 
 This directory holds the fixture, dispatch manifest, offline consistency check, and recorded session telemetry for two sequential head-to-head audits on the six-defect event-relay fixture:
 
-1. **November 15, 2026 Matched-`High` Retest (current Phase 2 path):** Native `/swarm` + **Agy-Context-Saver 2.0.1 (`rtk 1.1.0`)** vs. **Antigravity `/teamwork` (`[skip-interview]` control)**, pinned to `Gemini 4 Hydrogen (High)` on all parents and child workers.
-2. **November 8, 2026 Historical Baseline (retired Phase 1 path):** `agy-squad run --launch` + **Agy-Context-Saver 1.8.1 (`rtk 0.51.0`)** vs. **Antigravity `/teamwork` (`[skip-interview]` control)**.
+1. **November 15, 2026 Matched-`High` Retest (current native `/swarm` path):** Native `/swarm` + **Agy-Context-Saver 2.0.1 (`rtk 1.1.0`)** vs. **Antigravity `/teamwork` (`[skip-interview]` control)**, pinned to `Gemini 4 Hydrogen (High)` on all parents and child workers.
+2. **November 8, 2026 Historical Baseline (retired PTY launcher):** `agy-squad run --launch` + **Agy-Context-Saver 1.8.1 (`rtk 0.51.0`)** vs. **Antigravity `/teamwork` (`[skip-interview]` control)**.
 
 See [docs/benchmarks.md](../../docs/benchmarks.md) for the canonical comparison tables and architectural breakdown.
 
@@ -11,14 +11,14 @@ See [docs/benchmarks.md](../../docs/benchmarks.md) for the canonical comparison 
 
 Both systems coordinate multi-agent work inside Antigravity using different orchestration models:
 
-- **Agy-Squad + Agy-Context-Saver (`2.0.1+`)** compiles a scoped cohort via `squad_planner` (`agy-squad plan`), runs child shell commands through `RTK` (`rtk >= 1.1.0`), caps every child board/message handoff at `500` UTF-8 bytes (`Pointer-Over-Wire`), pairs an independent flat Integrity Auditor (`audit-<id>`) with `agy-squad digest` / `bundle` / `verify` SHA-256 digests (`4c28db49...` / `ad876bd4...`), and prunes loose specialist reports under an explicit teardown contract.
+- **Agy-Squad + Agy-Context-Saver (`2.2.2+`, `2.3.0+` recommended; `2.0.1` recorded on Nov 15)** compiles a scoped cohort via `squad_planner` (`agy-squad plan`), runs child shell commands through `RTK` (`rtk >= 1.1.0`), caps every child board/message handoff at `500` UTF-8 bytes (`Pointer-Over-Wire`), pairs an independent flat Integrity Auditor (`audit-<id>`) with `agy-squad bundle-init --digest` / `bundle` / `verify` SHA-256 digests (`4c28db49...` / `ad876bd4...`), and prunes loose specialist reports under an explicit teardown contract.
 - **Antigravity `/teamwork` (`TypeName: "teamwork"`)** delegates an open-ended task through a wrapper/Sentinel agent, an internal orchestrator, exploratory workers, quality reviewer/forensic auditor, and victory auditor.
 
 We built a two-domain event-relay fixture (`fixture/gateway/`, `fixture/worker/`, and `fixture/config.json`) whose unit tests pass on mocked happy-path inputs while containing six `P1` and `P2` security, state-drift, data-loss, and cross-domain contract bugs.
 
 ## Matched-`High` retest summary (November 15, 2026)
 
-With both arms pinned to `Gemini 4 Hydrogen (High)` on parents and all child workers, both caught all six planted defect categories (`6 / 6`), with **Agy-Squad reporting `21` unique defects (`10 P1`, `11 P2`) vs. `16` (`8 P1`, `8 P2`)** (where `/teamwork` Sentinel `0d03a8bb` fabricated code snippets/symbol names that passed `/teamwork`'s own `Victory Auditor` and had to be caught and fixed by the parent session in Steps 11–17). Counting **all sessions end-to-end (`parent + child workers`)**, **Agy-Squad `/swarm`** finished in **`6m 30s` (`390s`) vs. `22m 41s` (`1,361s`, `3.49x` faster)**, used **`4` vs. `9` total sessions** (`3` vs. `8` child workers), executed **`178` vs. `655` steps** (`72.8%` reduction; `90` vs. `636` child-only), generated **`336.8 KB` (`183.6 KB` child-only) vs. `801.8 KB` (`773.7 KB` child-only)** of raw transcripts (`58.0%` smaller overall, `76.3%` smaller child-only), and sent **`1,629 B` (`5` notices; `647 B` handoffs) vs. `18,322 B` (`4` wakeups)** into the parent inbox (`91.1%` fewer wakeup bytes).
+With both arms pinned to `Gemini 4 Hydrogen (High)` on parents and all child workers, both caught all six planted defect categories (`6 / 6`), with **Agy-Squad reporting `21` unique defects (`10 P1`, `11 P2`) vs. `16` (`8 P1`, `8 P2`)** (where `/teamwork` Sentinel `0d03a8bb` fabricated code snippets/symbol names that passed `/teamwork`'s own `Victory Auditor` and had to be caught and fixed by the parent session in Steps 11-17). Counting **all sessions end-to-end (`parent + child workers`)**, **Agy-Squad `/swarm`** finished in **`6m 30s` (`390s`) vs. `22m 41s` (`1,361s`, `3.49x` faster)**, used **`4` vs. `9` total sessions** (`3` vs. `8` child workers), executed **`178` vs. `655` steps** (`72.8%` reduction; `90` vs. `636` child-only), generated **`336.8 KB` (`183.6 KB` child-only) vs. `801.8 KB` (`773.7 KB` child-only)** of raw transcripts (`58.0%` smaller overall, `76.3%` smaller child-only), and sent **`1,629 B` (`5` notices; `647 B` handoffs) vs. `18,322 B` (`4` wakeups)** into the parent inbox (`91.1%` fewer wakeup bytes).
 
 All per-agent metrics are stored in [`results/telemetry.json`](results/telemetry.json) (Nov 15 under `matchedHighRetest`; Nov 8 under top-level `arms`).
 
@@ -47,11 +47,11 @@ All per-agent metrics are stored in [`results/telemetry.json`](results/telemetry
 
 ## Historical baseline summary (November 8, 2026)
 
-In the initial Phase 1 (`agy-squad run --launch`) sequential audit on the same fixture (`Agy-Context-Saver 1.8.1`, `rtk 0.51.0`), both arms caught `6 / 6` planted defect categories (`18` vs. `25` items). **Agy-Squad** finished in **`6m 15s` (`375s`) vs. `26m 19s` (`1,579s`, `4.2x` faster)**, spawned **`3` vs. `8` subagents**, executed **`64` vs. `645` transcript steps** (`90.1%` fewer steps), generated **`148.2 KB` vs. `817.4 KB` of raw transcripts** (`81.9%` smaller), and sent **`1` wakeup (`249 B`) vs. `5` wakeups (`4,940 B`)** into the parent conversation (`95.0%` fewer parent bytes).
+In the initial legacy PTY (`agy-squad run --launch`) sequential audit on the same fixture (`Agy-Context-Saver 1.8.1`, `rtk 0.51.0`), both arms caught `6 / 6` planted defect categories (`18` vs. `25` items). **Agy-Squad** finished in **`6m 15s` (`375s`) vs. `26m 19s` (`1,579s`, `4.2x` faster)**, spawned **`3` vs. `8` subagents**, executed **`64` vs. `645` transcript steps** (`90.1%` fewer steps), generated **`148.2 KB` vs. `817.4 KB` of raw transcripts** (`81.9%` smaller), and sent **`1` wakeup (`249 B`) vs. `5` wakeups (`4,940 B`)** into the parent conversation (`95.0%` fewer parent bytes).
 
 Full metric rows and unit definitions live in [docs/benchmarks.md](../../docs/benchmarks.md).
 
-## Per-agent breakdown (November 8, 2026 Phase 1 baseline)
+## Per-agent breakdown (November 8, 2026 baseline)
 
 All per-agent metrics come from `agy-context-saver`'s `check_context_health` tool and are stored in [`results/telemetry.json`](results/telemetry.json).
 
@@ -100,8 +100,8 @@ Both arms reported `6 / 6` planted defect categories (`18` total items reported 
   Arm 1 dispatched from [`manifest.json`](manifest.json), which scopes one specialist to `gateway/` + `config.json` and a second specialist to `worker/` + `gateway.mjs` + `config.json`. Arm 2 ran native `/teamwork [skip-interview]` with the same objective and decomposed the task using its internal orchestrator.
 - **Timing boundaries:** `activeWallClockSeconds` measures elapsed seconds from initial invocation to final completion receipt in the parent conversation. `timeToFirstDelegationSeconds` measures elapsed seconds from invocation to the first child worker/subagent spawn.
 - **Verification and teardown contracts:**
-  - *November 15, 2026 Matched-`High` Retest (Phase 2 `/swarm` + flat `audit-ab-audit`):* Arm 1 compiled `ab_audit` (`flat` mode via `squad_planner`), ran `node bin/agy-squad.mjs digest`, spawned flat integrity auditor `audit-ab-audit` (`Integrity Verdict: CLEAN`, Evidence Digest `ad876bd489dede1cf60ba92348c7510fb059e3f5beeedab69de74815ca25d9af`), ran `bundle` & `verify` (Bundle SHA-256 `4c28db49fd34325b9ba13c054955f9ee40462cfa066e55df34d47f566efd9f04`), and pruned loose specialist reports, leaving `4` gitignored proof/lead files (`72,320 B`). Arm 2 invoked `8` `/teamwork` subagents (including `Quality Reviewer`, `Forensic Auditor`, and `Victory Auditor`) and retained `33` files (`183,670 B`) in `.agents/teamwork/`.
-  - *November 8, 2026 Baseline (retired Phase 1 `agy-squad run --launch`):* Arm 1 inspected fixture lines, wrote its synthesis report, and ran `node mcp/handoffs.mjs bundle`, `verify` (`20 ms`, SHA-256 `418d7ccbade0a14a5b2e165b706adf45275e7b20604df1dfe03c41a012abc945`), and `prune` (`0` untracked Git files remaining). Arm 2 ran `8` subagents (including `reviewer_1` and `auditor_1`) and left `41` untracked files (`207.9 KB`) in `.agents/teamwork/`.
+  - *November 15, 2026 Matched-`High` Retest (native `/swarm` + flat `audit-ab-audit`):* Arm 1 compiled `ab_audit` (`flat` mode via `squad_planner`), ran `node bin/agy-squad.mjs digest`, spawned flat integrity auditor `audit-ab-audit` (`Integrity Verdict: CLEAN`, Evidence Digest `ad876bd489dede1cf60ba92348c7510fb059e3f5beeedab69de74815ca25d9af`), ran `bundle` & `verify` (Bundle SHA-256 `4c28db49fd34325b9ba13c054955f9ee40462cfa066e55df34d47f566efd9f04`), and pruned loose specialist reports, leaving `4` gitignored proof/lead files (`72,320 B`). Arm 2 invoked `8` `/teamwork` subagents (including `Quality Reviewer`, `Forensic Auditor`, and `Victory Auditor`) and retained `33` files (`183,670 B`) in `.agents/teamwork/`.
+  - *November 8, 2026 Baseline (retired `agy-squad run --launch` PTY launcher):* Arm 1 inspected fixture lines, wrote its synthesis report, and ran `node mcp/handoffs.mjs bundle`, `verify` (`20 ms`, SHA-256 `418d7ccbade0a14a5b2e165b706adf45275e7b20604df1dfe03c41a012abc945`), and `prune` (`0` untracked Git files remaining). Arm 2 ran `8` subagents (including `reviewer_1` and `auditor_1`) and left `41` untracked files (`207.9 KB`) in `.agents/teamwork/`.
 - **Telemetry provenance and publication policy:** The `conversationId` UUIDs in [`results/telemetry.json`](results/telemetry.json) are local Antigravity conversation identifiers audited via `agy-context transcript health --json` (November 15) and `check_context_health` (November 8). Host-specific filesystem paths, OS usernames, environment credentials, and raw `.system_generated/` transcripts are excluded from repository artifacts.
 
 ## Offline fixture and ledger consistency check
@@ -121,17 +121,18 @@ This script performs four offline checks:
 
 ## Run a new live experiment
 
-To run a fresh live comparison on an authenticated WSL2 / Linux host with `Agy-Context-Saver 2.0.1+` and `RTK >= 1.1.0` (`HEALTHY & ACTIVE`):
+To run a fresh live comparison on an authenticated WSL2 / Linux host with `Agy-Context-Saver 2.2.2+` (`2.3.0+` recommended) and `RTK >= 1.1.0` (`HEALTHY & ACTIVE`):
 
 1. Start from a clean checkout of `benchmarks/teamwork-vs-squad/fixture` and record your `agy --version`, exact model/effort tier (e.g., `Gemini 4 Hydrogen (High)` on parent and all children), and start/stop timestamps.
 2. **Arm 1 (Agy-Squad):**
    > [!NOTE]
-   > The November 8, 2026 baseline used the retired Phase 1 `agy-squad run --launch` PTY launcher (`L17`), whereas the November 15, 2026 matched-`High` retest used native `/swarm` (`squad_planner --mode swarm --model <id>`). Pass `workspace: "<repo-root>"` when invoking MCP `squad_planner` from a global plugin install, or run the CLI equivalent below from the repo root.
+   > The November 8, 2026 baseline used the retired `agy-squad run --launch` PTY launcher, whereas the November 15, 2026 matched-`High` retest used native `/swarm` (`squad_planner --mode swarm --model <id>`). Pass `workspace: "<repo-root>"` when invoking MCP `squad_planner` from a global plugin install, or run the CLI equivalent below from the repo root.
 
    ```bash
    node bin/agy-squad.mjs plan --manifest benchmarks/teamwork-vs-squad/manifest.json \
-     --squad ab_audit --topology flat --mode swarm --model <model-id>
+     --squad ab_audit --topology flat --mode swarm --model <model-id> \
+     --out scratch/plan.json --replace
    ```
-   Execute the emitted `swarm add` calls (or `invoke_subagent` under `--mode subagent`), wait via `swarm_wait`, verify `audit-ab-audit` (`Integrity Verdict: CLEAN`), compute `digest`, `bundle`, and `verify` (`node bin/agy-squad.mjs verify scratch/agy-squad/squad-ab_audit/lead/report.sources.json`), and collect per-agent metrics via `agy-context transcript health --json`.
+   Execute the emitted `swarm add` calls (or `invoke_subagent` under `--mode subagent`), wait via `swarm_wait`, write `lead/report.md`, initialize the bundle record and digest via `node bin/agy-squad.mjs bundle-init --plan scratch/plan.json --handoffs scratch/handoffs.json --from-scope --digest --out scratch/record.json --replace`, run `audit-ab-audit` (`Integrity Verdict: CLEAN`), seal and verify via `node bin/agy-squad.mjs finalize scratch/record.json --replace` (or `bundle` + `verify`), and collect per-agent metrics via `agy-context transcript health --json`.
 3. **Arm 2 (Antigravity `/teamwork` control):** In a fresh Antigravity session on an identical clean checkout, invoke `/teamwork` (`[skip-interview]`) with the task prompt above, record completion time, and collect per-agent metrics via `agy-context transcript health --json` (or native JSONL transcript inspection).
 4. Grade both arms' findings against the six-defect rubric (`N1` through `N6`) in `results/telemetry.json`.

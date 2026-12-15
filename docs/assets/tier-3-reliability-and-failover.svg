@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 860 198" width="860" height="198" style="max-width:100%;height:auto" role="img" aria-labelledby="t3-title t3-desc">
   <title id="t3-title">Tier 3: Live Mid-Run Quota Failover and Independent Session Safeguards</title>
-  <desc id="t3-desc">Left: Turn 1 launch hitting a quota limit switches models in place via swarm model while keeping history and worktrees instead of destructive kill + add. Right: three independent session safeguards covering Zero-Cost Pause on pause, ACS self-only isolation at child launch, and Dual Gate Code + Trace verification at sign-off.</desc>
+  <desc id="t3-desc">Left: Turn 1 launch hitting a quota limit switches models in place via swarm model to Continue while keeping history and worktrees instead of destructive kill + add. Right: three independent session safeguards covering Zero-Cost Pause on pause, ACS self-only isolation at child launch, and Dual Gate Code + Trace verification at sign-off.</desc>
   <style>
     :root {
       --font: -apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans", Helvetica, Arial, sans-serif;
@@ -63,17 +63,22 @@
     <line x1="80" y1="114" x2="136" y2="114" stroke="var(--track)" stroke-width="2"/>
     <polygon points="142,114 134,110 134,118" fill="var(--track)"/>
 
-    <!-- Upper green in-place switchover from top diamond vertex (162,96) -->
-    <path d="M162,96 C162,62 192,62 224,62 L372,62 C400,62 408,114 422,114 L426,114" fill="none" stroke="var(--green)" stroke-width="2.25"/>
-    <polygon points="432,114 424,110 424,118" fill="var(--green)"/>
-    <rect x="224" y="46" width="148" height="30" rx="15" fill="var(--green-soft)" stroke="var(--green-border)" stroke-width="1.25"/>
-    <text class="tag" x="298" y="65" style="fill:var(--green)">&#10003; swarm model</text>
-    <text class="sub" x="298" y="92">Keeps history &amp; worktree</text>
+    <!-- Upper green in-place switchover from top diamond vertex (162,96) to Continue station (412,114) -->
+    <path d="M162,96 C162,62 184,62 208,62 L352,62 C374,62 376,114 392,114" fill="none" stroke="var(--green)" stroke-width="2.25"/>
+    <polygon points="398,114 390,110 390,118" fill="var(--green)"/>
+    <rect x="208" y="46" width="144" height="30" rx="15" fill="var(--green-soft)" stroke="var(--green-border)" stroke-width="1.25"/>
+    <text class="tag" x="280" y="65" style="fill:var(--green)">&#10003; swarm model</text>
+    <text class="sub" x="280" y="92">Keeps history &amp; worktree</text>
+
+    <!-- Station 3: Continue -->
+    <circle cx="412" cy="114" r="14" fill="var(--green-soft)" stroke="var(--green)" stroke-width="1.75"/>
+    <circle cx="412" cy="114" r="4.5" fill="var(--green)"/>
+    <text class="st" x="412" y="144" style="fill:var(--green)">Continue</text>
 
     <!-- Lower dashed dead-end spur from right diamond vertex (180,114), >= 20px clear of Quota Hit -->
-    <path d="M180,114 L212,114 C228,114 234,170 254,170 L428,170" fill="none" stroke="var(--warn)" stroke-width="1.5" stroke-dasharray="4 3"/>
-    <line x1="428" y1="164" x2="428" y2="176" stroke="var(--warn)" stroke-width="1.75"/>
-    <text class="warn-lbl" x="341" y="161" style="fill:var(--warn)">&#215; kill + add (loses state)</text>
+    <path d="M180,114 L206,114 C222,114 228,170 248,170 L382,170" fill="none" stroke="var(--warn)" stroke-width="1.5" stroke-dasharray="4 3"/>
+    <line x1="382" y1="164" x2="382" y2="176" stroke="var(--warn)" stroke-width="1.75"/>
+    <text class="warn-lbl" x="312" y="161" style="fill:var(--warn)">&#215; kill + add (loses state)</text>
 
     <!-- Station 1: Turn 1 Launch -->
     <circle cx="64" cy="114" r="16" fill="var(--accent-soft)" stroke="var(--accent)" stroke-width="1.75"/>
