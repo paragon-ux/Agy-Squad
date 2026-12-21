@@ -36,8 +36,8 @@ Include `swarm-governance` in your `/swarm` prompt alongside a review skill or c
 - Launch Wave 1 specialists from `scratch/plan.wave1.json` via `swarm{action: "add"}`, emit `open_board` on launch and resume turns, and wait with `swarm_wait` (no polling timers).
 - In layered or mixed cohorts, collect isolated `share` or `branch` reports after specialist `READY` receipts arrive (`agy-squad collect --plan scratch/plan.json --handoffs scratch/handoffs.json`), merge writable worker diffs, and spawn Wave 2 domain leads from `scratch/plan.wave2.json` so leads cite-check finished report slots instead of re-reading the repository.
 
-> [!NOTE]
-> Right after Turn 1 emits `open_board`, Antigravity Desktop IDE may display `"waiting for user reply"` while `/swarm` workers run in the background. Leave the chat idle; native Reactive Wakeup wakes the coordinator automatically when workers post `@coordinator` receipts.
+!!! note
+    Right after Turn 1 emits `open_board`, Antigravity Desktop IDE may display `"waiting for user reply"` while `/swarm` workers run in the background. Leave the chat idle; native Reactive Wakeup wakes the coordinator automatically when workers post `@coordinator` receipts.
 
 ### Stage 2: Slot reports, digest, and Wave 3 integrity audit
 - Each specialist writes `scratch/agy-squad/squad-<id>/specialist-<N>/report.md` and posts one single-line `<= 500` B receipt (`@coordinator READY <slot> -- <observation>`, prefixed with `wt="<abs-worktree-root>" ` under `share` or `branch`).
@@ -53,5 +53,5 @@ Include `swarm-governance` in your `/swarm` prompt alongside a review skill or c
 
 ### Companion transcript access and Wave 3 audits
 - `Agy-Squad` emits zero transcript-access tags by default so standalone Antigravity runs require no companion setup.
-- When optional `Agy-Context-Saver` (`2.2.2+`) is installed, prepend `[agy-transcript-access: self-only]`, `[agy-transcript-access: deny]`, or `[agy-transcript-access: allow]` on line 1 of a child brief (or configure cohort access via `agy-context transcript access`). `self-only` blocks child reviewers from reading parent or sibling sessions while letting a long-running worker query its own earlier steps after context compaction.
-- When specialists run under `self-only` or `deny`, authorize Wave 3 trace audits without opening sibling access by either granting `@audit-*` (`agy-context transcript access --mode allowlist --allow @audit-*`) or exporting a secret-redacted tool trace from the parent (`agy-context transcript export --parent <parent-uuid> --sanitized`).
+- When optional `Agy-Context-Saver` (`2.2.2+`, `2.3.0+` recommended) is installed, prepend `[agy-transcript-access: self-only]`, `[agy-transcript-access: deny]`, or `[agy-transcript-access: allow]` on line 1 of a child brief (or configure cohort access via `agy-context transcript access`). `self-only` blocks child reviewers from reading parent or sibling sessions while letting a long-running worker query its own earlier steps after context compaction.
+- When specialists run under `self-only` or `deny`, authorize Wave 3 trace audits without opening sibling access by either granting `@audit-*` (`agy-context transcript access --mode allowlist --allow @audit-*`) or exporting a secret-redacted tool trace from the parent (`agy-context transcript export --parent <parent-uuid> --sanitized`). Keep `export --user-export` strictly for explicitly requested user archives rather than agent evidence collection.

@@ -1,7 +1,7 @@
 {
   "name": "agy-squad",
   "version": "0.2.4",
-  "description": "Structured multi-agent /swarm code reviews, non-overlapping file scopes, tiny handoffs, and SHA-256 proof bundles for Google Antigravity.",
+  "description": "Low-token multi-agent /swarm and read-only subagent orchestration with disjoint file scopes, tiny handoffs, and SHA-256 proof bundles for Google Antigravity.",
   "main": "mcp/index.js",
   "exports": {
     ".": "./mcp/index.js",

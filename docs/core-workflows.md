@@ -43,12 +43,14 @@ agy-squad plan --mode subagent --readonly-subagent --scope src \
 #    "# Evidence Report" as a standalone closing chat turn with zero tool calls.
 #    Confirm specialists reached idle via manage_subagents(Action='list') (if send_message
 #    woke the parent before the closing turn flushed to disk, send a 1-line ACK ping
-#    or retry if collect reports a retryable lifecycle state), then collect reports:
+#    or retry if collect reports a retryable lifecycle state).
+#    In subagent mode, handoffs[].sender in scratch/handoffs.json must be each child's
+#    strict conversation UUID (not a worker name):
 agy-squad collect --plan scratch/plan.json --handoffs scratch/handoffs.json \
   --id-map security=<security-uuid> --id-map architecture=<architecture-uuid>
 ```
 
-Under restrictive `Agy-Context-Saver` transcript policies (`self-only` or `deny`), export authorized JSON via `agy-context transcript query` and pass `--transcript-json <slot=json>` to `agy-squad collect` ([Read-only transcript collection and companion policies](tools.md#read-only-transcript-collection-and-companion-policies)).
+Under restrictive `Agy-Context-Saver` transcript policies (`self-only` or `deny`), export authorized JSON via `agy-context transcript query` (or single-step `step <closing-step> --field all --full --json --out`) and pass `--transcript-json <slot=json>` to `agy-squad collect` ([Read-only transcript collection and companion policies](tools.md#read-only-transcript-collection-and-companion-policies)).
 
 ### Pathway 2: Governed swarm and writable cohorts
 
@@ -86,8 +88,8 @@ Anyone working in an `Agy-Squad` clone or fork can run two built-in efficiency s
 node .agents/skills/self-diagnosis/scripts/diagnose.mjs --json
 ```
 
-> [!WARNING]
-> `diagnose.mjs` checks skill structure, links, hygiene, and byte budgets inside an `Agy-Squad` checkout. It does not replace independent code review.
+!!! warning
+    `diagnose.mjs` checks skill structure, links, hygiene, and byte budgets inside an `Agy-Squad` checkout. It does not replace independent code review.
 
 See [Self-diagnosis skill guide](skills/self-diagnosis.md) for 3-squad efficiency audits and [Platform-fit skill guide](skills/platform-fit.md) for cold root-cause benchmarking against native Antigravity.
 

@@ -1,6 +1,6 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 820 548" width="820" height="548" style="max-width:100%;height:auto" role="img" aria-labelledby="arch-title arch-desc">
-  <title id="arch-title">Agy-Squad, Google Antigravity, and Agy-Context-Saver Architecture</title>
-  <desc id="arch-desc">Three-layer overview showing Agy-Squad planning, O(N) collection, and SHA-256 verification above Google Antigravity's native swarm and subagent runtime and the optional Agy-Context-Saver hook and transcript companion.</desc>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 860 564" width="860" height="564" style="max-width:100%;height:auto" role="img" aria-labelledby="arch-title arch-desc">
+  <title id="arch-title">Agy-Squad, Google Antigravity, Core ACS, and ACS-Transcript Architecture</title>
+  <desc id="arch-desc">Three-layer overview showing Agy-Squad team scoping, lossless read-only collection, and SHA-256 verification above Google Antigravity's native swarm and subagent runtime, paired with Agy-Context-Saver's two optional companion modules: Core ACS for live-session hooks and RTK compression, and ACS-Transcript for child chat isolation and bounded trace audits.</desc>
   <style>
     :root {
       --font: -apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans", Helvetica, Arial, sans-serif;
@@ -13,11 +13,14 @@
       --band-squad-border: #80b3f2;
       --band-runtime: #f6f8fa;
       --band-runtime-border: #d0d7de;
-      --band-acs: #f7f4fc;
-      --band-acs-border: #c2a8f0;
+      --band-core: #f7f4fc;
+      --band-core-border: #c2a8f0;
+      --band-tx: #eef8f0;
+      --band-tx-border: #52a868;
       --card-border: #d0d7de;
       --accent: #0969da;
       --purple: #6639ba;
+      --green: #1a7f37;
     }
     @media (prefers-color-scheme: dark) {
       :root {
@@ -30,120 +33,124 @@
         --band-squad-border: #2f5d96;
         --band-runtime: #161b22;
         --band-runtime-border: #30363d;
-        --band-acs: #1b1726;
-        --band-acs-border: #55407d;
+        --band-core: #1b1726;
+        --band-core-border: #55407d;
+        --band-tx: #122117;
+        --band-tx-border: #2d7a43;
         --card-border: #30363d;
         --accent: #58a6ff;
         --purple: #bc8cff;
+        --green: #3fb950;
       }
     }
     text { font-family: var(--font); fill: var(--fg); }
     .band-title { font-size: 13px; font-weight: 600; }
     .band-sub { font-size: 12px; font-weight: 400; fill: var(--muted); }
-    .node-title { font-size: 14px; font-weight: 600; text-anchor: middle; }
-    .node-sub { font-size: 12px; font-weight: 400; fill: var(--muted); text-anchor: middle; }
-    .edge-label { font-size: 12px; font-weight: 500; fill: var(--muted); text-anchor: middle; }
+    .node-title { font-size: 13.5px; font-weight: 600; text-anchor: middle; }
+    .node-sub { font-size: 11.5px; font-weight: 400; fill: var(--muted); text-anchor: middle; }
+    .edge-label { font-size: 11.5px; font-weight: 500; fill: var(--muted); text-anchor: middle; }
     .arrow-line { fill: none; stroke: var(--line); stroke-width: 1.5; stroke-linecap: round; }
     .arrow-head { fill: var(--line); }
   </style>
 
-  <!-- Self-contained adaptive canvas background (clean on GitHub and Zensical light and dark) -->
-  <rect x="0" y="0" width="820" height="548" rx="12" fill="var(--bg)"/>
+  <!-- Adaptive canvas background for GitHub and Zensical light/dark modes -->
+  <rect x="0" y="0" width="860" height="564" rx="12" fill="var(--bg)"/>
 
   <!-- Layer 1: Agy-Squad -->
   <g id="layer-squad">
-    <rect x="12" y="12" width="796" height="136" rx="10" fill="var(--band-squad)" stroke="var(--band-squad-border)" stroke-width="1.25"/>
-    <text class="band-title" x="28" y="36" style="fill:var(--accent)">Agy-Squad<tspan class="band-sub" dx="10">Quota-Saving Cohorts, Wave Governance &amp; Proof</tspan></text>
+    <rect x="12" y="12" width="836" height="136" rx="10" fill="var(--band-squad)" stroke="var(--band-squad-border)" stroke-width="1.25"/>
+    <text class="band-title" x="28" y="36" style="fill:var(--accent)">Agy-Squad<tspan class="band-sub" dx="10">Team Layer: Scoped Squads, Lossless Collection &amp; Proof</tspan></text>
 
-    <!-- Node A1 -->
-    <rect x="28" y="52" width="232" height="78" rx="6" fill="var(--card)" stroke="var(--card-border)" stroke-width="1"/>
-    <text class="node-title" x="144" y="84">Plan &amp; Scope</text>
-    <text class="node-sub" x="144" y="105">Roles, slice hints &amp; boundaries</text>
+    <rect x="28" y="52" width="236" height="78" rx="6" fill="var(--card)" stroke="var(--card-border)" stroke-width="1"/>
+    <text class="node-title" x="146" y="84">Plan &amp; Scope</text>
+    <text class="node-sub" x="146" y="105">Disjoint files, slices &amp; worktrees</text>
 
-    <!-- A1 to A2 -->
-    <line class="arrow-line" x1="260" y1="91" x2="286" y2="91"/>
-    <polygon class="arrow-head" points="294,91 285,86.5 285,95.5"/>
+    <line class="arrow-line" x1="264" y1="91" x2="304" y2="91"/>
+    <polygon class="arrow-head" points="312,91 303,86.5 303,95.5"/>
 
-    <!-- Node A2 -->
-    <rect x="294" y="52" width="232" height="78" rx="6" fill="var(--card)" stroke="var(--card-border)" stroke-width="1"/>
-    <text class="node-title" x="410" y="84">Scoped Briefs &amp; Reports</text>
-    <text class="node-sub" x="410" y="105">Report slots &amp; &lt;= 500 B receipts</text>
+    <rect x="312" y="52" width="236" height="78" rx="6" fill="var(--card)" stroke="var(--card-border)" stroke-width="1"/>
+    <text class="node-title" x="430" y="84">Read-Only &amp; Swarm Collect</text>
+    <text class="node-sub" x="430" y="105">Lossless reports &amp; &lt;= 500 B receipts</text>
 
-    <!-- A2 to A3 -->
-    <line class="arrow-line" x1="526" y1="91" x2="552" y2="91"/>
-    <polygon class="arrow-head" points="560,91 551,86.5 551,95.5"/>
+    <line class="arrow-line" x1="548" y1="91" x2="588" y2="91"/>
+    <polygon class="arrow-head" points="596,91 587,86.5 587,95.5"/>
 
-    <!-- Node A3 -->
-    <rect x="560" y="52" width="232" height="78" rx="6" fill="var(--card)" stroke="var(--card-border)" stroke-width="1"/>
-    <text class="node-title" x="676" y="84">agy-squad CLI</text>
-    <text class="node-sub" x="676" y="105">O(N) collect, verify &amp; SHA-256</text>
+    <rect x="596" y="52" width="236" height="78" rx="6" fill="var(--card)" stroke="var(--card-border)" stroke-width="1"/>
+    <text class="node-title" x="714" y="84">Audit &amp; SHA-256 Proof</text>
+    <text class="node-sub" x="714" y="105">Trace verification &amp; clean teardown</text>
   </g>
 
-  <!-- Layer 1 and Layer 2 Connectors -->
+  <!-- Layer 1 <-> Layer 2 Connectors -->
   <g id="connectors-1-2">
-    <line class="arrow-line" x1="240" y1="148" x2="240" y2="198"/>
-    <polygon class="arrow-head" points="240,206 235.5,197 244.5,197"/>
-    <rect x="146" y="165" width="188" height="22" rx="4" fill="var(--bg)"/>
-    <text class="edge-label" x="240" y="180">assigns scoped worker briefs</text>
+    <line class="arrow-line" x1="217" y1="148" x2="217" y2="198"/>
+    <polygon class="arrow-head" points="217,206 212.5,197 221.5,197"/>
+    <rect x="122" y="165" width="190" height="22" rx="4" fill="var(--bg)"/>
+    <text class="edge-label" x="217" y="180">scoped briefs &amp; worktrees</text>
 
-    <line class="arrow-line" x1="580" y1="206" x2="580" y2="156"/>
-    <polygon class="arrow-head" points="580,148 575.5,157 584.5,157"/>
-    <rect x="478" y="165" width="204" height="22" rx="4" fill="var(--bg)"/>
-    <text class="edge-label" x="580" y="180">one-line receipts &amp; report files</text>
+    <line class="arrow-line" x1="643" y1="206" x2="643" y2="156"/>
+    <polygon class="arrow-head" points="643,148 638.5,157 647.5,157"/>
+    <rect x="536" y="165" width="214" height="22" rx="4" fill="var(--bg)"/>
+    <text class="edge-label" x="643" y="180">short receipts &amp; worker logs</text>
   </g>
 
   <!-- Layer 2: Google Antigravity Native Runtime -->
   <g id="layer-runtime">
-    <rect x="12" y="206" width="796" height="136" rx="10" fill="var(--band-runtime)" stroke="var(--band-runtime-border)" stroke-width="1.25"/>
+    <rect x="12" y="206" width="836" height="136" rx="10" fill="var(--band-runtime)" stroke="var(--band-runtime-border)" stroke-width="1.25"/>
     <text class="band-title" x="28" y="230">Google Antigravity<tspan class="band-sub" dx="10">Native Agent Runtime</tspan></text>
 
-    <!-- Node B1 -->
-    <rect x="28" y="246" width="232" height="78" rx="6" fill="var(--card)" stroke="var(--card-border)" stroke-width="1"/>
-    <text class="node-title" x="144" y="278">Swarm Board &amp; Workspaces</text>
-    <text class="node-sub" x="144" y="299">Shared or isolated copies</text>
+    <rect x="28" y="246" width="236" height="78" rx="6" fill="var(--card)" stroke="var(--card-border)" stroke-width="1"/>
+    <text class="node-title" x="146" y="278">Swarm Board &amp; Worktrees</text>
+    <text class="node-sub" x="146" y="299">Shared board or isolated branches</text>
 
-    <!-- Node B2 -->
-    <rect x="294" y="246" width="232" height="78" rx="6" fill="var(--card)" stroke="var(--card-border)" stroke-width="1"/>
-    <text class="node-title" x="410" y="278">Isolated Subagents</text>
-    <text class="node-sub" x="410" y="299">Parallel read-only &amp; child runs</text>
+    <rect x="312" y="246" width="236" height="78" rx="6" fill="var(--card)" stroke="var(--card-border)" stroke-width="1"/>
+    <text class="node-title" x="430" y="278">Read-Only &amp; Child Subagents</text>
+    <text class="node-sub" x="430" y="299">Zero-write lenses &amp; isolated runs</text>
 
-    <!-- Node B3 -->
-    <rect x="560" y="246" width="232" height="78" rx="6" fill="var(--card)" stroke="var(--card-border)" stroke-width="1"/>
-    <text class="node-title" x="676" y="278">Event-Driven Wakeups</text>
-    <text class="node-sub" x="676" y="299">Sleep idle, resume on finish</text>
+    <rect x="596" y="246" width="236" height="78" rx="6" fill="var(--card)" stroke="var(--card-border)" stroke-width="1"/>
+    <text class="node-title" x="714" y="278">Event-Driven Wakeups</text>
+    <text class="node-sub" x="714" y="299">Sleep idle, resume on finish</text>
   </g>
 
-  <!-- Layer 2 and Layer 3 Connectors (Optional Companion) -->
+  <!-- Layer 2 <-> Layer 3 Connectors (Optional Agy-Context-Saver Modules) -->
   <g id="connectors-2-3">
-    <line class="arrow-line" x1="240" y1="342" x2="240" y2="392" stroke-dasharray="4 3"/>
-    <polygon class="arrow-head" points="240,400 235.5,391 244.5,391"/>
-    <rect x="148" y="359" width="184" height="22" rx="4" fill="var(--bg)"/>
-    <text class="edge-label" x="240" y="374">intercepts tool &amp; shell calls</text>
+    <line class="arrow-line" x1="217" y1="402" x2="217" y2="350" stroke-dasharray="4 3"/>
+    <polygon class="arrow-head" points="217,342 212.5,351 221.5,351"/>
+    <rect x="115" y="361" width="204" height="22" rx="4" fill="var(--bg)"/>
+    <text class="edge-label" x="217" y="376">guards shell, files &amp; timers</text>
 
-    <line class="arrow-line" x1="580" y1="400" x2="580" y2="350" stroke-dasharray="4 3"/>
-    <polygon class="arrow-head" points="580,342 575.5,351 584.5,351"/>
-    <rect x="478" y="359" width="204" height="22" rx="4" fill="var(--bg)"/>
-    <text class="edge-label" x="580" y="374">compressed output &amp; audit logs</text>
+    <line class="arrow-line" x1="643" y1="402" x2="643" y2="350" stroke-dasharray="4 3"/>
+    <polygon class="arrow-head" points="643,342 638.5,351 647.5,351"/>
+    <rect x="530" y="361" width="226" height="22" rx="4" fill="var(--bg)"/>
+    <text class="edge-label" x="643" y="376">isolates chats &amp; feeds audits</text>
   </g>
 
-  <!-- Layer 3: Optional Agy-Context-Saver (three parallel companion capabilities) -->
-  <g id="layer-acs">
-    <rect x="12" y="400" width="796" height="136" rx="10" fill="var(--band-acs)" stroke="var(--band-acs-border)" stroke-width="1.25" stroke-dasharray="6 4"/>
-    <text class="band-title" x="28" y="424" style="fill:var(--purple)">Agy-Context-Saver<tspan class="band-sub" dx="10">Optional Companion: Guard Hooks &amp; Transcript Forensics</tspan></text>
+  <!-- Layer 3A: Optional Core ACS -->
+  <g id="layer-core-acs">
+    <rect x="12" y="402" width="410" height="150" rx="10" fill="var(--band-core)" stroke="var(--band-core-border)" stroke-width="1.25" stroke-dasharray="6 4"/>
+    <text class="band-title" x="28" y="426" style="fill:var(--purple)">Core ACS<tspan class="band-sub" dx="8">Optional: Live Hook + RTK</tspan></text>
+    <text class="band-sub" x="28" y="445">Guards each worker's live tool calls</text>
 
-    <!-- Node C1 -->
-    <rect x="28" y="440" width="232" height="78" rx="6" fill="var(--card)" stroke="var(--card-border)" stroke-width="1"/>
-    <text class="node-title" x="144" y="472">Pre-Tool Guard Hook</text>
-    <text class="node-sub" x="144" y="493">Bounds file reads &amp; access</text>
+    <rect x="28" y="458" width="182" height="78" rx="6" fill="var(--card)" stroke="var(--card-border)" stroke-width="1"/>
+    <text class="node-title" x="119" y="490">Hook &amp; Timer Guards</text>
+    <text class="node-sub" x="119" y="511">Blocks /swarm polling loops</text>
 
-    <!-- Node C2 -->
-    <rect x="294" y="440" width="232" height="78" rx="6" fill="var(--card)" stroke="var(--card-border)" stroke-width="1"/>
-    <text class="node-title" x="410" y="472">Shell Output Compression</text>
-    <text class="node-sub" x="410" y="493">Compact shell &amp; search logs</text>
+    <rect x="224" y="458" width="182" height="78" rx="6" fill="var(--card)" stroke="var(--card-border)" stroke-width="1"/>
+    <text class="node-title" x="315" y="490">RTK &amp; Bounded Reads</text>
+    <text class="node-sub" x="315" y="511">Trims logs &amp; slices files</text>
+  </g>
 
-    <!-- Node C3 -->
-    <rect x="560" y="440" width="232" height="78" rx="6" fill="var(--card)" stroke="var(--card-border)" stroke-width="1"/>
-    <text class="node-title" x="676" y="472">Transcript CLI &amp; Isolation</text>
-    <text class="node-sub" x="676" y="493">self-only access &amp; trace audits</text>
+  <!-- Layer 3B: Optional ACS-Transcript -->
+  <g id="layer-acs-transcript">
+    <rect x="438" y="402" width="410" height="150" rx="10" fill="var(--band-tx)" stroke="var(--band-tx-border)" stroke-width="1.25" stroke-dasharray="6 4"/>
+    <text class="band-title" x="454" y="426" style="fill:var(--green)">ACS-Transcript<tspan class="band-sub" dx="8">Optional: Log CLI &amp; Isolation</tspan></text>
+    <text class="band-sub" x="454" y="445">Governs transcript access &amp; trace recall</text>
+
+    <rect x="454" y="458" width="182" height="78" rx="6" fill="var(--card)" stroke="var(--card-border)" stroke-width="1"/>
+    <text class="node-title" x="545" y="490">Child Chat Isolation</text>
+    <text class="node-sub" x="545" y="511">Isolates cold reviewers</text>
+
+    <rect x="650" y="458" width="182" height="78" rx="6" fill="var(--card)" stroke="var(--card-border)" stroke-width="1"/>
+    <text class="node-title" x="741" y="490">Bounded Audit &amp; Recall</text>
+    <text class="node-sub" x="741" y="511">Exact calls &amp; trace checks</text>
   </g>
 </svg>
