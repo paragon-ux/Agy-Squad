@@ -63,6 +63,7 @@ const WORKSPACE_ISOLATIONS = new Set(["inherit", "share", "branch"]);
 const MAX_SWARM_NAME_LENGTH = 24;
 const RESERVED_SWARM_NAMES = new Set(["all", "coordinator", "narrator", "monitor"]);
 const isReservedSwarmName = (name) => RESERVED_SWARM_NAMES.has(name) || name.startsWith("coordinator-");
+const exceedsCharacterLimit = (value, max) => value.length > max && (value.length > 2 * max || [...value].length > max);
 
 function trimEdgeDashes(value) {
   let start = 0;
@@ -666,14 +667,14 @@ function planSquadCohort(
 
   for (const [key, maxItems, maxLength] of [["scopeFiles", 256, 512], ["roles", 64, 160], ["knownModels", 128, 160], ["occupiedWorkerNames", 256, 64], ["boardSeqs", 256, null]]) {
     const value = args[key];
-    if (Array.isArray(value) && (value.length > maxItems || (maxLength && value.some(v => typeof v === "string" && v.length > maxLength)))) throw new Error(`${key} exceeds its schema bounds.`);
+    if (Array.isArray(value) && (value.length > maxItems || (maxLength && value.some(v => typeof v === "string" && exceedsCharacterLimit(v, maxLength))))) throw new Error(`${key} exceeds its schema bounds.`);
   }
   for (const [key, maxLength] of [["reportRoot", 256], ["outPath", 512], ["swarmPaneOutPath", 512]]) {
-    if (typeof args[key] === "string" && args[key].length > maxLength) throw new Error(`${key} exceeds its schema bounds.`);
+    if (typeof args[key] === "string" && exceedsCharacterLimit(args[key], maxLength)) throw new Error(`${key} exceeds its schema bounds.`);
   }
   if (args.roleScopes !== undefined) {
     const value = args.roleScopes;
-    if (value && typeof value === "object" && !Array.isArray(value) && (Object.keys(value).length > 64 || Object.values(value).some(v => Array.isArray(v) && (v.length > 256 || v.some(p => typeof p === "string" && p.length > 512))))) throw new Error("roleScopes exceeds its schema bounds.");
+    if (value && typeof value === "object" && !Array.isArray(value) && (Object.keys(value).length > 64 || Object.values(value).some(v => Array.isArray(v) && (v.length > 256 || v.some(p => typeof p === "string" && exceedsCharacterLimit(p, 512)))))) throw new Error("roleScopes exceeds its schema bounds.");
   }
 
   const {

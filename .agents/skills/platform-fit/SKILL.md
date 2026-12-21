@@ -10,7 +10,7 @@ description: >-
 
 # Agy-Squad Platform-Fit Skill (Standard v1.0.0)
 
-**[Agy-Squad maintainers only: run inside an Agy-Squad source checkout.]** Optimize `Agy-Squad` cold against native Antigravity (`/swarm`, `/teamwork`, `/boost`, `invoke_subagent`, `run_workflow`) from intended solutions to code/trace root causes and deterministic fixes before [`self-diagnosis`](../self-diagnosis/SKILL.md) or [`day-one-review`](../day-one-review/SKILL.md).
+**[Agy-Squad maintainers only: run inside an Agy-Squad source checkout.]** Optimize `Agy-Squad` cold against native Antigravity (`/swarm`, `/teamwork`, `/boost`, `invoke_subagent`, `run_workflow`) from intended solutions to code/trace root causes and deterministic fixes before `self-diagnosis` or `/day-one-review`.
 
 Guide: [`platform-fit-protocol.md`](./references/platform-fit-protocol.md)
 

@@ -18,7 +18,7 @@ flowchart LR
 
 Agy-Squad splits code evaluation from execution-trace auditing:
 
-- The **lead** (or coordinator in flat runs) inspects cited source files and test runs to write `Content Verdict: PASS`, `FAIL`, or `BLOCKED` in `lead/report.md`.
+- The **lead** (or coordinator in flat runs) inspects cited source files and test runs to write a single `Content Verdict` line in `lead/report.md`.
 - An independent **integrity auditor** checks worker session transcripts (standalone over local Antigravity JSONL logs, or via `agy-context transcript` when optional `Agy-Context-Saver` is installed) to write `Integrity Verdict: CLEAN` or `INTEGRITY VIOLATION`.
 - `agy-squad finalize` (and `bundle`) requires both verdicts before writing `lead/report.sources.json` unless `--allow-unaudited` is passed. See [Roles and skill workflows](roles-and-workflows.md).
 
@@ -37,7 +37,7 @@ Antigravity attaches one append-only board (`board: "local"`) to each conversati
 - Start a fresh Antigravity conversation per major `/swarm` wave for a clean board, or use `invoke_subagent` for small follow-up checks. See [Stopping agents](stopping-agents.md) and [Runtime closure checklist](roles-and-workflows.md#3-runtime-closure-checklist-and-hook-boundary).
 
 ### Squad lead
-A Wave 2 reviewer in `layered` `/swarm` runs (or `all_l1` in `dispatch_squad`) that checks its specialists' cited files, writes `Content Verdict: PASS`, `FAIL`, or `BLOCKED` in `lead/report.md`, and pairs with an independent integrity auditor before SHA-256 bundling.
+A Wave 2 reviewer in `layered` `/swarm` runs (or `all_l1` in `dispatch_squad`) that checks its specialists' cited files, writes a single `Content Verdict` line in `lead/report.md`, and pairs with an independent integrity auditor before SHA-256 bundling.
 
 ### Specialist
 A worker assigned a dedicated `scopeFiles` slice and report path (`scratch/agy-squad/.../specialist-<N>/report.md`). On `/swarm`, specialists run in `inherit`, `share`, or `branch` workspaces; on `invoke_subagent`, specialists write to `inherit` slots directly or return a standalone `# Evidence Report` chat response via `agy-squad-readonly` that `agy-squad collect` saves to the assigned slot (see [Manifest and tool contract](tools.md)).

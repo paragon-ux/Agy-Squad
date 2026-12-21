@@ -1,6 +1,8 @@
 ---
 name: agy-squad-readonly
 description: Read-only evidence specialist that returns a complete Markdown report as its final chat response without writing files or running shell commands.
+tools: [read_file, search_web, send_message]
+inheritMcp: false
 subagent: true
 mainAgent: false
 ---

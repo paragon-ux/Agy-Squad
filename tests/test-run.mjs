@@ -12,7 +12,7 @@ const cli = fileURLToPath(new URL("../bin/agy-squad.mjs", import.meta.url));
 const repoRoot = fileURLToPath(new URL("..", import.meta.url));
 
 function copyIsolatedRepo(targetDir) {
-  for (const rel of ["agents", "assets", "bin", "mcp", "scripts", ".agents", "docs", "tests", "package.json", "plugin.json", "README.md", "CHANGELOG.md", "install.sh", "install.ps1", "zensical.toml"]) {
+  for (const rel of ["agents", "assets", "bin", "mcp", "scripts", "skills", ".agents", "docs", "tests", "package.json", "plugin.json", "mcp_config.json", "README.md", "CHANGELOG.md", "install.sh", "install.ps1", "zensical.toml"]) {
     fs.cpSync(path.join(repoRoot, rel), path.join(targetDir, rel), { recursive: true });
   }
   return path.join(targetDir, ".agents/skills/self-diagnosis/scripts/diagnose.mjs");
@@ -111,9 +111,9 @@ try {
   // Canonical prune --records --clean-records recipes must pin each cleanup record to an accepted digest.
   let pinnedRecipes = 0;
   for (const rel of [
-    ".agents/skills/swarm-governance/SKILL.md",
-    ".agents/skills/swarm-governance/references/bundling-and-wire-format.md",
-    ".agents/skills/swarm-governance/references/large-swarms.md",
+    "skills/swarm-governance/SKILL.md",
+    "skills/swarm-governance/references/bundling-and-wire-format.md",
+    "skills/swarm-governance/references/large-swarms.md",
     "docs/skills/swarm-governance.md",
     "docs/core-workflows.md"
   ]) {
@@ -150,7 +150,7 @@ try {
   }
 
   // SKILL-PR5-04: Skill drift check catches retired Phase 1/2 symbols in references/*.md without false positives on historical notices
-  const driftRefFile = path.join(isoRepo, ".agents/skills/swarm-governance/references/drift-probe.md");
+  const driftRefFile = path.join(isoRepo, "skills/swarm-governance/references/drift-probe.md");
   try {
     fs.writeFileSync(driftRefFile, "Run `bin/terminal.py`, `adversarial_l1`, `node mcp/handoffs.mjs`, and wait for `.mcp-ready`.\n");
     const driftBad = spawnSync(process.execPath, [isoDiag], { cwd: isoRepo, encoding: "utf8" });
@@ -191,9 +191,9 @@ try {
   }
 
   // Batch A SD-SCRIPT-001..005 regressions
-  const batchRefProbe = path.join(isoRepo, ".agents/skills/swarm-governance/references/batch-a-probe.md");
-  const prSkillFile = path.join(isoRepo, ".agents/skills/pr-review/SKILL.md");
-  const prRefFile = path.join(isoRepo, ".agents/skills/pr-review/references/pr-review-standard.md");
+  const batchRefProbe = path.join(isoRepo, "skills/swarm-governance/references/batch-a-probe.md");
+  const prSkillFile = path.join(isoRepo, "skills/pr-review/SKILL.md");
+  const prRefFile = path.join(isoRepo, "skills/pr-review/references/pr-review-standard.md");
   const docsToolsPath = path.join(isoRepo, "docs/tools.md");
   const docsSkillPath = path.join(isoRepo, "docs/skills/swarm-governance.md");
   const planOrphanSvg = path.join(isoRepo, "docs/assets/test-plan-only-orphan.svg");
@@ -296,7 +296,7 @@ try {
   // Orphan SVG detection ignores docs/reviews/ mentions; frontmatter edge cases trigger SKILL-FM
   const orphanSvgPath = path.join(isoRepo, "docs/assets/test-orphan-diagram.svg");
   const reviewMentionPath = path.join(isoRepo, "docs/reviews/test-orphan-mention.md");
-  const prSkillPath = path.join(isoRepo, ".agents/skills/pr-review/SKILL.md");
+  const prSkillPath = path.join(isoRepo, "skills/pr-review/SKILL.md");
   const savedPrSkill = fs.readFileSync(prSkillPath, "utf8");
   try {
     writeIso("docs/assets/test-orphan-diagram.svg", "<svg xmlns=\"http://www.w3.org/2000/svg\"></svg>\n");
@@ -422,19 +422,32 @@ try {
   const preflightNoChangelog = spawnSync(process.execPath, [preflightScript], { cwd: isoRepo, encoding: "utf8" });
   assert.notEqual(preflightNoChangelog.status, 0, "S2-DEP-02: release-preflight must fail when 'CHANGELOG.md' is dropped from package.json files");
   assert.match(preflightNoChangelog.stderr, /CHANGELOG\.md/);
-  const pkgNoPlatformFitExclusion = JSON.parse(origPkg);
-  pkgNoPlatformFitExclusion.files = pkgNoPlatformFitExclusion.files.filter(f => !f.includes("platform-fit"));
-  writeIso("package.json", JSON.stringify(pkgNoPlatformFitExclusion, null, 2) + "\n");
-  const preflightLeakPlatformFit = spawnSync(process.execPath, [preflightScript], { cwd: isoRepo, encoding: "utf8" });
-  assert.notEqual(preflightLeakPlatformFit.status, 0, "platform-fit: release-preflight must fail if platform-fit exclusion is dropped from package.json files");
-  assert.match(preflightLeakPlatformFit.stderr, /\.agents\/skills\/platform-fit/);
-  const pkgPartialPlatformFitExclusion = JSON.parse(origPkg);
-  pkgPartialPlatformFitExclusion.files = pkgPartialPlatformFitExclusion.files.filter(f => f !== "!.agents/skills/platform-fit/**");
-  writeIso("package.json", JSON.stringify(pkgPartialPlatformFitExclusion, null, 2) + "\n");
-  const preflightPartialPlatformFit = spawnSync(process.execPath, [preflightScript], { cwd: isoRepo, encoding: "utf8" });
-  assert.notEqual(preflightPartialPlatformFit.status, 0, "platform-fit: release-preflight must require explicit recursive !.agents/skills/platform-fit/**");
-  assert.match(preflightPartialPlatformFit.stderr, /!\.agents\/skills\/platform-fit\/\*\*/);
+  const pkgNoSkills = JSON.parse(origPkg);
+  pkgNoSkills.files = pkgNoSkills.files.filter(f => f !== "skills");
+  writeIso("package.json", JSON.stringify(pkgNoSkills, null, 2) + "\n");
+  const preflightNoSkills = spawnSync(process.execPath, [preflightScript], { cwd: isoRepo, encoding: "utf8" });
+  assert.notEqual(preflightNoSkills.status, 0, "release-preflight must fail if 'skills' is dropped from package.json files");
+  assert.match(preflightNoSkills.stderr, /skills\/pr-review\/SKILL\.md/);
+
+  const pkgWithDotAgents = JSON.parse(origPkg);
+  pkgWithDotAgents.files = [...pkgWithDotAgents.files, ".agents"];
+  writeIso("package.json", JSON.stringify(pkgWithDotAgents, null, 2) + "\n");
+  const preflightDotAgentsLeak = spawnSync(process.execPath, [preflightScript], { cwd: isoRepo, encoding: "utf8" });
+  assert.notEqual(preflightDotAgentsLeak.status, 0, "release-preflight must fail if .agents is included in package.json files");
+  assert.match(preflightDotAgentsLeak.stderr, /must exclude \.agents/);
+
+  const pkgNoMcpCfg = JSON.parse(origPkg);
+  pkgNoMcpCfg.files = pkgNoMcpCfg.files.filter(f => f !== "mcp_config.json");
+  writeIso("package.json", JSON.stringify(pkgNoMcpCfg, null, 2) + "\n");
+  const preflightNoMcpCfg = spawnSync(process.execPath, [preflightScript], { cwd: isoRepo, encoding: "utf8" });
+  assert.notEqual(preflightNoMcpCfg.status, 0, "release-preflight must fail if mcp_config.json is excluded from package.json files");
   writeIso("package.json", origPkg);
+
+  const isoReadonlyAgent = path.join(isoRepo, "agents/agy-squad-readonly.md");
+  const origIsoReadonly = fs.readFileSync(isoReadonlyAgent, "utf8");
+  fs.writeFileSync(isoReadonlyAgent, origIsoReadonly.replace("inheritMcp: false", "inheritMcp: true"), "utf8");
+  assert.notEqual(spawnSync(process.execPath, [preflightScript], { cwd: isoRepo, encoding: "utf8" }).status, 0, "release-preflight must reject inheritMcp != false");
+  fs.writeFileSync(isoReadonlyAgent, origIsoReadonly, "utf8");
 
   // UX-SQ-010 & UX-SQ-013: grouped top-level --help (<= 100 chars/line) and focused per-subcommand --help
   const topHelp = spawnSync(process.execPath, [cli, "--help"], { cwd: repoRoot, encoding: "utf8" });
@@ -503,7 +516,10 @@ try {
     }
     return out;
   };
-  const allSkillMdFiles = walkMd(path.join(repoRoot, ".agents/skills"));
+  const allSkillMdFiles = [
+    ...walkMd(path.join(repoRoot, "skills")),
+    ...walkMd(path.join(repoRoot, ".agents/skills"))
+  ];
   for (const mdFile of allSkillMdFiles) {
     const rel = path.relative(repoRoot, mdFile).replace(/\\/g, "/");
     const text = fs.readFileSync(mdFile, "utf8");
@@ -513,10 +529,10 @@ try {
       assert.doesNotMatch(text, /node bin\/agy-squad\.mjs/, `UX-SQ-003: checkout-only 'node bin/agy-squad.mjs' in portable skill ${rel}`);
     }
   }
-  const prSkillText = fs.readFileSync(path.join(repoRoot, ".agents/skills/pr-review/SKILL.md"), "utf8");
-  const fullSkillText = fs.readFileSync(path.join(repoRoot, ".agents/skills/full-review/SKILL.md"), "utf8");
-  const reportTplText = fs.readFileSync(path.join(repoRoot, ".agents/skills/full-review/references/report-template.md"), "utf8");
-  const swarmSkillText = fs.readFileSync(path.join(repoRoot, ".agents/skills/swarm-governance/SKILL.md"), "utf8");
+  const prSkillText = fs.readFileSync(path.join(repoRoot, "skills/pr-review/SKILL.md"), "utf8");
+  const fullSkillText = fs.readFileSync(path.join(repoRoot, "skills/full-review/SKILL.md"), "utf8");
+  const reportTplText = fs.readFileSync(path.join(repoRoot, "skills/full-review/references/report-template.md"), "utf8");
+  const swarmSkillText = fs.readFileSync(path.join(repoRoot, "skills/swarm-governance/SKILL.md"), "utf8");
   const selfDiagSkillText = fs.readFileSync(path.join(repoRoot, ".agents/skills/self-diagnosis/SKILL.md"), "utf8");
   assert.doesNotMatch(prSkillText, /branch review in Agy-Squad/i, "UX-SQ-001: pr-review must target the active repository");
   assert.doesNotMatch(fullSkillText, /recommendation on Agy-Squad/i, "UX-SQ-001: full-review must target the active repository");
@@ -576,10 +592,10 @@ try {
   assert.ok(pluginMeta.suggestedPrompts.every(p => !/integrity_auditor/i.test(p)), "UX-SQ-009: suggestedPrompts must be Day-1 runnable");
 
   // v0.2.1: day-one-review 4-tier verdicts, upfront cadence intake, P0-P3 auto-fix vs Section 8 residuals, hook anti-anchoring, CPU serialization & CodeQL SEC checks
-  const dayOneSkillText = fs.readFileSync(path.join(repoRoot, ".agents/skills/day-one-review/SKILL.md"), "utf8");
-  const dayOneProtoText = fs.readFileSync(path.join(repoRoot, ".agents/skills/day-one-review/references/day-one-protocol.md"), "utf8");
+  const dayOneSkillText = fs.readFileSync(path.join(repoRoot, "skills/day-one-review/SKILL.md"), "utf8");
+  const dayOneProtoText = fs.readFileSync(path.join(repoRoot, "skills/day-one-review/references/day-one-protocol.md"), "utf8");
   const dayOneDocText = fs.readFileSync(path.join(repoRoot, "docs/skills/day-one-review.md"), "utf8");
-  const stdText = fs.readFileSync(path.join(repoRoot, ".agents/skills/pr-review/references/pr-review-standard.md"), "utf8");
+  const stdText = fs.readFileSync(path.join(repoRoot, "skills/pr-review/references/pr-review-standard.md"), "utf8");
   for (const [label, txt] of [
     ["day-one-review/SKILL.md", dayOneSkillText],
     ["day-one-protocol.md", dayOneProtoText],
@@ -628,7 +644,7 @@ try {
   assert.equal(slugs.has("valid-heading"), true);
   const diagMs = performance.now() - tDiag;
   assert.ok(diagMs < 500, `R1-SEC-003 / R2-SEC-003: diagnose link/SVG/heading checks took ${diagMs.toFixed(1)} ms (>= 500 ms)`);
-  const virtualSelfFile = path.join(repoRoot, ".agents/skills/pr-review/virtual-r2-check.md");
+  const virtualSelfFile = path.join(repoRoot, "skills/pr-review/virtual-r2-check.md");
   const selfTextCache = new Map([[virtualSelfFile, "# Top\nSee [missing](#foo).\n"]]);
   assert.deepEqual(
     checkRelativeLinks(virtualSelfFile, selfTextCache.get(virtualSelfFile), selfTextCache, new Map()),
@@ -644,13 +660,20 @@ try {
   );
   assert.equal(getHeadingSlugs(virtualSelfFile, updatedSelfCache).has("foo"), true);
   assert.equal(getHeadingSlugs(virtualSelfFile, selfTextCache).has("foo"), false);
-  // P2-PKG-02: shipped skill linking to a repo-only maintainer skill must fail diagnose.mjs checkRelativeLinks
-  const shippedToMaintainerCache = new Map([[virtualSelfFile, "See [pf](../platform-fit/SKILL.md).\n"]]);
+  // P2-PKG-02 & CONF-009: shipped skill linking to a maintainer skill or sibling skill fails diagnose.mjs checkRelativeLinks
+  const shippedToMaintainerCache = new Map([[virtualSelfFile, "See [pf](../../.agents/skills/platform-fit/SKILL.md).\n"]]);
   assert.ok(
     checkRelativeLinks(virtualSelfFile, shippedToMaintainerCache.get(virtualSelfFile), shippedToMaintainerCache, new Map()).some(
       msg => msg.includes("repo-only maintainer skill")
     ),
-    "P2-PKG-02: shipped skill link to ../platform-fit/SKILL.md must be rejected by diagnose.mjs"
+    "P2-PKG-02: shipped skill link to ../../.agents/skills/platform-fit/SKILL.md must be rejected by diagnose.mjs"
+  );
+  const crossSkillCache = new Map([[virtualSelfFile, "See [sg](../swarm-governance/SKILL.md).\n"]]);
+  assert.ok(
+    checkRelativeLinks(virtualSelfFile, crossSkillCache.get(virtualSelfFile), crossSkillCache, new Map()).some(
+      msg => msg.includes("escapes skill directory pr-review/")
+    ),
+    "Cross-skill relative link ../swarm-governance/SKILL.md must be rejected by diagnose.mjs"
   );
 
   const { matchesPackageEntry } = await import("../scripts/release-preflight.mjs");

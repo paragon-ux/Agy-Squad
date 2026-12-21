@@ -78,9 +78,10 @@ try {
     const agentPath = fileURLToPath(new URL("../agents/agy-squad-readonly.md", import.meta.url));
     const agentText = fs.readFileSync(agentPath, "utf8").replace(/\r\n/g, "\n");
     assert.match(agentText, /^---\nname: agy-squad-readonly\n/);
+    assert.match(agentText, /^tools:\s*\[read_file,\s*search_web,\s*send_message\]$/m);
+    assert.match(agentText, /^inheritMcp:\s*false$/m);
     assert.match(agentText, /^subagent: true$/m);
     assert.match(agentText, /^mainAgent: false$/m);
-    assert.doesNotMatch(agentText, /^tools:/m, "custom agent must use the native default read-only tool set");
     assert.ok(packageJson.files.includes("agents"));
   }
 
@@ -97,6 +98,8 @@ try {
     assert.match(valid.Prompt, /Final-response report contract/);
     assert.match(valid.Prompt, /# Evidence Report/);
     assert.match(valid.Prompt, /1 send_message <= 500 UTF-8 bytes: READY <Report slot>/);
+    assert.match(valid.Prompt, /use bounded read_file/);
+    assert.doesNotMatch(valid.Prompt, /grep_search|find_by_name|git grep/);
     assert.doesNotMatch(valid.Prompt, /Write shared slot/);
     assert.throws(() => buildSubagentSpec(
       { role: "Reader", objective: "Inspect evidence", scopeFiles: ["src/a.js"], typeName: "agy-squad-readonly" },

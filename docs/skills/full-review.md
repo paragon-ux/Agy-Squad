@@ -1,9 +1,9 @@
 # `full-review`: Non-Diff Audits, Evidence Triage & Direction Decisions
 
-Use `full-review` to audit a whole repository, subsystem, log bundle, or commit history, or to answer an architectural **Direction decision** (merge vs. rework, option selection, sequencing) under [PR Review Standard v1.5.0](https://github.com/paragon-ux/Agy-Squad/blob/main/.agents/skills/pr-review/references/pr-review-standard.md).
+Use `full-review` to audit a whole repository, subsystem, log bundle, or commit history, or to answer an architectural **Direction decision** (merge vs. rework, option selection, sequencing) under [PR Review Standard v1.5.0](https://github.com/paragon-ux/Agy-Squad/blob/main/skills/pr-review/references/pr-review-standard.md).
 
-- **Source skill:** [`.agents/skills/full-review/SKILL.md`](https://github.com/paragon-ux/Agy-Squad/blob/main/.agents/skills/full-review/SKILL.md)
-- **References:** [`evidence-intake.md`](https://github.com/paragon-ux/Agy-Squad/blob/main/.agents/skills/full-review/references/evidence-intake.md), [`report-template.md`](https://github.com/paragon-ux/Agy-Squad/blob/main/.agents/skills/full-review/references/report-template.md), [`review-roles.md`](https://github.com/paragon-ux/Agy-Squad/blob/main/.agents/skills/full-review/references/review-roles.md)
+- **Source skill:** [`skills/full-review/SKILL.md`](https://github.com/paragon-ux/Agy-Squad/blob/main/skills/full-review/SKILL.md)
+- **References:** [`evidence-intake.md`](https://github.com/paragon-ux/Agy-Squad/blob/main/skills/full-review/references/evidence-intake.md), [`report-template.md`](https://github.com/paragon-ux/Agy-Squad/blob/main/skills/full-review/references/report-template.md), [`review-roles.md`](https://github.com/paragon-ux/Agy-Squad/blob/main/skills/full-review/references/review-roles.md)
 - **Role map & closure gate:** [Roles, skill workflows, and runtime closure](../roles-and-workflows.md)
 
 ## When to use `full-review`

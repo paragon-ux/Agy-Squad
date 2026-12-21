@@ -31,7 +31,7 @@
 ### Stage 2: Cold initial audit (`r1`)
 - Skip `docs/reviews/*`, `docs/plans/*`, `git log`, and prior `platform-fit-r*.md` before live CLI/MCP dogfooding.
 - Dispatch three directory-scoped specialists (`<= 800`-line `read_file` slices, `<= 8` atomic `1 ID = 1 Row` findings each, `<= 500 B` summary):
-  - S1 (`FIT-NNN` in `r<N>-10-platform.md`) grades `NATIVE` and `SIGNAL` across `README.md`, `package.json`, `plugin.json`, `mcp/`, `.agents/skills/*/SKILL.md`, and `docs/`.
+  - S1 (`FIT-NNN` in `r<N>-10-platform.md`) grades `NATIVE` and `SIGNAL` across `README.md`, `package.json`, `plugin.json`, `mcp/`, `skills/*/SKILL.md`, maintainer skills under `.agents/skills/`, and `docs/`.
   - S2 (`FLOW-NNN` in `r<N>-11-workflow.md`) grades `WORKFLOW` and `SAFETY` across `bin/`, `install.*`, `scripts/`, and skill references.
   - S3 (`ROI-NNN` in `r<N>-12-quota.md`) grades `OVERHEAD` and `CONTEXT` using `diagnose.mjs --json`, `benchmarks/`, and step-level trace forensics on `telemetry.md` UUIDs.
 - Record the 5-Workflow Head-to-Head Trace Matrix in `platform-fit-r1.md` and assign one 4-tier gate verdict:

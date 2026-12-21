@@ -13,6 +13,7 @@ const repoRoot = fileURLToPath(new URL("..", import.meta.url));
 const REQUIRED = [
   "package.json",
   "plugin.json",
+  "mcp_config.json",
   "agents/agy-squad-readonly.md",
   "assets/logo.svg",
   "README.md",
@@ -28,19 +29,19 @@ const REQUIRED = [
   "mcp/planner.mjs",
   "mcp/handoffs.mjs",
   "mcp/verdicts.mjs",
-  ".agents/skills/day-one-review/SKILL.md",
-  ".agents/skills/day-one-review/references/day-one-protocol.md",
-  ".agents/skills/full-review/SKILL.md",
-  ".agents/skills/full-review/references/evidence-intake.md",
-  ".agents/skills/full-review/references/report-template.md",
-  ".agents/skills/full-review/references/review-roles.md",
-  ".agents/skills/pr-review/SKILL.md",
-  ".agents/skills/pr-review/references/pr-review-standard.md",
-  ".agents/skills/swarm-governance/SKILL.md",
-  ".agents/skills/swarm-governance/references/bundling-and-wire-format.md",
-  ".agents/skills/swarm-governance/references/ecosystem-and-modifiers.md",
-  ".agents/skills/swarm-governance/references/intake-and-planning.md",
-  ".agents/skills/swarm-governance/references/large-swarms.md",
+  "skills/day-one-review/SKILL.md",
+  "skills/day-one-review/references/day-one-protocol.md",
+  "skills/full-review/SKILL.md",
+  "skills/full-review/references/evidence-intake.md",
+  "skills/full-review/references/report-template.md",
+  "skills/full-review/references/review-roles.md",
+  "skills/pr-review/SKILL.md",
+  "skills/pr-review/references/pr-review-standard.md",
+  "skills/swarm-governance/SKILL.md",
+  "skills/swarm-governance/references/bundling-and-wire-format.md",
+  "skills/swarm-governance/references/ecosystem-and-modifiers.md",
+  "skills/swarm-governance/references/intake-and-planning.md",
+  "skills/swarm-governance/references/large-swarms.md",
   "docs/benchmarks.md",
   "docs/concepts.md",
   "docs/core-workflows.md",
@@ -99,23 +100,25 @@ function validate(packages, { rootDir = repoRoot, fileContents = null } = {}) {
       lower.startsWith("docs/plans/") ||
       lower === "docs/reviews" ||
       lower.startsWith("docs/reviews/") ||
+      lower === ".agents" ||
+      lower.startsWith(".agents/") ||
       lower === "scripts/release-preflight.mjs" ||
       lower === "scripts/diagnose.mjs" ||
       MAINTAINER_SKILLS.some((skill) => {
-        const prefix = `.agents/skills/${skill.toLowerCase()}`;
+        const prefix = `skills/${skill.toLowerCase()}`;
         return lower === prefix || lower.startsWith(`${prefix}/`);
       })
     );
   };
   const allowed = names.filter(name =>
     !hasBadSubpath(name) &&
-    (name === "package.json" || name === "plugin.json" ||
+    (name === "package.json" || name === "plugin.json" || name === "mcp_config.json" ||
       name === "README.md" || name === "CHANGELOG.md" ||
       name === "install.sh" || name === "install.ps1" ||
       name === "LICENSE" || name === "LICENSE.md" || name === "LICENSE.txt" ||
       name.startsWith("agents/") || name.startsWith("assets/") || name.startsWith("bin/") || name.startsWith("mcp/") ||
       name.startsWith("scripts/") ||
-      name.startsWith(".agents/skills/") || name.startsWith("docs/"))
+      name.startsWith("skills/") || name.startsWith("docs/"))
   );
   const forbidden = names.filter(name => !allowed.includes(name) || RETIRED_DENYLIST.includes(name));
   assert.deepEqual(forbidden, [],
@@ -126,10 +129,11 @@ function validate(packages, { rootDir = repoRoot, fileContents = null } = {}) {
     assert.ok(present.has(file), `Missing required npm package file: ${file}`);
   }
 
-  // SKILL-002: Verify every local relative link in packaged .agents/skills/**/*.md resolves inside the packed file list
+  // SKILL-002: Verify every local relative link in packaged skills/**/*.md resolves within its own skill directory
   const brokenSkillLinks = [];
   for (const name of names) {
-    if (!name.startsWith(".agents/skills/") || !name.endsWith(".md")) continue;
+    if (!name.startsWith("skills/") || !name.endsWith(".md")) continue;
+    const skillFolder = name.split("/").slice(0, 2).join("/");
     const markdown =
       fileContents && Object.hasOwn(fileContents, name)
         ? fileContents[name]
@@ -144,8 +148,9 @@ function validate(packages, { rootDir = repoRoot, fileContents = null } = {}) {
         continue;
       }
       const resolved = path.posix.normalize(path.posix.join(baseDir, cleanTarget));
-      if (resolved === ".." || resolved.startsWith("../") || !resolved.startsWith(".agents/skills/")) {
-        brokenSkillLinks.push(`${name} -> ${rawTarget} (escapes .agents/skills/: ${resolved})`);
+      const crossesSkillEntry = !resolved.startsWith(`${skillFolder}/`) && path.posix.basename(resolved) === "SKILL.md";
+      if (resolved === ".." || resolved.startsWith("../") || !resolved.startsWith("skills/") || crossesSkillEntry) {
+        brokenSkillLinks.push(`${name} -> ${rawTarget} (escapes ${skillFolder}/: ${resolved})`);
       } else if (!present.has(resolved)) {
         brokenSkillLinks.push(`${name} -> ${rawTarget} (absent from package: ${resolved})`);
       }
@@ -188,6 +193,8 @@ function selfTest() {
     "mcp/subagent-brief.mjs",
     "scripts/release-preflight.mjs",
     "scripts/diagnose.mjs",
+    ".agents",
+    ".agents/skills.json",
     ".agents/skills/self-diagnosis",
     ".agents/skills/self-diagnosis/SKILL.md",
     ".agents/skills/self-diagnosis/scripts/diagnose.mjs",
@@ -204,29 +211,29 @@ function selfTest() {
     .filter(p => p !== "mcp/index.js").map(p => ({ path: p })) }]),
     /Missing required npm package file: mcp\/index.js/);
 
-  // SKILL-002 self-test: broken or excluded relative link in a packaged skill file must fail closed; valid/code-fenced links pass
+  // SKILL-002 self-test: cross-skill, broken, or escaping relative link in a packaged skill file must fail closed; valid/code-fenced links pass
   assert.throws(
     () => validate(fixture([]), {
       fileContents: {
-        ".agents/skills/swarm-governance/SKILL.md": "See [self-diagnosis](../self-diagnosis/SKILL.md).\n"
+        "skills/swarm-governance/SKILL.md": "See [pr-review](../pr-review/SKILL.md).\n"
       }
     }),
-    /Broken or unpackaged relative skill links:.*\.agents\/skills\/self-diagnosis\/SKILL\.md/,
-    "SKILL-002: relative link to unpackaged ../self-diagnosis/SKILL.md must be rejected"
+    /Broken or unpackaged relative skill links:.*escapes skills\/swarm-governance\//,
+    "Cross-skill relative link escaping skills/swarm-governance/ must be rejected"
   );
   assert.throws(
     () => validate(fixture([]), {
       fileContents: {
-        ".agents/skills/swarm-governance/SKILL.md": "See [platform-fit](../platform-fit/SKILL.md).\n"
+        "skills/swarm-governance/SKILL.md": "See [platform-fit](../../.agents/skills/platform-fit/SKILL.md).\n"
       }
     }),
-    /Broken or unpackaged relative skill links:.*\.agents\/skills\/platform-fit\/SKILL\.md/,
-    "SKILL-002: relative link to unpackaged ../platform-fit/SKILL.md must be rejected"
+    /Broken or unpackaged relative skill links:.*escapes skills\/swarm-governance\//,
+    "Relative link to .agents/skills/platform-fit/SKILL.md must be rejected"
   );
   assert.throws(
     () => validate(fixture([]), {
       fileContents: {
-        ".agents/skills/pr-review/SKILL.md": "See [missing](./references/does-not-exist.md#sec).\n"
+        "skills/pr-review/SKILL.md": "See [missing](./references/does-not-exist.md#sec).\n"
       }
     }),
     /Broken or unpackaged relative skill links:.*does-not-exist\.md/,
@@ -235,18 +242,18 @@ function selfTest() {
   assert.throws(
     () => validate(fixture([]), {
       fileContents: {
-        ".agents/skills/pr-review/SKILL.md": "See [tools](../../../docs/tools.md).\n"
+        "skills/pr-review/SKILL.md": "See [tools](../../docs/tools.md).\n"
       }
     }),
-    /Broken or unpackaged relative skill links:.*escapes \.agents\/skills\//,
-    "PR15-TEST-002: relative link escaping .agents/skills/ into packed docs/ must be rejected"
+    /Broken or unpackaged relative skill links:.*escapes skills\/pr-review\//,
+    "PR15-TEST-002: relative link escaping skills/pr-review/ into packed docs/ must be rejected"
   );
   assert.equal(
     validate(fixture([]), {
       fileContents: {
-        ".agents/skills/pr-review/SKILL.md":
+        "skills/pr-review/SKILL.md":
           "See [standard](./references/pr-review-standard.md#top) and [docs](https://paragon-ux.github.io/Agy-Squad/).\n" +
-          "```md\n[ignored](../self-diagnosis/SKILL.md)\n```\n"
+          "```md\n[ignored](../../.agents/skills/self-diagnosis/SKILL.md)\n```\n"
       }
     }),
     REQUIRED.length
@@ -257,7 +264,7 @@ function selfTest() {
   assert.equal(
     validate(fixture([]), {
       fileContents: {
-        ".agents/skills/pr-review/SKILL.md":
+        "skills/pr-review/SKILL.md":
           "[a](b".repeat(20_000) + "\n" + "[a](b ".repeat(20_000) + ")\n" + "[a](b \"".repeat(20_000) + "\n"
       }
     }),

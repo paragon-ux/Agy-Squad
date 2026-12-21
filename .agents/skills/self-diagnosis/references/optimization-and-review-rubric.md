@@ -1,6 +1,6 @@
 # Self-Diagnosis & Optimization Rubric
 
-Pairs `self-diagnosis` with [PR Review Standard v1.5.0](../../pr-review/references/pr-review-standard.md) ([`pr-review`](../../pr-review/SKILL.md)).
+Pairs `self-diagnosis` with [PR Review Standard v1.5.0](../../../../skills/pr-review/references/pr-review-standard.md) (`/pr-review`).
 
 ## 1. Category Mapping (Standard v1.5.0)
 
@@ -10,7 +10,7 @@ Trace `invariant -> decision (docs/plans/LEDGER.md) -> contract -> code -> verif
 | --- | --- |
 | `ARCH` | Architecture decisions (`docs/plans/LEDGER.md`), host vs receipt boundaries, containment, topology. |
 | `DOC` | `README.md`, `docs/`, `docs/reviews/` parity with runtime and measured evidence. |
-| `SKILL` | `.agents/skills/*/SKILL.md` frontmatter, relative links, entry size/prose share, tool/flag accuracy. |
+| `SKILL` | `skills/*/SKILL.md` and maintainer `.agents/skills/*/SKILL.md` frontmatter, relative links, entry size/prose share, tool/flag accuracy. |
 | `MCP` | `mcp/index.js` JSON-RPC 2.0, `AGY_MAX_STDIO_PAYLOAD_BYTES`, compact `tools/list` schemas. |
 | `RUN` | `mcp/{dispatch,briefs,planner}.mjs` symlink/fd checks, `TypeName: "self"`, `modelProvenance`, scope overlaps. |
 | `SVC` | `mcp/{handoffs,verdicts}.mjs`, `bin/agy-squad.mjs` receipts, custom `reportRoot`, strict verdicts, atomic bundles. |
@@ -44,4 +44,4 @@ Trace `invariant -> decision (docs/plans/LEDGER.md) -> contract -> code -> verif
 | **Verdicts & Receipts** | Non-`PASS` bundled, > 500 B, multiline, bad sender/slot/delimiter | `SVC` (P1/P2) | Enforce strict enums (`mcp/verdicts.mjs`) and single-line `-`/`--`/em-dash receipts. |
 | **MCP & Planner** | Oversized stdio or missing `modelProvenance`/`integrityAuditPlan` | `MCP` (P1/P2) | Enforce `AGY_MAX_STDIO_PAYLOAD_BYTES` and `planSquadCohort` invariants. |
 | **Ledger Gate** | Edits/cleanup before ledger update, schema gap, open blockers, umbrella IDs | `DOC`/`SVC` (P1-P3) | Update `docs/reviews/<slug>.md` (v1.5.0 `1 ID = 1 Row`) first. |
-| **Cleanup & Closure** | Lingering `scratch/agy-squad/squad-*`, workers, `monitor`, or tasks | `SVC` (P2) | Run `finalize --prune` / `verify --prune --expected-sha256`, wake same cohort for recheck, pass [`swarm-governance` Section 5](../../swarm-governance/SKILL.md#5-runtime-closure-checklist-pre-handoff-gate). |
+| **Cleanup & Closure** | Lingering `scratch/agy-squad/squad-*`, workers, `monitor`, or tasks | `SVC` (P2) | Run `finalize --prune` / `verify --prune --expected-sha256`, wake same cohort for recheck, pass `/swarm-governance` Section 5. |

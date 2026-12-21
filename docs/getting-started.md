@@ -40,6 +40,8 @@ If `agy-squad status` reports `command not found`, add `~/.gemini/antigravity/bi
 
 ### Source checkout and harness efficiency skills (optional)
 
+After setup from a checkout, `agy plugin list` can omit linked skills from its component summary. The Antigravity app loads them from the plugin, and `agy plugin validate --strict ~/.gemini/config/plugins/agy-squad` shows the installed skill count.
+
 Cloning the repository gives anyone access to the self-optimizing harness efficiency skills ([`self-diagnosis`](skills/self-diagnosis.md) and [`platform-fit`](skills/platform-fit.md)), the test suites, and the optional `zensical==0.0.74` docs site (`python3 -m zensical build --clean --strict`):
 
 ```bash
@@ -129,7 +131,7 @@ agy-squad plan --mode swarm --read-only --scope src \
 
 # 2. After specialists finish (launched from scratch/plan.wave1.json), write the flat-mode
 #    synthesis report at workers[0].synthesisSlot (scratch/agy-squad/squad-task_squad/lead/report.md)
-#    containing "Content Verdict: PASS" (or FAIL / BLOCKED), then initialize the bundle record
+#    containing the Content Verdict line, then initialize the bundle record
 #    and pre-bound Wave 3 auditor brief (--from-scope hashes scoped files; pass --id-map
 #    security=<uuid> --id-map test-audit=<uuid> when binding worker session UUIDs into auditSwarmAdd):
 agy-squad bundle-init --plan scratch/plan.json --handoffs scratch/handoffs.json \
