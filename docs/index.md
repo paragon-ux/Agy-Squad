@@ -4,7 +4,7 @@ Unstructured multi-agent runs in **Google Antigravity** (`agy` and Desktop IDE) 
 
 `Agy-Squad` turns `/swarm` and subagents into a fast, low-token division of labor across Linux, macOS, and Windows (`Node.js >= 22`, zero external npm dependencies). In matched-effort benchmarks against `/teamwork`, `Agy-Squad` cut assistant LLM turns by **`84.6%` (`49` vs. `319`)**, worker transcript bytes by **`76.3%`**, parent wakeup bytes by **`91.1%`**, and wall-clock time by **`3.49x` (`6m 30s` vs. `22m 41s`)** while catching more real bugs ([Features](features.md), [Benchmarks](benchmarks.md)).
 
-![Agy-Squad, Antigravity, and Agy-Context-Saver architecture](assets/architecture-overview.svg)
+![Agy-Squad, Antigravity, Core ACS, and ACS-Transcript architecture](assets/architecture-overview.svg)
 
 ## Quickstart
 
@@ -55,13 +55,12 @@ Reload Antigravity Desktop IDE after setup finishes so the lazy MCP planning too
 
 ![Tier 1: Quota savings and collision-free read-only subagents](assets/tier-1-quota-and-readonly.svg)
 
-## Optional companion: Agy-Context-Saver
+## Optional companion: Agy-Context-Saver (ACS)
 
-`Agy-Squad` runs 100% standalone with native Antigravity. Pairing it with optional [Agy-Context-Saver](https://paragon-ux.github.io/Agy-Context-Saver/) (`2.2.2+`) compounds quota savings: `Agy-Context-Saver` bounds what each agent reads and logs per tool call, while `Agy-Squad` stops multiple agents from duplicating file scopes, flooding the shared board, or fabricating results:
+`Agy-Squad` runs 100% standalone with native Antigravity. Pairing it with optional [Agy-Context-Saver](https://paragon-ux.github.io/Agy-Context-Saver/) (**ACS**, `2.2.2+` supported, `2.3.0+` recommended) splits live-session protection and transcript recall across two independent modules that complement `Agy-Squad`'s team scoping:
 
-- Compresses noisy build and test logs through `RTK`, keeps `read_file` calls bounded to line slices, and blocks `/swarm` timer-polling loops
-- Governs child transcript access across 5 permission tiers and isolates cold reviewers from parent or teammate chats while preserving each agent's own memory across context compactions ([Companion transcript access](skills/swarm-governance.md#companion-transcript-access-and-wave-3-audits))
-- Exports secret-redacted tool execution traces and supports auditor allowlists so independent auditors can verify commands without exposing tokens or credentials ([Transcript collection](tools.md#read-only-transcript-collection-and-companion-policies))
+- **Core ACS** (`agy-context` + hook + `RTK`, a CLI output compressor) trims noisy build and test logs, enforces bounded line-slice `read_file` calls, blocks `/swarm` polling timers, and guards protected hook, config, and conversation database files.
+- **ACS-Transcript** (`agy-context transcript`) governs child transcript access across 5 permission tiers, isolates cold reviewers from parent or teammate chats while keeping each worker's own memory across compactions, and gives Wave 3 auditors scoped access (exact tool-call extraction, bounded `jq` queries, auditor allowlists, and redacted exports) without exposing unrelated sessions ([Companion transcript access](skills/swarm-governance.md#companion-transcript-access-and-wave-3-audits), [Transcript collection](tools.md#read-only-transcript-collection-and-companion-policies)).
 
 ```bash
 npx --package=agy-context-saver agy-context setup

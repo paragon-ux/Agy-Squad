@@ -1,7 +1,7 @@
 # `self-diagnosis`: Source-Checkout Harness Profiler and Efficiency Audit
 
-> [!NOTE]
-> `self-diagnosis` runs inside an `Agy-Squad` source checkout or fork (`diagnose.mjs` verifies that `package.json` has `"name": "agy-squad"`). Setup excludes it from published npm tarballs so unrelated projects stay uncluttered. Pair it with [`platform-fit`](platform-fit.md) when optimizing a checkout or fork, and use [`pr-review`](pr-review.md), [`full-review`](full-review.md), [`day-one-review`](day-one-review.md), or [`swarm-governance`](swarm-governance.md) to review external repositories.
+!!! note
+    `self-diagnosis` runs inside an `Agy-Squad` source checkout or fork (`diagnose.mjs` verifies that `package.json` has `"name": "agy-squad"`). Setup excludes it from published npm tarballs so unrelated projects stay uncluttered. Pair it with [`platform-fit`](platform-fit.md) when optimizing a checkout or fork, and use [`pr-review`](pr-review.md), [`full-review`](full-review.md), [`day-one-review`](day-one-review.md), or [`swarm-governance`](swarm-governance.md) to review external repositories.
 
 `self-diagnosis` profiles and shrinks `Agy-Squad` token overhead, prompt byte budgets, skill sizes, link integrity, and SVG hygiene using a deterministic zero-LLM check (`diagnose.mjs`) plus 3-squad source audits.
 

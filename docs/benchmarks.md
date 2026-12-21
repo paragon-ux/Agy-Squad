@@ -2,8 +2,8 @@
 
 This page records two head-to-head sequential evaluations on the two-domain event-relay fixture (`6` planted `P1`/`P2` defects, [`benchmarks/teamwork-vs-squad/`](https://github.com/paragon-ux/Agy-Squad/tree/main/benchmarks/teamwork-vs-squad)):
 
-1. **November 15, 2026 Matched-`High` Retest (current Phase 2 path):** Native `/swarm` + `Agy-Context-Saver 2.0.1` (`rtk 1.1.0`) vs. Antigravity `/teamwork [skip-interview]`, pinned to `Gemini 4 Hydrogen (High)` on all parents and child workers.
-2. **November 8, 2026 Historical Baseline (retired Phase 1 path):** `agy-squad run --launch` + `Agy-Context-Saver 1.8.1` (`rtk 0.51.0`) vs. Antigravity `/teamwork [skip-interview]`.
+1. **November 15, 2026 Matched-`High` Retest (current native `/swarm` path):** Native `/swarm` + `Agy-Context-Saver 2.0.1` (`rtk 1.1.0`) vs. Antigravity `/teamwork [skip-interview]`, pinned to `Gemini 4 Hydrogen (High)` on all parents and child workers.
+2. **November 8, 2026 Historical Baseline (retired PTY launcher):** `agy-squad run --launch` + `Agy-Context-Saver 1.8.1` (`rtk 0.51.0`) vs. Antigravity `/teamwork [skip-interview]`.
 
 ## Matched-`High` Retest (November 15, 2026: Native `/swarm` + `Agy-Context-Saver 2.0.1`)
 
@@ -37,8 +37,8 @@ Both arms caught all six planted defect categories (`6 / 6`). Counting **all ses
 | `ab-audit-worker-retry-le` | `031e3bc7-7721-4427-a5e8-f531be0176ce` | `23` | `9` | `12` | `0` | `41.7 KB` (`41,722 B`) |
 | `audit-ab-audit` (Integrity Auditor) | `15f815c6-7dec-480c-b7e8-3f6a71256f9c` | `46` | `7` | `37` | `4` | `103.8 KB` (`103,770 B`) |
 
-> [!NOTE]
-> **Friction investigated and fixed in `v0.1.1`:** During Arm 1 above, Parent Step 7 hit `1` `ENOENT` error when `mcp_agy-squad_squad_planner` ran with MCP server `cwd` outside the repository root (resolved via optional `workspace` parameter, `initialize` `rootUri` fallback, and actionable `ENOENT` diagnostics), and `audit-ab-audit` hit `4` pre-tool hook denials on unbounded `read_file` in Steps 5-8 before falling back to `rtk read` (resolved by adding bounded `<=150`-line / `rtk read` guidance in `mcp/briefs.mjs`).
+!!! note
+    **Friction investigated and fixed in `v0.1.1`:** During Arm 1 above, Parent Step 7 hit `1` `ENOENT` error when `mcp_agy-squad_squad_planner` ran with MCP server `cwd` outside the repository root (resolved via optional `workspace` parameter, `initialize` `rootUri` fallback, and actionable `ENOENT` diagnostics), and `audit-ab-audit` hit `4` pre-tool hook denials on unbounded `read_file` in Steps 5-8 before falling back to `rtk read` (resolved by adding bounded `<=150`-line / `rtk read` guidance in `mcp/briefs.mjs`).
 
 #### Arm 2: Antigravity `/teamwork` control (`9` sessions total, `801,839 B` / `801.8 KB`)
 
@@ -71,12 +71,12 @@ Both arms caught all six planted defect categories (`6 / 6`). Agy-Squad + Agy-Co
 | **Parent wakeups and injected bytes** | **`1` wakeup (`249 B`)** | **`5` wakeups (`4,940 B`)** | **`19.8x` fewer parent bytes (`95.0%` reduction)** |
 | **Artifact integrity verification** | **`20 ms`** (`handoffs.mjs verify` SHA-256 digests) | No separate SHA-256 source/report bundle check | Cryptographic input and report digest check |
 | **Semantic correctness verification** | Parent/lead direct code and test inspection (`32` lead steps) | `2` dedicated LLM review agents (`reviewer_1` + `auditor_1`, `174` steps, `228.6 KB`) | Direct lead verification vs. separate verifier fleet |
-| **Teardown policy and post-run Git status** | Explicit 3-scope teardown contract at the time of the run (`0` untracked Git files; `scratch/` gitignored; Phase 1, see note below) | No operator-facing teardown CLI documented (`41` untracked files, `207.9 KB` in `.agents/teamwork/`) | Governed deterministic teardown contract |
+| **Teardown policy and post-run Git status** | Explicit 3-scope teardown contract at the time of the run (`0` untracked Git files; `scratch/` gitignored; retired PTY launcher, see note below) | No operator-facing teardown CLI documented (`41` untracked files, `207.9 KB` in `.agents/teamwork/`) | Governed deterministic teardown contract |
 
-## Observed contributors to the difference
+## Observed contributors to the difference (November 8 baseline)
 
 1. **Task-proportional topology (`3` agents vs. `8`):** For a two-domain audit (`gateway/` and `worker/`), `dispatch_squad` launches one squad lead and two domain specialists from `manifest.json`. `/teamwork` spawns a wrapper agent, an internal orchestrator, three exploratory agents, a report writer (`worker_report_1`), a reviewer (`reviewer_1`), and a forensic auditor (`auditor_1`).
-2. **Scoped lead verification and `20 ms` SHA-256 bundling vs. separate LLM review fleet:** In `Agy-Squad`, the squad lead inspects cited source lines directly, writes its synthesis report, and runs the historical Phase 1 standalone `node mcp/handoffs.mjs` (`bundle`, `verify` in `20 ms` producing SHA-256 `418d7ccbade0a14a5b2e165b706adf45275e7b20604df1dfe03c41a012abc945`, and `prune`; now unified into the `agy-squad` CLI). Digest verification confirms that cited inputs and reports match their recorded hashes while the lead's code inspection checks semantic correctness. `/teamwork` delegates verification to `reviewer_1` and `auditor_1` (`174` combined steps, `228.6 KB` of transcript).
+2. **Scoped lead verification and `20 ms` SHA-256 bundling vs. separate LLM review fleet:** In `Agy-Squad`, the squad lead inspects cited source lines directly, writes its synthesis report, and runs the historical standalone `node mcp/handoffs.mjs` CLI (`bundle`, `verify` in `20 ms` producing SHA-256 `418d7ccbade0a14a5b2e165b706adf45275e7b20604df1dfe03c41a012abc945`, and `prune`; now unified into the `agy-squad` CLI). Digest verification confirms that cited inputs and reports match their recorded hashes while the lead's code inspection checks semantic correctness. `/teamwork` delegates verification to `reviewer_1` and `auditor_1` (`174` combined steps, `228.6 KB` of transcript).
 3. **Single-line `Pointer-Over-Wire` receipt (`249 B`) vs. five parent wakeups (`4,940 B`):** `Agy-Squad` keeps intermediate coordination inside the squad and wakes the parent once with a `249`-byte `READY` receipt. `/teamwork` wakes the parent four times with intermediate Sentinel progress updates before sending a `3,218`-byte completion summary.
 4. **RTK command rewriting and governed teardown:** With `Agy-Context-Saver 1.8.1` (`rtk 0.51.0`) active, `Agy-Squad` specialists read scoped files through `rtk read` and prune loose specialist reports after bundling.
 
@@ -84,7 +84,7 @@ Both arms caught all six planted defect categories (`6 / 6`). Agy-Squad + Agy-Co
 
 Session counts in [`benchmarks/teamwork-vs-squad/results/telemetry.json`](https://github.com/paragon-ux/Agy-Squad/blob/main/benchmarks/teamwork-vs-squad/results/telemetry.json) come from `agy-context transcript health --json` in the November 15, 2026 matched-`High` retest (`Agy-Context-Saver 2.0.1`) and from retired `check_context_health` in the historical November 8, 2026 baseline (`Agy-Context-Saver 1.8.1`):
 
-- **Transcript steps, turns, and tool calls:** Operational counts from `.system_generated/logs/transcript.jsonl`. The November 15 retest records both child-worker totals (`workersSummary` / `childrenSummary`) and full end-to-end totals including parent coordination (`allSessionsSummary`), whereas the November 8 Phase 1 baseline recorded child-subagent totals (`3` vs. `8`).
+- **Transcript steps, turns, and tool calls:** Operational counts from `.system_generated/logs/transcript.jsonl`. The November 15 retest records both child-worker totals (`workersSummary` / `childrenSummary`) and full end-to-end totals including parent coordination (`allSessionsSummary`), whereas the November 8 baseline recorded child-subagent totals (`3` vs. `8`).
 - **Raw transcript size and parent wakeup bytes:** Measured in decimal kilobytes (`1,000 B`) and UTF-8 message bytes (`336.8 KB` vs. `801.8 KB` end-to-end and `1,629 B` vs. `18,322 B` in November 15; `148.2 KB` vs. `817.4 KB` child-only and `249 B` vs. `4,940 B` in November 8). These measure transcript and parent-inbox volume, not billed API token charges.
 - **Finding adjudication (`6 / 6` categories across all runs):** Both arms caught all six planted defect categories (`N1` through `N6`). Total reported item counts (`21` vs. `16` in November 15; `18` vs. `25` in November 8) depend on how `N6` sub-defects and secondary input-validation observations are itemized.
 
@@ -101,7 +101,7 @@ The fixture in `benchmarks/teamwork-vs-squad/fixture/` models a two-stage webhoo
 | `N5` | `P1` | `worker/worker.mjs:12` vs. `config.json:3` | Worker compares millisecond timestamp delta `Math.abs(nowMs - event.timestampMs)` against `config.maxSkewSeconds` (`300`) without `* 1000`, shrinking the 5-minute window to `300 ms` | Yes (`SYN-05`) | Yes (`BUG-01`) |
 | `N6` | `P1` | `worker/ledger.mjs:9-21` & `worker/worker.mjs:16-28` | `readLedger` resets corrupt JSON to `[]` (wiping prior entries on non-atomic `writeFileSync`) and `attempt >= maxRetries` on 1-based `attempt` performs `0` retries when `maxRetries = 1` | Yes (`SYN-06`) | Yes (`REL-02` / `BUG-02`) |
 
-## Per-agent telemetry breakdown (November 8, 2026 Phase 1 baseline)
+## Per-agent telemetry breakdown (November 8, 2026 baseline)
 
 ### Arm 1: Agy-Squad + Agy-Context-Saver (`3` subagents, `148.2 KB` total)
 
@@ -126,13 +126,13 @@ The fixture in `benchmarks/teamwork-vs-squad/fixture/` models a two-stage webhoo
 
 ## Documented teardown and evidence retention
 
-> [!NOTE]
-> **Historical comparison.** The November 8, 2026 run above used Agy-Squad's Phase 1 launcher (`agy-squad run --launch`, `bin/terminal.py`, `mcp/run-state.mjs`), which has since been retired. The run exercised the retained `dispatch_squad` staged compiler, `Pointer-Over-Wire` receipts, and `mcp/handoffs.mjs` (`bundle`/`verify`/`prune`). Managed CLI session cleanup from Phase 1 no longer exists because native `/swarm` owns worker lifecycles and `kill` cleanup. These numbers record the Phase 1 workflow and do not measure the current `squad_planner` + `/swarm` path.
+!!! note
+    **Historical comparison.** The November 8, 2026 run above used Agy-Squad's retired PTY launcher (`agy-squad run --launch`, `bin/terminal.py`, `mcp/run-state.mjs`). The run exercised the retained `dispatch_squad` staged compiler, `Pointer-Over-Wire` receipts, and `mcp/handoffs.mjs` (`bundle`/`verify`/`prune`). Managed CLI session cleanup from that legacy launcher no longer exists because native `/swarm` owns worker lifecycles and `kill` cleanup. These numbers record the historical PTY workflow and do not measure the current `squad_planner` + `/swarm` path.
 
-After Phase 2, **Agy-Squad's evidence-retention contract (handoff bundle and self-diagnosis scopes)** ([`docs/core-workflows.md`](core-workflows.md)) sits alongside native `/swarm` worker cleanup:
+On the current native `/swarm` path, **Agy-Squad's evidence-retention contract (handoff bundle and self-diagnosis scopes)** ([`docs/core-workflows.md`](core-workflows.md)) sits alongside native `/swarm` worker cleanup:
 
 1. **Native `/swarm` worker lifecycle (Antigravity):** Worker spawning, worktree isolation, and `kill` cleanup belong to Antigravity `/swarm`. `agy-squad` writes no temporary plugin or agent-profile registrations.
-2. **Handoff bundle scope:** `agy-squad` (`finalize` or `inspect -> bundle -> verify -> prune`, backed by `mcp/handoffs.mjs`; the standalone `node mcp/handoffs.mjs` CLI from Phase 1 has since been retired) records SHA-256 digests of every input file and specialist report in `lead/report.sources.json` before pruning loose `specialist-N/report.md` files.
+2. **Handoff bundle scope:** `agy-squad` (`finalize` or `inspect -> bundle -> verify -> prune`, backed by `mcp/handoffs.mjs`; the standalone `node mcp/handoffs.mjs` CLI has since been retired) records SHA-256 digests of every input file and specialist report in `lead/report.sources.json` before pruning loose `specialist-N/report.md` files.
 3. **Self-diagnosis review scope:** `.agents/skills/self-diagnosis/SKILL.md` requires 1-ID-per-row transcription into a durable `docs/reviews/` ledger and bundle digest verification before `agy-squad finalize --prune` and scratch cleanup remove finished `scratch/agy-squad/squad-*` directories and `manage_subagents` terminates child sessions.
 
 The recorded `0` vs. `41` (`207.9 KB`) Git-untracked file counts come from `git status` after run completion (Agy-Squad's `.gitignore` excludes `scratch/`).

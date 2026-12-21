@@ -13,8 +13,8 @@ Use plain chat messages or Antigravity's built-in agent panels whenever you want
 | **Stop all agents right now** | Reply `"Stop all agents now"` in chat, or stop workers from the Swarm UI / CLI `/agents` panel | The coordinator terminates `/swarm` workers (including `monitor`) or subagents right away without waiting on bundling; already-saved `scratch/` reports stay on disk, while uncollected edits inside isolated `share` or `branch` worktrees are discarded |
 | **Start a fresh `/swarm` wave** | Open a new Antigravity conversation | Gives your next wave a clean `/swarm` board because Antigravity keeps retired worker entries in the previous conversation's history |
 
-> [!WARNING]
-> Right after Turn 1 launches `/swarm` workers and emits `open_board`, the Antigravity UI may show `"waiting for my reply"` or `"waiting for user reply"` while workers run. Leave the chat idle unless you want to intervene; native Reactive Wakeup wakes the coordinator automatically when a worker posts `@coordinator` or `swarm_monitor` fires (never schedule a polling timer on `/swarm`).
+!!! warning
+    Right after Turn 1 launches `/swarm` workers and emits `open_board`, the Antigravity UI may show `"waiting for my reply"` or `"waiting for user reply"` while workers run. Leave the chat idle unless you want to intervene; native Reactive Wakeup wakes the coordinator automatically when a worker posts `@coordinator` or `swarm_monitor` fires (never schedule a polling timer on `/swarm`).
 
 ## Coordinator teardown order for `/swarm` and subagents
 
@@ -40,12 +40,12 @@ When a run finishes normally, the coordinator collects and verifies reports **be
 
 See [Roles, skill workflows, and runtime closure](roles-and-workflows.md#3-runtime-closure-checklist-and-hook-boundary) for the cross-skill role map and hook boundary.
 
-> [!NOTE]
-> `swarm{action: "kill"}` stops workers permanently and deletes their `share` or `branch` worktrees, **but retired (`killed: true`) entries and prior messages stay on that conversation's append-only `/swarm` board** (and host channels cannot be enabled from repo config when `swarm` omits `action: "channel"`). Start a new Antigravity conversation per major wave for a fresh Swarm UI board ([Shared swarm board and channel limits](concepts.md#shared-swarm-board-and-channel-limits)).
+!!! note
+    `swarm{action: "kill"}` stops workers permanently and deletes their `share` or `branch` worktrees, **but retired (`killed: true`) entries and prior messages stay on that conversation's append-only `/swarm` board** (and host channels cannot be enabled from repo config when `swarm` omits `action: "channel"`). Start a new Antigravity conversation per major wave for a fresh Swarm UI board ([Shared swarm board and channel limits](concepts.md#shared-swarm-board-and-channel-limits)).
 
 ## Evidence checkpoints and command cleanup
 
 - Inspect `/agents` or `swarm{action: "status"}` at an agreed checkpoint (`10` minutes by default) if a child worker goes quiet, catching pending tool approvals or stuck loops early.
 - Confirm that stopping an agent also stops any background server or watcher it launched, using bounded test timeouts where possible.
 - Preserve any partial `report.md` already written when aborting a stuck worker early, and note agent cleanup and command cleanup separately in run notes.
-- Follow the [Three-scope evidence retention and teardown contract](core-workflows.md#4-three-scope-evidence-retention-and-teardown-contract) on `/self-diagnosis` runs before pruning bundles or clearing `scratch/agy-squad/`.
+- Follow the [Three-scope evidence retention and teardown contract](core-workflows.md#4-three-scope-evidence-retention-and-teardown-contract) on `self-diagnosis` runs before pruning bundles or clearing `scratch/agy-squad/`.

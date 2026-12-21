@@ -8,7 +8,7 @@ Launch immediately with the recommended defaults below on read-only cohorts and 
 
 | Setting | Recommended Default (applied automatically when safe) | Alternatives / Override |
 | --- | --- | --- |
-| **Topology** | `flat` for inline tasks; wave-gated `layered` for manifests with leads | `--topology flat` (strips manifest leads) or `--topology layered` (Wave-2 domain leads). |
+| **Topology** | `flat` for inline tasks; wave-gated `layered` or `mixed` for manifests with leads | `--topology flat` (strips manifest leads) or `--topology layered` (requires Wave-2 domain leads on all squads; omit `--topology` for `mixed` manifests). |
 | **Model** | Coordinator model (omit `--model`) | `--model <id> --known-model <id>` (validated via `swarm{action: "models"}`). |
 | **Workspace isolation** | `inherit` (shared workspace) | `share` for concurrent edits; `branch` for isolated git history (`wt=<dir>` receipt locator). |
 | **Report retention** | `--prune` (prune verified loose reports after `.sources.json` archive) | `--keep-reports` to keep `specialist-<N>/report.md` across waves. |
@@ -40,7 +40,7 @@ agy-squad dispatch --squad all_l1 --manifest task-01-manifest.json
 
 - **`/swarm`:** Validate explicit models via `swarm{action: "models"}` (`knownModels`) and confirm with `swarm{action: "status"}`.
 - **`invoke_subagent`:** Accepts only `inherit`, `flash_lite`, `flash`, `pro`; other IDs fall back to `inherit`.
-- **ACS opt-in:** Share roster names, slots, and `conversationId`s with `audit-<id>` (never copy `.system_generated/` into `scratch/`). `Agy-Squad` emits zero `[agy-transcript-access: ...]` tags by default; with optional `Agy-Context-Saver`, opt in via line-1 `[agy-transcript-access: allow|deny]` on worker prompts or `agy-context transcript access`.
+- **ACS opt-in:** Share roster names, slots, and `conversationId`s with `audit-<id>` (never copy `.system_generated/` into `scratch/`). `Agy-Squad` emits zero `[agy-transcript-access: ...]` tags by default; with optional `Agy-Context-Saver`, opt in via line-1 `[agy-transcript-access: allow|deny|self-only]` on worker prompts or `agy-context transcript access`.
 
 ## Turn Lifecycle and `[done]` Control
 

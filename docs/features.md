@@ -1,6 +1,6 @@
 # Features and Capabilities
 
-`Agy-Squad` organizes multi-agent runs in Google Antigravity (`agy` and Desktop IDE) around quota conservation, fast turnaround, custom workflow extensibility, and verified execution. Capabilities below are ranked from `#1` to `#20` across four tiers based on day-to-day impact for Antigravity and [Agy-Context-Saver](https://paragon-ux.github.io/Agy-Context-Saver/) users.
+`Agy-Squad` organizes multi-agent runs in Google Antigravity (`agy` and Desktop IDE) around quota conservation, fast turnaround, custom workflow extensibility, and verified execution. Capabilities below are ranked from `#1` to `#20` across four tiers based on day-to-day impact for Antigravity and optional [Agy-Context-Saver](https://paragon-ux.github.io/Agy-Context-Saver/) (`ACS`, split into Core ACS and ACS-Transcript) users.
 
 ---
 
@@ -14,7 +14,7 @@
 - Surfaces **`21` verified defects vs. `16`** on the same 6-defect benchmark fixture while catching fabricated worker claims.
 
 ### 2. Zero idle MCP token tax
-- Registers `squad_planner` and `dispatch_squad` as lazy MCP tools during `agy-squad setup`.
+- Registers `squad_planner` and `dispatch_squad` in plugin `mcp_config.json` during `agy-squad setup`; Antigravity loads MCP tools lazily by default without requiring per-tool flags.
 - Adds **`0 B` of `tools/list` schema overhead** to everyday single-agent chats and child workers when squad planning is not invoked.
 
 ### 3. Ready-to-use workspace slash skills
@@ -81,7 +81,7 @@
 - Cancels `monitor` crons when `[done]` posts to the board so paused swarms cost zero idle tokens, and resumes leads and workers top-down from where each agent left off ([Stopping agents](stopping-agents.md)).
 - Keeps finished sibling reports usable (`PARTIAL` / `NO_REPORT`) if one worker hits a rate limit, and prevents worker-name clashes under Antigravity's 24-character `/swarm` name limit (`--occupied-worker`) when adding follow-up squads to an active board.
 - Resumes only interrupted subagents (`manage_subagents`) during bug-fix passes, checking `git diff` and transcripts first if a worker exited mid-edit.
-- Auto-fixes concrete in-repo defects during multi-round `/day-one-review` and `/platform-fit` runs, pauses for human input **only on architectural tradeoffs tracked in `Section 8` of the [PR Review Standard v1.5.0](skills/pr-review.md)**, and switches from incremental patches to a structural fix if any defect remains open in round 3.
+- Auto-fixes concrete in-repo defects during multi-round `/day-one-review` and `platform-fit` runs, pauses for human input **only on architectural tradeoffs tracked in `Section 8` of the [PR Review Standard v1.5.0](skills/pr-review.md)**, and switches from incremental patches to a structural fix if any defect remains open in round 3.
 
 ### 14. Zero-dependency `npx` setup and Desktop IDE hardening
 - Ships with zero external npm dependencies on Linux, macOS, and Windows (`Node.js >= 22`).
