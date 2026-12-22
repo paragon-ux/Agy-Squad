@@ -1,10 +1,18 @@
-# Agy-Squad
+<p align="center">
+  <img src="assets/logo.svg" width="140" alt="Agy-Squad hexagonal crest enclosing three squad nodes and a SHA-256 diamond seal">
+</p>
 
-[![npm version](https://img.shields.io/npm/v/agy-squad.svg)](https://www.npmjs.com/package/agy-squad)
-[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
-[![Docs](https://img.shields.io/badge/docs-Zensical-purple.svg)](https://paragon-ux.github.io/Agy-Squad/)
-[![CI](https://github.com/paragon-ux/Agy-Squad/actions/workflows/ci.yml/badge.svg)](https://github.com/paragon-ux/Agy-Squad/actions/workflows/ci.yml)
-[![CodeQL](https://github.com/paragon-ux/Agy-Squad/actions/workflows/github-code-scanning/codeql/badge.svg)](https://github.com/paragon-ux/Agy-Squad/actions/workflows/github-code-scanning/codeql)
+<h1 align="center">Agy-Squad</h1>
+
+<p align="center"><strong>Run bounded agent squads. Verify every report with SHA-256.</strong></p>
+
+<p align="center">
+  <a href="https://www.npmjs.com/package/agy-squad"><img src="https://img.shields.io/npm/v/agy-squad.svg" alt="npm version"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/License-MIT-blue.svg" alt="License: MIT"></a>
+  <a href="https://paragon-ux.github.io/Agy-Squad/"><img src="https://img.shields.io/badge/docs-Zensical-purple.svg" alt="Docs"></a>
+  <a href="https://github.com/paragon-ux/Agy-Squad/actions/workflows/ci.yml"><img src="https://github.com/paragon-ux/Agy-Squad/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
+  <a href="https://github.com/paragon-ux/Agy-Squad/actions/workflows/github-code-scanning/codeql"><img src="https://github.com/paragon-ux/Agy-Squad/actions/workflows/github-code-scanning/codeql/badge.svg" alt="CodeQL"></a>
+</p>
 
 Unstructured multi-agent runs in Google Antigravity burn subscription quota fast when workers re-read overlapping files, broadcast long replies into every teammate's context window, and spend extra turns chasing unverified claims. Agy-Squad turns `/swarm` and subagents into a fast, low-token division of labor for `agy` and Desktop IDE on Linux, macOS, and Windows (Node.js 22+, zero external npm dependencies). Read the [ranked feature breakdown](https://paragon-ux.github.io/Agy-Squad/features/) and [benchmarks](https://paragon-ux.github.io/Agy-Squad/benchmarks/).
 
