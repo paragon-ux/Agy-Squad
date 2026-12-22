@@ -2059,7 +2059,7 @@ try {
           encoding: "utf8"
         });
         assert.equal(stale022Check.status, 1, `A3: copied 0.2.2 install must fail ${curVersion} setup --check`);
-        assert.match(stale022Check.stderr, new RegExp(`stale plugin version 0\\.2\\.2 != ${curVersion.replace(/\./g, "\\.")}`));
+        assert.ok(stale022Check.stderr.includes(`stale plugin version 0.2.2 != ${curVersion}`), stale022Check.stderr);
         fs.writeFileSync(copyPkgPath, origCopyPkg, "utf8");
 
         // 2. Missing mcp/handoffs.mjs runtime module inside copied install
