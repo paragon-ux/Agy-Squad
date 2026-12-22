@@ -1,7 +1,7 @@
 [project]
 site_url = "https://paragon-ux.github.io/Agy-Squad/"
 site_name = "Agy-Squad Documentation"
-site_description = "Low-token multi-agent /swarm and read-only subagent orchestration with disjoint file scopes, tiny handoffs, and SHA-256 proof bundles for Google Antigravity."
+site_description = "Low-token multi-agent /swarm and read-only subagent orchestration with disjoint file scopes, tiny handoffs, and SHA-256 proof bundles for Google Antigravity. Standalone, and compatible with Agy-Orchestrator and Agy-Context-Saver."
 site_author = "paragon-ux"
 copyright = "Copyright &copy; 2026 paragon-ux. Released under the MIT License."
 
