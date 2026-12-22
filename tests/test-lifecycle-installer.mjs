@@ -2051,14 +2051,15 @@ try {
         // 1. Stale 0.2.2 copied install
         const copyPkgPath = path.join(copyPluginDir, "package.json");
         const origCopyPkg = fs.readFileSync(copyPkgPath, "utf8");
-        fs.writeFileSync(copyPkgPath, origCopyPkg.replace('"version": "0.2.4"', '"version": "0.2.2"'), "utf8");
+        const curVersion = JSON.parse(origCopyPkg).version;
+        fs.writeFileSync(copyPkgPath, origCopyPkg.replace(`"version": "${curVersion}"`, '"version": "0.2.2"'), "utf8");
         const stale022Check = spawnSync(process.execPath, [cli, "setup", "--check"], {
           cwd: repoRoot,
           env: copyEnv,
           encoding: "utf8"
         });
-        assert.equal(stale022Check.status, 1, "A3: copied 0.2.2 install must fail 0.2.4 setup --check");
-        assert.match(stale022Check.stderr, /stale plugin version 0\.2\.2 != 0\.2\.4/);
+        assert.equal(stale022Check.status, 1, `A3: copied 0.2.2 install must fail ${curVersion} setup --check`);
+        assert.match(stale022Check.stderr, new RegExp(`stale plugin version 0\\.2\\.2 != ${curVersion.replace(/\./g, "\\.")}`));
         fs.writeFileSync(copyPkgPath, origCopyPkg, "utf8");
 
         // 2. Missing mcp/handoffs.mjs runtime module inside copied install
