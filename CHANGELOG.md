@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.2.5] - 2026-12-21
+
+### Changed
+
+- Added a Related projects section to the README that links Agy-Squad, Agy-Orchestrator, and Agy-Context-Saver and notes that each works alone and together.
+- Updated the package, plugin, and docs site descriptions to say the plugin is standalone and compatible with the other two.
+
 ## [0.2.4] - 2026-12-09
 
 ### Changed

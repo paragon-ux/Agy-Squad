@@ -2,8 +2,8 @@
   "$schema": "https://antigravity.google/schemas/v1/plugin.json",
   "name": "agy-squad",
   "displayName": "Agy-Squad",
-  "version": "0.2.4",
-  "description": "Plan scoped multi-agent /swarm and read-only subagent cohorts, run structured reviews, and verify worker reports with SHA-256 proof bundles in Google Antigravity.",
+  "version": "0.2.5",
+  "description": "Plan scoped multi-agent /swarm and read-only subagent cohorts, run structured reviews, and verify worker reports with SHA-256 proof bundles in Google Antigravity. Standalone, and compatible with Agy-Orchestrator and Agy-Context-Saver.",
   "logo": "assets/logo.svg",
   "author": {
     "name": "paragon-ux"
