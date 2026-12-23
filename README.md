@@ -14,7 +14,7 @@
   <a href="https://github.com/paragon-ux/Agy-Squad/actions/workflows/github-code-scanning/codeql"><img src="https://github.com/paragon-ux/Agy-Squad/actions/workflows/github-code-scanning/codeql/badge.svg" alt="CodeQL"></a>
 </p>
 
-Agy-Squad makes multi-agent runs in Google Antigravity leaner and easier to trust. It plans the whole run first, gives each agent a fixed set of files and its own report file, and has a separate auditor check every report against SHA-256 hashes before you get an answer.
+Agy-Squad makes multi-agent runs in Google Antigravity leaner and easier to trust. It plans the whole run first, gives each agent a fixed set of files and its own report file, and, by default, has a separate auditor check every report against SHA-256 hashes before you get an answer. You can skip the audit for quick exploratory research.
 
 Type one of these in Antigravity chat:
 
