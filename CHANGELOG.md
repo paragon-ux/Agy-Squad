@@ -16,7 +16,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Removed README claims about native `/swarm` behavior that the docs do not support.
 - Noted the Antigravity CLI version the maintainer environment runs in the compatibility table.
 - Ignored the local `wt/` worktree folder in Git.
-- Refreshed `README.md` with a "What you type, what you get" quick-reference table, explicit coverage of both `/swarm` and `invoke_subagent` orchestration patterns, a role-separation guide distinguishing `Content Verdict` from `Integrity Verdict: CLEAN | INTEGRITY VIOLATION`, safe-default and unattended `agy -p` behavior, reproducible benchmark verification (`verify-benchmark.mjs`), and the complementary `Agy-Context-Saver` pairing architecture.
+- Added a `Roles and why they are separated` table and `docs/assets/swarm-vs-agy-squad-roles.svg` to `README.md`, distinguishing `Content Verdict` from `Integrity Verdict: CLEAN | INTEGRITY VIOLATION` across Coordinator, Specialist, Working Lead, Flat Integrity Auditor, Review Lead, Implementer, and `swarm_monitor`.
 
 ## [0.2.5] - 2026-12-21
 
