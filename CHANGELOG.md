@@ -7,6 +7,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- Reorganized the README so the first screen shows the three review commands, `swarm-governance` for `/swarm`, what each produces, and the install steps. Setup now lists what it registers and how to uninstall.
+- Moved the benchmark table below the install steps and stated its scope: one run per arm on one fixture, with the Agy-Squad arm running alongside Agy-Context-Saver 2.0.1.
+- Kept the deeper README sections below the entryway: custom team files and role-matched models across `/swarm` and `invoke_subagent`, `swarm-governance` mechanics (monorepo worktree lookup, zero-token Swarm UI Overview, worktree report rescue, and reference URL checks), the complementary `Agy-Context-Saver` Core ACS and ACS-Transcript pairing with the architecture diagram, the `Built-in review skills` table, the `self-diagnosis` and `platform-fit` meta-skills table for source checkouts, and the grouped Documentation links (restoring `concepts/`, `roles-and-workflows/`, `Overview`, and `benchmarks/`).
+- Updated `docs/assets/architecture-overview.svg` module labels from `Optional:` to `Companion:` to match the complementary pairing section.
+- Removed README claims about native `/swarm` behavior that the docs do not support.
+- Noted the Antigravity CLI version the maintainer environment runs in the compatibility table.
+- Ignored the local `wt/` worktree folder in Git.
+- Added a `Roles and why they are separated` table and `docs/assets/swarm-vs-agy-squad-roles.svg` to `README.md`, distinguishing `Content Verdict` from `Integrity Verdict: CLEAN | INTEGRITY VIOLATION` across Coordinator, Specialist, Working Lead, Flat Integrity Auditor, Review Lead, Implementer, and `swarm_monitor`.
+
 ## [0.2.5] - 2026-12-21
 
 ### Changed
