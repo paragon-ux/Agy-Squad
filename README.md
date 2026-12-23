@@ -14,13 +14,13 @@
   <a href="https://github.com/paragon-ux/Agy-Squad/actions/workflows/github-code-scanning/codeql"><img src="https://github.com/paragon-ux/Agy-Squad/actions/workflows/github-code-scanning/codeql/badge.svg" alt="CodeQL"></a>
 </p>
 
-Agy-Squad is a plugin for Google Antigravity (`agy` and Desktop IDE). It adds three review commands (`/pr-review`, `/full-review`, `/day-one-review`) and `swarm-governance` for `/swarm`. Each one plans the work first, gives every agent its own files and its own report, and, by default, has a separate auditor check the reports and their SHA-256 digest before you get an answer.
+Agy-Squad is a plugin for Google Antigravity (`agy` CLI and Desktop IDE). It governs both Antigravity multi-agent orchestration patterns, native `/swarm` teams (`swarm-governance`, `squad_planner`, and `agy-squad plan`) and `invoke_subagent` cohorts (`dispatch_squad`, `agy-squad dispatch`, and `agy-squad-readonly`), and adds three ready-to-run review commands (`/pr-review`, `/full-review`, and `/day-one-review`). Each run plans scopes first, assigns every agent its own files and report file, and, by default, has a separate auditor verify worker transcripts and SHA-256 evidence digests before you get an answer.
 
 ## What you type, what you get
 
 | Type in Antigravity chat | What you get |
 | :--- | :--- |
-| `/swarm Use swarm-governance to split backend and frontend changes` | A multi-agent run where each worker owns files that do not overlap, posts one short status line, and writes its findings to its own report file. An auditor checks the reports, then you get one final deliverable. |
+| `/swarm Use swarm-governance to split backend and frontend changes` | A multi-agent run where each worker owns non-overlapping files, posts one short status line, and writes its findings to its own report file. An auditor checks the reports, then you get one final deliverable. |
 | `/pr-review` | A review of your current branch or pull request across 11 categories (architecture through dependencies, plus security), with one table row per finding and an approve, request-changes, or incomplete verdict. |
 | `/full-review Decide whether to split src/auth into token and session modules` | A diagnosis or a direction decision across a repository, backed by cited evidence. |
 | `/day-one-review single-round` | A cold first-time-user install and ship-readiness audit. `single-round` is read-only. `multi-round` edits your repository to fix confirmed bugs, so commit first. |
@@ -38,9 +38,37 @@ npx --package=agy-squad agy-squad setup
 npx --package=agy-squad agy-squad status
 ```
 
-Setup registers the plugin, the four skills, a lazy MCP planning server, and an `agy-squad` CLI shim in `~/.gemini/antigravity/bin`. Reload Antigravity Desktop IDE afterward so the skills and planning tools load. To remove the plugin, MCP registration, and CLI shim, run `npx --package=agy-squad agy-squad uninstall`.
+Setup registers the plugin, the four shipped skills, a lazy MCP planning server (`0 B` of `tools/list` schema overhead on idle chats that do not call squad planning), and an `agy-squad` CLI shim in `~/.gemini/antigravity/bin`. Reload Antigravity Desktop IDE afterward so the skills and planning tools load. To remove the plugin, MCP registration, and CLI shim, run `npx --package=agy-squad agy-squad uninstall`.
 
-If `agy-squad status` reports `command not found`, add `~/.gemini/antigravity/bin` to your `PATH`. The [Getting started guide](https://paragon-ux.github.io/Agy-Squad/getting-started/) covers PATH setup, local checkouts, and the version table. CI runs on Linux, macOS, and Windows with Node.js 22 and 24. Live `agy` testing is on Linux (WSL2).
+If `agy-squad status` reports `command not found`, add `~/.gemini/antigravity/bin` to your `PATH`. The [Getting started guide](https://paragon-ux.github.io/Agy-Squad/getting-started/) covers `PATH` setup, local checkouts, and the version table. CI runs on Linux, macOS, and Windows with Node.js 22 and 24. Live `agy` testing is on Linux (WSL2).
+
+## Why squads? And how a run works
+
+Your main Antigravity session acts as coordinator and builds one plan up front from an inline prompt or a custom team file (a manifest choosing `flat`, `layered`, or `mixed` squad topologies). That plan runs on either native `/swarm` (`squad_planner` / `agy-squad plan`) or `invoke_subagent` (`dispatch_squad` / `agy-squad dispatch`). Each specialist gets:
+
+- Explicit files to inspect or edit.
+- Its own local report file on disk.
+- An optional role-matched model validated before launch via `knownModels` (faster models for broad sweeps, deeper-reasoning models for leads and auditors).
+
+Work then moves in order:
+
+1. Specialists save detailed findings to disk and post a status line under 500 bytes.
+2. If the squad has a lead, Agy-Squad gathers specialist reports from any isolated worktrees and wakes the lead only once those files exist. The lead spot-checks the cited lines instead of re-reading the codebase.
+3. An independent auditor checks worker transcripts against the cited lines and outputs and verifies the SHA-256 evidence digest of the files and reports. The coordinator then writes your deliverable, clears temporary report files under `scratch/`, and confirms every worker and background process has exited.
+
+Because every role hands off findings through ordinary local files and `record.json`, you can swap a lead, replace a squad, or skip the transcript audit on exploratory research (`--no-integrity` / `--allow-unaudited`). For a small fix (up to 6 to 8 files), use `/boost`. For one to three quick lookups, use native `research` subagents. For scripted batch jobs, use native workflow runners (`run_workflow`).
+
+## Stopping `/swarm` quota waste with `swarm-governance`
+
+- Checks file assignments before launch, warns when read-only teammates share more than 25% of their files, and isolates concurrent writers and test runners in git worktrees (resolving contained child repositories inside monorepos).
+- Scans scoped files over 750 lines or 42 KiB ahead of time and tells workers to read bounded line slices instead of full-file reads.
+- Keeps long replies off the shared board: workers write findings to local files and post one status line under 500 bytes, while the coordinator updates Antigravity's Swarm UI Overview (`swarm/plan.json`) directly without spawning a summary worker.
+- Waits for completion notifications instead of polling (paused swarms sit idle at zero token cost), and switches a rate-limited worker to another model in place (`swarm{action: "model"}`) without losing its chat history or worktree edits.
+- Separates code review from independent transcript verification, rescues reports from isolated worktrees before `swarm kill` deletes temporary branches, and checks that lead summaries preserve specialist reference URLs (`citations.uncarriedUrls`, `--strict-citations`).
+
+## Read-only subagents without the telephone game
+
+To have security, architecture, and test reviewers read the same files at once without write collisions, Agy-Squad uses `agy-squad-readonly`, an `invoke_subagent` worker with `tools: [read_file, search_web, send_message]` and `inheritMcp: false` (no file-write or shell tools). It scales linearly (`O(N)`) instead of paying shared-board broadcast overhead: each reviewer sends a short completion pointer under 500 bytes and emits its full `# Evidence Report` once as its final chat response. `agy-squad collect` saves that report from the recorded transcript to disk and records its SHA-256 hash.
 
 ## Measured against `/teamwork`
 
@@ -58,45 +86,27 @@ The benchmark is one run per arm on a two-domain event-relay fixture with six pl
 
 Agy-Squad used 4 sessions instead of 9. In the `/teamwork` run, its own auditor approved fabricated snippets that the parent agent later caught. Transcript and inbox bytes are not billed API token counts, and results vary by task and model. The [benchmarks page](https://paragon-ux.github.io/Agy-Squad/benchmarks/) has per-agent telemetry, the six planted bugs, and an earlier baseline. You can rerun the offline fixture check with `node benchmarks/teamwork-vs-squad/verify-benchmark.mjs`.
 
-## How a run works
+## Complementary architecture: pairing Agy-Squad with Agy-Context-Saver
 
-Your main Antigravity session acts as coordinator and builds one plan up front from an inline prompt or a custom team file (a manifest choosing `flat`, `layered`, or `mixed` squad topologies). Each specialist gets:
+Agy-Squad runs standalone with native Antigravity, and pairing it with [Agy-Context-Saver](https://paragon-ux.github.io/Agy-Context-Saver/) (2.2.2 or newer, 2.3.0 or newer recommended) prevents the context burn, test and polling doom loops, repetition, and bloated output that make multi-agent runs expensive. Agy-Context-Saver splits live guardrails and transcript recall across two isolated modules that reinforce Agy-Squad's team layer:
 
-- Explicit files to inspect or edit.
-- Its own local report file on disk.
-- An optional role-matched model checked before launch (faster models for broad sweeps, deeper-reasoning models for leads and auditors).
-
-Work then moves in order:
-
-1. Specialists save detailed findings to disk and post a status line under 500 bytes.
-2. If the squad has a lead, Agy-Squad gathers specialist reports from any isolated worktrees and wakes the lead only once those files exist. The lead spot-checks the cited lines instead of re-reading the codebase.
-3. An independent auditor checks worker transcripts against the cited lines and outputs and verifies the SHA-256 evidence digest of the files and reports. The coordinator then writes your deliverable, clears temporary report files under `scratch/`, and confirms every worker and background process has exited.
-
-Because every role hands off findings through ordinary local files and `record.json`, you can swap a lead, replace a squad, or skip the transcript audit on exploratory research. For a small fix (up to 6 to 8 files), use `/boost`. For one to three quick lookups, use native `research` subagents. For scripted batch jobs, use native workflow runners (`run_workflow`).
-
-## What `swarm-governance` adds to `/swarm`
-
-- Checks file assignments before launch, warns when read-only teammates share more than 25% of their files, and isolates concurrent writers and test runners in git worktrees (resolving contained child repositories inside monorepos).
-- Scans scoped files over 750 lines or 42 KiB ahead of time and tells workers to read bounded line slices instead of full-file reads.
-- Keeps long replies off the shared board: workers write findings to local files and post one status line under 500 bytes, while the coordinator updates Antigravity's Swarm UI Overview (`swarm/plan.json`) directly without spawning a summary worker.
-- Waits for completion notifications instead of polling (paused swarms sit idle at zero token cost), and switches a rate-limited worker to another model in place without losing its chat history or worktree edits.
-- Separates code review from independent transcript verification, rescues reports from isolated worktrees before `swarm kill` deletes temporary branches, and checks that lead summaries preserve specialist reference URLs.
-
-## Parallel read-only reviewers
-
-To have security, architecture, and test reviewers read the same files at once without write collisions, Agy-Squad uses `agy-squad-readonly`, a subagent with no file-write or shell tools. Each reviewer sends a short completion pointer and gives its full report as its final chat response. `agy-squad collect` then copies that report from the recorded transcript to disk and records its SHA-256 hash.
-
-## Optional: Agy-Context-Saver
-
-Agy-Squad runs standalone with native Antigravity, or alongside optional [Agy-Context-Saver](https://paragon-ux.github.io/Agy-Context-Saver/) (2.2.2 or newer, 2.3.0 or newer recommended), which separates live-session guardrails from transcript recall across two independent modules.
-
-**Core ACS** (`agy-context`, its hook, and `RTK`, a CLI output compressor) watches what each worker runs and reads. It blocks `/swarm` polling timers before they fire, trims noisy build and test logs through `RTK`, enforces bounded file reads so one verbose worker cannot fill its context window, and blocks accidental writes to hook, config, and conversation database files.
+**Core ACS** (`agy-context`, the global `PreToolUse` hook, and `RTK`) watches what every worker runs and reads. It blocks `/swarm` polling timers before they fire, trims noisy build and test logs through `RTK`, enforces 800-line / 45 KiB read bounds so one verbose worker cannot fill its context window, and blocks accidental writes to hook, config, and conversation database files.
 
 **ACS-Transcript** (`agy-context transcript`) handles log recall, child chat isolation, and trace audits. Cold reviewers stay isolated from parent and teammate chats while keeping their own memory across compactions. When it is time to audit, you can grant the final auditor scoped log access (exact tool-call extraction, bounded `jq` queries, and redacted exports) so trace checks stay fast without exposing unrelated sessions.
 
 ![Agy-Squad, Antigravity, Core ACS, and ACS-Transcript architecture](docs/assets/architecture-overview.svg)
 
-## Meta-skills for source checkouts
+## Built-in review skills
+
+On top of team orchestration, Agy-Squad includes three ready-to-run review skills you can invoke directly in Antigravity chat without writing a team file. Pair any of them with `/swarm` and `swarm-governance` when a diff or subsystem is large enough to split across workers:
+
+| Skill | What it does |
+| :--- | :--- |
+| [`/pr-review`](https://paragon-ux.github.io/Agy-Squad/skills/pr-review/) | Reviews your current branch or pull request diff across 11 review and security categories. |
+| [`/full-review`](https://paragon-ux.github.io/Agy-Squad/skills/full-review/) | Audits a subsystem, log bundle, or architectural tradeoff and weighs concrete direction choices. |
+| [`/day-one-review`](https://paragon-ux.github.io/Agy-Squad/skills/day-one-review/) | Runs a cold first-time-user install and ship-readiness audit. Pass `single-round` for a read-only pass, or commit first and run `multi-round` so it can fix confirmed bugs. |
+
+## Meta-skills for recursive improvement (source checkouts)
 
 Anyone cloning or forking Agy-Squad gets two meta-skills built to audit, benchmark, and tighten the plugin itself against native Antigravity tools. Setup leaves both out of published `npx` installs so unrelated consumer projects stay clean:
 
@@ -107,21 +117,38 @@ Anyone cloning or forking Agy-Squad gets two meta-skills built to audit, benchma
 
 ## Documentation
 
-Full guides and CLI reference: [paragon-ux.github.io/Agy-Squad](https://paragon-ux.github.io/Agy-Squad/)
+Read the full guides and CLI reference at [paragon-ux.github.io/Agy-Squad](https://paragon-ux.github.io/Agy-Squad/):
 
-- [Getting started](https://paragon-ux.github.io/Agy-Squad/getting-started/)
-- [Features](https://paragon-ux.github.io/Agy-Squad/features/)
+**Orchestration and governance**
+
+- [Swarm governance (`swarm-governance`)](https://paragon-ux.github.io/Agy-Squad/skills/swarm-governance/)
 - [Core workflows](https://paragon-ux.github.io/Agy-Squad/core-workflows/)
+- [Roles and skill workflows](https://paragon-ux.github.io/Agy-Squad/roles-and-workflows/)
+- [Concepts and terminology](https://paragon-ux.github.io/Agy-Squad/concepts/)
 - [Manifest and CLI reference](https://paragon-ux.github.io/Agy-Squad/tools/)
 - [Stopping agents](https://paragon-ux.github.io/Agy-Squad/stopping-agents/)
-- Skill pages: [swarm-governance](https://paragon-ux.github.io/Agy-Squad/skills/swarm-governance/), [pr-review](https://paragon-ux.github.io/Agy-Squad/skills/pr-review/), [full-review](https://paragon-ux.github.io/Agy-Squad/skills/full-review/), [day-one-review](https://paragon-ux.github.io/Agy-Squad/skills/day-one-review/)
+
+**Review and meta-skills**
+
+- [PR review (`/pr-review`)](https://paragon-ux.github.io/Agy-Squad/skills/pr-review/)
+- [Full review (`/full-review`)](https://paragon-ux.github.io/Agy-Squad/skills/full-review/)
+- [Day-one review (`/day-one-review`)](https://paragon-ux.github.io/Agy-Squad/skills/day-one-review/)
+- [Self-diagnosis (`self-diagnosis`, source checkout)](https://paragon-ux.github.io/Agy-Squad/skills/self-diagnosis/)
+- [Platform fit (`platform-fit`, source checkout)](https://paragon-ux.github.io/Agy-Squad/skills/platform-fit/)
+
+**Setup, features, and benchmarks**
+
+- [Overview](https://paragon-ux.github.io/Agy-Squad/)
+- [Getting started](https://paragon-ux.github.io/Agy-Squad/getting-started/)
+- [Features and capabilities (Tiers 1 to 4)](https://paragon-ux.github.io/Agy-Squad/features/)
+- [Benchmarks vs. Antigravity Teamwork](https://paragon-ux.github.io/Agy-Squad/benchmarks/)
 
 ## Related projects
 
 Agy-Squad, Agy-Orchestrator, and Agy-Context-Saver are standalone Antigravity plugins. Each works on its own, and all three are compatible when installed together.
 
 - [Agy-Orchestrator](https://github.com/paragon-ux/Agy-Orchestrator) ([docs](https://paragon-ux.github.io/Agy-Orchestrator/)) adds `/orchestrate`, model-aware subagent delegation for multi-step coding, porting, and refactoring.
-- [Agy-Context-Saver](https://github.com/paragon-ux/Agy-Context-Saver) ([docs](https://paragon-ux.github.io/Agy-Context-Saver/)) adds bounded reads, trimmed command output, and transcript recall.
+- [Agy-Context-Saver](https://github.com/paragon-ux/Agy-Context-Saver) ([docs](https://paragon-ux.github.io/Agy-Context-Saver/)) adds Core ACS and ACS-Transcript for doom-loop guards, bounded reads, trimmed command output, and cross-session transcript recall.
 
 ## License
 
