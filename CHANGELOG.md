@@ -9,7 +9,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
-- Rewrote the top of the README to list the commands you type and when Agy-Squad asks questions.
+- Reorganized the README so the first screen shows the three review commands, `swarm-governance` for `/swarm`, what each produces, and the install steps. Setup now lists what it registers and how to uninstall.
+- Moved the benchmark table below the install steps and stated its scope: one run per arm on one fixture, with the Agy-Squad arm running alongside Agy-Context-Saver 2.0.1.
+- Shortened the README sections on how a run works and on `swarm-governance`, and replaced the long skill and meta-skill tables with links to the docs site.
+- Removed README claims about native `/swarm` behavior that the docs do not support.
 - Noted the Antigravity CLI version the maintainer environment runs in the compatibility table.
 - Ignored the local `wt/` worktree folder in Git.
 
