@@ -56,6 +56,22 @@ Work then moves in order:
 2. If the squad has a lead, Agy-Squad gathers specialist reports from any isolated worktrees and wakes the lead only once those files exist. The lead spot-checks the cited lines instead of re-reading the codebase.
 3. An independent auditor checks worker transcripts against the cited lines and outputs and verifies the SHA-256 evidence digest of the files and reports. The coordinator then writes your deliverable, clears temporary report files under `scratch/`, and confirms every worker and background process has exited.
 
+### Roles and why they are separated
+
+Agy-Squad splits multi-agent work into distinct roles so no agent grades its own homework, collides on disk, or floods another agent's context window:
+
+| Role | Owns | Why it is separate |
+| :--- | :--- | :--- |
+| **Operator / Coordinator** (your main chat) | Up-front plan, `swarm/plan.json` Overview, wave launches, `lead/report.md` (`flat`), final deliverable, and 4-check teardown | Keeps your main session lean and warm; owns lifecycle and cleanup instead of reading raw diffs or mediating noisy worker threads. |
+| **Specialist** | Assigned `scopeFiles`, `specialist-<N>/report.md`, and a `<= 500 B` receipt | Eliminates overlapping reads, write collisions, and shared-board bloat; inspects files with real tool calls instead of guessing from memory. |
+| **Working Lead** (`layered` / `all_l1`) | **`Content Verdict`** in `lead/report.md`, deduplication, and cited-line checks | Spawned only after specialist receipts arrive; merges overlapping findings and resolves flat-mode ID collisions without dumping raw specialist reports into the coordinator's chat, and never audits its own trace. |
+| **Flat Integrity Auditor** (`audit-<id>`) | **`Integrity Verdict: CLEAN \| INTEGRITY VIOLATION`** and `Evidence Digest` | Verifies worker transcripts (JSONL or `agy-context transcript`), `record.json` SHA-256 hashes, file reads, and lead carry-forward in one batch pass-catching fabricated snippets without re-doing the code review. |
+| **Review Lead / Implementer** | Final review verdict (`pr-review`, `full-review`, `day-one-review`) vs. separate remediation commits | Review Leads issue the final recommendation only after `CLEAN`; Implementers fix confirmed findings in a separate pass so reviewers never grade their own edits. |
+
+Every multi-agent run requires both code evaluation (**`Content Verdict`**) and trace verification (**`Integrity Verdict: CLEAN`**) before acceptance. A branch review can return **`Content Verdict: FAIL`** (real defects found) alongside **`Integrity Verdict: CLEAN`** (every report, hash, and transcript verified). Native `/swarm` runs also use a read-only **Monitor (`swarm_monitor`)** on a `*/3` cron to flag stalled boards (`@coordinator [stall]`) without editing files or verdicts. See [Roles and skill workflows](docs/roles-and-workflows.md) for the full 8-role inventory and 4-check runtime closure gate.
+
+![Native Antigravity /swarm vs. Agy-Squad roles and configuration additions](docs/assets/swarm-vs-agy-squad-roles.svg)
+
 Because every role hands off findings through ordinary local files and `record.json`, you can swap a lead, replace a squad, or skip the transcript audit on exploratory research (`--no-integrity` / `--allow-unaudited`). For a small fix (up to 6 to 8 files), use `/boost`. For one to three quick lookups, use native `research` subagents. For scripted batch jobs, use native workflow runners (`run_workflow`).
 
 ## Stopping `/swarm` quota waste with `swarm-governance`
