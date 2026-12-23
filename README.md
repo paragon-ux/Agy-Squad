@@ -14,6 +14,17 @@
   <a href="https://github.com/paragon-ux/Agy-Squad/actions/workflows/github-code-scanning/codeql"><img src="https://github.com/paragon-ux/Agy-Squad/actions/workflows/github-code-scanning/codeql/badge.svg" alt="CodeQL"></a>
 </p>
 
+Agy-Squad makes multi-agent runs in Google Antigravity cheaper and easier to trust. It plans the whole run first, gives each agent a fixed set of files and its own report file, and has a separate auditor check every report against SHA-256 hashes before you get an answer.
+
+Type one of these in Antigravity chat:
+
+- `/swarm` with `swarm-governance` to split a large task across agents with files that do not overlap.
+- `/pr-review` to review a branch or pull request.
+- `/full-review` to diagnose a problem or decide a direction across a repository.
+- `/day-one-review` to audit the project as a first-time user would.
+
+Agy-Squad starts with safe defaults. It asks a question only when two writers would edit the same files, when something destructive is unclear, or when you ask to customize the run. The same flow works unattended with `agy -p`.
+
 Unstructured multi-agent runs in Google Antigravity burn subscription quota fast when workers re-read overlapping files, broadcast long replies into every teammate's context window, and spend extra turns chasing unverified claims. Agy-Squad turns `/swarm` and subagents into a fast, low-token division of labor for `agy` and Desktop IDE on Linux, macOS, and Windows (Node.js 22+, zero external npm dependencies). Read the [ranked feature breakdown](https://paragon-ux.github.io/Agy-Squad/features/) and [benchmarks](https://paragon-ux.github.io/Agy-Squad/benchmarks/).
 
 ![Agy-Squad benchmark turn savings and parallel read-only review fan-out](docs/assets/tier-1-quota-and-readonly.svg)

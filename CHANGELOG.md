@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- Rewrote the top of the README to list the commands you type and when Agy-Squad asks questions.
+- Noted the Antigravity CLI version the maintainer environment runs in the compatibility table.
+- Ignored the local `wt/` worktree folder in Git.
+
 ## [0.2.5] - 2026-12-21
 
 ### Changed
