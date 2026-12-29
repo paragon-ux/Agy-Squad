@@ -1,6 +1,7 @@
 node_modules/
 site/
 scratch/
+wt/
 .agents/plugins/agy-squad-*/
 .agents/agents/agy-squad-*.md
 *.log
