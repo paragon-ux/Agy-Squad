@@ -14,7 +14,7 @@
   <a href="https://github.com/paragon-ux/Agy-Squad/actions/workflows/github-code-scanning/codeql"><img src="https://github.com/paragon-ux/Agy-Squad/actions/workflows/github-code-scanning/codeql/badge.svg" alt="CodeQL"></a>
 </p>
 
-Agy-Squad governs both Google Antigravity multi-agent patterns on Linux, macOS, and Windows (Node.js 22+, zero runtime npm dependencies), covering native `/swarm` teams and `invoke_subagent` cohorts alongside three ready-to-run review commands. Each run plans non-overlapping scopes up front, assigns each worker its own local report file, and has an independent auditor verify worker transcripts against SHA-256 evidence digests before delivering the result.
+**Agy-Squad** governs Google Antigravity's `/swarm` teams and `invoke_subagent` cohorts alongside three ready-to-run review commands. Paired with optional Agy-Context-Saver in an early matched run against `/teamwork`, it finished **3.49x faster** with **84.6%** fewer turns, **58.0%** smaller end-to-end transcripts, and **91.1%** fewer parent inbox bytes (equal 6/6 defect-category recall). Each run plans non-overlapping file scopes up front, writes worker output to local report files, and uses an independent auditor to verify worker transcripts and SHA-256 evidence digests before delivery.
 
 ## What you type & what you get
 
@@ -31,7 +31,7 @@ When another tool fits better, step aside: use `/boost` for fixes up to 6 to 8 f
 
 ## Quickstart
 
-Requires Node.js 22+ and Google Antigravity (`agy` CLI or Desktop IDE).
+Requires Node.js 22+ and Google Antigravity (`agy` CLI or Desktop IDE) on Linux, macOS, and Windows (zero runtime npm dependencies).
 
 ```bash
 # Install the plugin and agy-squad CLI shim
