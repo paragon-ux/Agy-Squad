@@ -9,9 +9,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
-- Tightened `README.md` around what you type and get (`swarm-governance`, `/pr-review`, `/full-review`, `/day-one-review`), Quickstart and uninstall footprint, role separation with dual verdicts (`Content Verdict` vs. `Integrity Verdict: CLEAN | INTEGRITY VIOLATION`) and `docs/assets/swarm-vs-agy-squad-roles.svg`, end-to-end transcript metrics with an early-results benchmark note, and `npmjs.com`-safe absolute image and license URLs.
-- Updated `docs/assets/architecture-overview.svg` Layer 3 labels to `Optional ACS:` and aligned `Agy-Context-Saver` and `Agy-Orchestrator` cross-links.
-- Noted the maintainer `agy 1.6.1` (Linux/WSL2) environment, clarified the `subagent` planner alias limit, and added an `Agy-Orchestrator` comparison row in `docs/getting-started.md`; ignored local `wt/` in `.gitignore`.
+- Tightened `README.md` around `What you type & what you get`, `Quickstart` + `To undo it` (listing exact files setup touches and leaves untouched), inline definitions for `flat`/`layered`/`mixed` and dual verdicts (`Content Verdict` vs. `Integrity Verdict: CLEAN | INTEGRITY VIOLATION`), `Key runtime mechanics`, and end-to-end transcript metrics with an early-results note.
+- Switched README image and license links to absolute GitHub URLs so they render on `npmjs.com`.
+- Updated `docs/assets/architecture-overview.svg` Layer 3 labels to `Optional ACS:` and aligned `Agy-Context-Saver` (`2.3.0+` recommended) and `Agy-Orchestrator` cross-links across `README.md`, `docs/getting-started.md`, `docs/roles-and-workflows.md`, and `docs/tools.md`.
+- Noted the maintainer `agy 1.6.1` (Linux/WSL2) environment, fixed the `--id-map` `scratch/handoffs.json` sender rule, documented the MCP/`write_file` path for `.system_generated/swarm/plan.json` under `Agy-Context-Saver`, clarified Agy-Squad's `subagent` planner alias limit, and added an `Agy-Orchestrator` comparison row in `docs/getting-started.md`; ignored local `wt/` in `.gitignore`.
 
 ## [0.2.5] - 2026-12-21
 

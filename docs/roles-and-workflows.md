@@ -59,8 +59,8 @@ Every multi-agent run separates code evaluation (`Content Verdict`) from trace v
 ### Hook boundary
 
 - `Agy-Squad` installs **zero** Antigravity hooks of its own, so worker teardown is governed by the 4-check gate above.
-- When optional `Agy-Context-Saver` (`2.2.2+`, `2.3.0+` recommended) is installed, its `~/.gemini/config/hooks.json` `PreToolUse` hook compresses noisy commands via `RTK`, bounds large `read_file` calls, and enforces optional transcript access policies without blocking `swarm` lifecycle calls.
-- Workers in restricted child sessions cannot edit the guard's own files, and edits to the transcript CLI source (`lib/transcript-core.mjs`, `bin/agy-context.mjs`) ask the user to confirm.
+- When optional `Agy-Context-Saver` (`2.3.0+` recommended; `2.2.2` works without `analyze --jq` and keeps a 150-line spillover cap) is installed, its `~/.gemini/config/hooks.json` `PreToolUse` hook compresses noisy commands via `RTK`, bounds large `read_file` calls, and enforces optional transcript access policies without blocking `swarm` lifecycle calls.
+- Workers in restricted child sessions cannot edit the guard's own files, and on `Agy-Context-Saver` `2.3.0+`, edits to the transcript CLI source (`lib/transcript-core.mjs`, `bin/agy-context.mjs`) ask the user to confirm.
 
 ---
 
@@ -79,5 +79,5 @@ Every multi-agent run separates code evaluation (`Content Verdict`) from trace v
 | **Squad ID** | Alphanumeric/`_`/`.`/`-` (no trailing `.` or reserved words like `all_l1`); directory `<= 255` B | [Tools contract](tools.md) |
 | **Board receipt** | Single line, `<= 500` UTF-8 bytes (`READY`, `PARTIAL`, or `NO_REPORT` with `--` or `-`) | [Tools contract](tools.md#bundle-record-and-handoffs-schemas) |
 | **MCP stdio payload** | `10 MiB` default ceiling | [Tools contract](tools.md) |
-| **Models & isolation** | `/swarm` supports arbitrary model IDs and `inherit`/`share`/`branch`; `subagent` supports `inherit`/`flash_lite`/`flash`/`pro` on `inherit` only | [Tools contract](tools.md) |
+| **Models & isolation** | `/swarm` supports arbitrary model IDs and `inherit`/`share`/`branch`; Agy-Squad's `subagent` planner compiles `inherit`/`flash_lite`/`flash`/`pro` on `inherit` only | [Tools contract](tools.md) |
 | **Board scaling** | Every board post broadcasts to active workers; split cohorts above ~8 workers or start a fresh conversation per major wave | [Shared swarm board limits](concepts.md#shared-swarm-board-and-channel-limits) |

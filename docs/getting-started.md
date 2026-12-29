@@ -9,7 +9,7 @@
 | Operating system | Linux, macOS, or Windows (Node 22/24 CI matrix; live `agy` verified on Linux/WSL2) | `node -p "process.platform + ' ' + process.arch"` |
 | Node.js | `>= 22.0.0` (22 and 24 tested in CI) | `node --version` |
 | Antigravity | Desktop IDE or CLI (`agy`) with `/swarm` or `invoke_subagent`. The maintainer environment runs `agy` 1.6.1 on Linux (WSL2). | `agy --version` |
-| Agy-Context-Saver (optional) | `>= 2.2.2` supported (`>= 2.3.0` recommended; optional, adds `RTK` CLI log compression, file/transcript guards, and bounded forensic CLI) | `agy-context status` |
+| Agy-Context-Saver (optional) | `>= 2.3.0` recommended (`>= 2.2.2` supported without `analyze --jq` and with a 150-line spillover cap; adds `RTK` CLI log compression, file/transcript guards, and bounded forensic CLI) | `agy-context status` |
 
 ---
 
@@ -19,14 +19,22 @@ Run one command to install the plugin, skills, MCP registration, and `~/.gemini/
 
 ```bash
 npx --package=agy-squad agy-squad setup
-agy-squad status
+npx --package=agy-squad agy-squad status
 ```
 
-- Reload Antigravity Desktop IDE if it was open during `setup` so the MCP server and skills load.
+- Reload Antigravity Desktop IDE (or start a new `agy` session) if it was open during `setup` so the MCP server and skills load.
 - `Agy-Squad` runs standalone by default with zero companion prompts.
 - When upgrading to a new release, run `npx --package=agy-squad@latest agy-squad setup`.
 
-If `agy-squad status` reports `command not found`, add `~/.gemini/antigravity/bin` to your `PATH` (or run any subcommand via `npx --package=agy-squad agy-squad <command>`):
+### What setup changes on your machine
+
+- Links or copies the plugin bundle into `~/.gemini/config/plugins/agy-squad` (including the four user-facing skills, the read-only subagent, and plugin-scoped `mcp_config.json`).
+- Removes any duplicate global `agy-squad` entry from `~/.gemini/config/mcp_config.json` (writing `~/.gemini/config/mcp_config.json.agy-squad.bak` before editing) so plugin-scoped MCP remains canonical.
+- Updates `~/.gemini/config/config.json` only if `agy-squad` was explicitly disabled (writing `config.json.agy-squad.bak` first).
+- Installs executable `agy-squad` CLI shims in `~/.gemini/antigravity/bin/`.
+- Installs **zero** entries in `~/.gemini/config/hooks.json`.
+
+To run `agy-squad` directly without `npx`, add `~/.gemini/antigravity/bin` to your `PATH` (add the command to `~/.bashrc` or `~/.zshrc`, or to your persistent Windows User `PATH`, so future terminals keep it):
 
 === "macOS / Linux"
     ```bash
@@ -56,6 +64,9 @@ After setup from a checkout, `agy plugin list` can omit linked skills from its c
 ### Uninstall and backup restore
 
 ```bash
+# Pause without uninstalling
+agy plugin disable agy-squad
+
 # Remove plugin, MCP registration, and CLI shims
 agy-squad uninstall
 
@@ -66,7 +77,7 @@ agy-squad uninstall --restore-backups
 npx --package=agy-squad agy-squad uninstall
 ```
 
-Reload Antigravity Desktop IDE after uninstalling so removed tools and skills clear cleanly.
+Other plugins, third-party MCP servers, repository `scratch/` outputs, `.bak` backup files, and manual `PATH` entries stay untouched. Reload Antigravity Desktop IDE (or start a new `agy` session) after uninstalling so removed tools and skills clear cleanly.
 
 ---
 
@@ -99,12 +110,15 @@ In everyday sessions, you do not need to write manifest JSON files or run CLI co
 
 ## 3. What happens during a run
 
+!!! tip
+    Add `scratch/` to your repository's `.gitignore` (or `.git/info/exclude`) before running cohorts so temporary `scratch/agy-squad/` reports stay untracked.
+
 1. The planner assigns each worker a dedicated file scope (or parallel read-only subagent lens) and a local report slot under `scratch/agy-squad/`.
 2. Each specialist inspects its assigned files and posts a single-line status receipt under `500` bytes instead of pasting a long report onto the shared board:
    ```text
    READY scratch/agy-squad/squad-1/specialist-1/report.md -- gateway/gateway.mjs:10 timingSafeEqual throws RangeError on short hex
    ```
-3. The squad lead (or coordinator in flat runs) spot-checks the cited `file:line` locations and writes `lead/report.md`, an independent auditor checks worker transcripts to confirm tools actually ran, and `agy-squad finalize` seals SHA-256 digests into `lead/report.sources.json` (for zero-write `agy-squad-readonly` subagent cohorts, see [Pathway 1 in Core workflows](core-workflows.md#pathway-1-read-only-subagent-cohorts-and-transcript-collection)).
+3. The squad lead (or coordinator in flat runs) spot-checks cited `file:line` locations and writes `lead/report.md`. Next, an independent auditor checks worker transcripts to confirm tools ran, and `agy-squad finalize` seals SHA-256 digests into `lead/report.sources.json` (for zero-write `agy-squad-readonly` cohorts, see [Pathway 1 in Core workflows](core-workflows.md#pathway-1-read-only-subagent-cohorts-and-transcript-collection)).
 4. The coordinator delivers your synthesized report, cleans up temporary `scratch/` files, and stops all workers and child processes ([Stopping agents](stopping-agents.md)).
 
 !!! note
@@ -120,20 +134,18 @@ When scripting CI pipelines or custom orchestrators, you can run `agy-squad` sub
 
 ### Generate a `/swarm` plan, audit, and proof bundle
 
-!!! tip
-    Add `scratch/` to your repository's `.gitignore` (or `.git/info/exclude`) before running cohorts so temporary `scratch/agy-squad/` reports stay untracked.
-
 ```bash
-# 1. Plan a read-only /swarm cohort in any repository and save the plan JSON atomically
+# 1. Plan a read-only /swarm cohort and save scratch/plan.json (also writes scratch/plan.wave1.json
+#    for Wave 1 specialists, plus .wave2.json when using layered leads)
 agy-squad plan --mode swarm --read-only --scope src \
   --role "Security" --role "Test Audit" \
   --out scratch/plan.json --replace "Audit authentication flow"
 
-# 2. After specialists finish (launched from scratch/plan.wave1.json), write the flat-mode
-#    synthesis report at workers[0].synthesisSlot (scratch/agy-squad/squad-task_squad/lead/report.md)
-#    containing the Content Verdict line, then initialize the bundle record
-#    and pre-bound Wave 3 auditor brief (--from-scope hashes scoped files; pass --id-map
-#    security=<uuid> --id-map test-audit=<uuid> when binding worker session UUIDs into auditSwarmAdd):
+# 2. After Wave 1 specialists finish, write the flat-mode synthesis report at
+#    workers[0].synthesisSlot (scratch/agy-squad/squad-task_squad/lead/report.md)
+#    containing the Content Verdict line (Wave 2 lead synthesis is skipped in flat runs).
+#    Then initialize the bundle record and pre-bound audit-wave (Wave 3) auditor brief
+#    (--from-scope hashes scoped files):
 agy-squad bundle-init --plan scratch/plan.json --handoffs scratch/handoffs.json \
   --from-scope --digest --out scratch/record.json --replace
 
@@ -142,7 +154,7 @@ agy-squad bundle-init --plan scratch/plan.json --handoffs scratch/handoffs.json 
 agy-squad finalize scratch/record.json --replace --prune
 ```
 
-`scratch/handoffs.json` pairs each worker name from `scratch/plan.json` with its one-line `<= 500` byte receipt (see [Bundle record and handoffs schemas](tools.md#bundle-record-and-handoffs-schemas)):
+`scratch/handoffs.json` pairs each worker identifier from `scratch/plan.json` with its one-line `<= 500` byte receipt (see [Bundle record and handoffs schemas](tools.md#bundle-record-and-handoffs-schemas)). If you pass `--id-map security=<uuid> --id-map test-audit=<uuid>` to `bundle-init` to bind runtime session UUIDs into `auditSwarmAdd`, set `"sender"` in `scratch/handoffs.json` to those same mapped `<uuid>` values (matching `assignments[].conversationId`); omitting `--id-map` uses the roster names shown below:
 
 ```json
 [
@@ -203,6 +215,7 @@ If you skip `agy-squad setup`, you can register the MCP server manually in `.age
 | `'agy-squad run' was retired` | Use `agy-squad plan` with native `/swarm` (the legacy PTY launcher was removed). |
 | Desktop IDE cannot start `agy-squad` MCP (`spawn node ENOENT` or Node `< 22`) | Re-run `npx --package=agy-squad@latest agy-squad setup` from a shell with Node `>= 22`, check `agy-squad status`, and reload the IDE. |
 | Large `read_file` denied when optional `Agy-Context-Saver` is installed | Search first with `grep_search`, `find_by_name`, or `rg`, then pass `StartLine`/`EndLine` slices (`<= 800` lines) to `read_file`. |
+| `agy-squad plan --swarm-pane-out .../.system_generated/swarm/plan.json` denied when `Agy-Context-Saver` is installed | ACS's shell guard blocks `.system_generated/` paths in `run_command`. Write `.system_generated/swarm/plan.json` through the MCP tool `squad_planner({ swarmPaneOutPath })` or native `write_file` instead. |
 | `Requested explicit model ... cannot be pinned under executionMode 'subagent'` | Use `--mode swarm` (`executionMode: "swarm"`) to pin exact model IDs; Agy-Squad's `subagent` planner mode compiles only `inherit`, `flash`, `flash_lite`, or `pro`. |
 | Swarm UI board feels slow after multiple waves | Start a fresh Antigravity conversation per major `/swarm` wave ([Shared swarm board limits](concepts.md#shared-swarm-board-and-channel-limits)). |
 | Worker stops responding | Check `swarm status` or `manage_subagents` for a pending permission prompt, or stop stuck processes ([Stopping agents](stopping-agents.md)). |
