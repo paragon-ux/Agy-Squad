@@ -6,12 +6,14 @@ on:
       - main
     paths:
       - "docs/**"
+      - "overrides/**"
       - "zensical.toml"
       - "README.md"
       - ".github/workflows/docs.yml"
   pull_request:
     paths:
       - "docs/**"
+      - "overrides/**"
       - "zensical.toml"
       - "README.md"
       - ".github/workflows/docs.yml"

@@ -49,11 +49,12 @@ export const REQUIRED_RUNTIME_FILES = Object.freeze([
   "mcp/verdicts.mjs"
 ]);
 export const REQUIRED_DOC_FILES = Object.freeze(["docs/index.md", "docs/tools.md"]);
-const COPY_EXCLUDED_TOP_DIRS = new Set([".agents", ".git", ".github", "node_modules", ".venv", ".cache", "scratch", "site", "artifacts", "benchmarks", "tests"]);
+const COPY_EXCLUDED_TOP_DIRS = new Set([".agents", ".git", ".github", "node_modules", ".venv", ".cache", "overrides", "scratch", "site", "artifacts", "benchmarks", "tests"]);
 const COPY_EXCLUDED_PATHS = Object.freeze([
   "scripts/release-preflight.mjs",
   "docs/plans",
-  "docs/reviews"
+  "docs/reviews",
+  "docs/assets/social-preview.png"
 ]);
 
 function resolveProfilePaths() {
@@ -322,6 +323,7 @@ function walkExpectedDocs(rootDir = repoRoot) {
     for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
       if (relBase === "docs" && excluded.has(entry.name)) continue;
       const rel = `${relBase}/${entry.name}`;
+      if (rel === "docs/assets/social-preview.png") continue;
       const abs = path.join(dir, entry.name);
       if (entry.isDirectory()) walk(abs, rel);
       else if (entry.isFile()) results.push(rel);
@@ -1512,9 +1514,9 @@ export function printStatus(options = {}) {
     log(`Next step: upgrade Node.js to >= ${rt.minNodeVersion} (found ${foundNode}), then run 'npx --package=agy-squad@latest agy-squad setup'.`);
   } else if (overallLabel === "NOT INSTALLED" || overallLabel === "PARTIAL INSTALLATION") {
     if (plug.isSymlink || isLocalGitCheckout()) {
-      log("Next step: run 'agy-squad setup' (or 'npx --package=agy-squad agy-squad setup') to install/repair.");
+      log("Next step: run 'agy-squad setup' (or 'npx --package=agy-squad@latest agy-squad setup') to install/repair.");
     } else {
-      log("Next step: run 'npx --package=agy-squad agy-squad setup' (or 'agy-squad setup') to install/repair.");
+      log("Next step: run 'npx --package=agy-squad@latest agy-squad setup' (or 'agy-squad setup') to install/repair.");
     }
   }
   return status;

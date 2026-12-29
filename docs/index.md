@@ -2,7 +2,7 @@
 
 Unstructured multi-agent runs in **Google Antigravity** (`agy` and Desktop IDE) burn subscription quota quickly when workers re-read overlapping files, broadcast long replies across the `/swarm` board, and spend extra turns checking unverified claims.
 
-`Agy-Squad` turns `/swarm` and subagents into a fast, low-token division of labor across Linux, macOS, and Windows (`Node.js >= 22`, zero external npm dependencies). In matched-effort benchmarks against `/teamwork`, `Agy-Squad` cut assistant LLM turns by **`84.6%` (`49` vs. `319`)**, worker transcript bytes by **`76.3%`**, parent wakeup bytes by **`91.1%`**, and wall-clock time by **`3.49x` (`6m 30s` vs. `22m 41s`)** while catching more real bugs ([Features](features.md), [Benchmarks](benchmarks.md)).
+`Agy-Squad` turns `/swarm` and subagents into a governed division of labor with separate file scopes, turnkey review commands, and SHA-256 verification across Linux, macOS, and Windows (`Node.js >= 22`, zero external npm dependencies). In an early matched run against `/teamwork` paired with optional `Agy-Context-Saver 2.0.1` (`N=1` on one fixture; transcript bytes, not billed tokens), `Agy-Squad` cut assistant LLM turns by **`84.6%` (`49` vs. `319`)**, end-to-end transcripts by **`58.0%` (`336.8 KB` vs. `801.8 KB`; worker transcripts `76.3%` smaller)**, parent wakeup bytes by **`91.1%`**, and wall-clock time by **`3.49x` (`6m 30s` vs. `22m 41s`)** with equal `6/6` defect-category recall (`21` vs. `16` itemized defects; [Features](features.md), [Benchmarks](benchmarks.md)).
 
 ![Agy-Squad, Antigravity, Core ACS, and ACS-Transcript architecture](assets/architecture-overview.svg)
 
@@ -63,5 +63,12 @@ Reload Antigravity Desktop IDE after setup finishes so the lazy MCP planning too
 - **ACS-Transcript** (`agy-context transcript`) governs child transcript access across 5 permission tiers, isolates cold reviewers from parent or teammate chats while keeping each worker's own memory across compactions, and gives Wave 3 auditors scoped access (exact tool-call extraction, bounded `jq` queries, auditor allowlists, and redacted exports) without exposing unrelated sessions ([Companion transcript access](skills/swarm-governance.md#companion-transcript-access-and-wave-3-audits), [Transcript collection](tools.md#read-only-transcript-collection-and-companion-policies)).
 
 ```bash
-npx --package=agy-context-saver agy-context setup
+npx --package=agy-context-saver@latest agy-context setup
 ```
+
+## Related projects
+
+`Agy-Squad`, `Agy-Orchestrator`, and `Agy-Context-Saver` are standalone Google Antigravity plugins that work alone or together:
+
+- **[Agy-Orchestrator](https://paragon-ux.github.io/Agy-Orchestrator/):** Pure skill (`0` hooks, `0` MCP) for single-coordinator coupled coding, live browser checks, and linear cold-context review via `/orchestrate`.
+- **[Agy-Context-Saver](https://paragon-ux.github.io/Agy-Context-Saver/):** Optional global `PreToolUse` hook, `RTK` output compression, and local transcript engine running underneath any session.

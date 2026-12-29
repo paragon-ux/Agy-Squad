@@ -7,13 +7,26 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.2.6] - 2026-12-28
+
+### Added
+
+- Added branded Zensical styling (`docs/stylesheets/extra.css`, `docs/assets/logo.svg`), OpenGraph metadata (`overrides/main.html`), an npm footer link, and a `<= 255`-character package description guard in `scripts/release-preflight.mjs`.
+
 ### Changed
 
 - Tightened `README.md` around `What you type & what you get`, `Quickstart` + `To undo it` (listing exact files setup touches and leaves untouched), inline definitions for `flat`/`layered`/`mixed` and dual verdicts (`Content Verdict` vs. `Integrity Verdict: CLEAN | INTEGRITY VIOLATION`), `Key runtime mechanics`, and end-to-end transcript metrics with an early-results note.
-- Switched README image and license links to absolute GitHub URLs so they render on `npmjs.com`.
-- Updated `docs/assets/architecture-overview.svg` Layer 3 labels to `Optional ACS:` and aligned `Agy-Context-Saver` (`2.3.0+` recommended) and `Agy-Orchestrator` cross-links across `README.md`, `docs/getting-started.md`, `docs/roles-and-workflows.md`, and `docs/tools.md`.
-- Updated `docs/getting-started.md` to note the maintainer `agy 1.6.1` (Linux/WSL2) environment, fix the `--id-map` `scratch/handoffs.json` sender rule, document the MCP/`write_file` path for `.system_generated/swarm/plan.json` under `Agy-Context-Saver`, clarify Agy-Squad's `subagent` planner alias limit, and add an `Agy-Orchestrator` comparison row.
-- Ignored local `wt/` directories in `.gitignore`.
+- Switched README image and license links to absolute GitHub URLs so they render on `npmjs.com`, and aligned the header badges with the Royal Blue (`#1d4ed8`) docs accent.
+- Updated `package.json`, `plugin.json`, and `zensical.toml` descriptions, keywords, `author.url`, and `suggestedPrompts` to highlight `/swarm` governance, turnkey code-review commands (`/pr-review`, `/full-review`, `/day-one-review`), MCP planning, and SHA-256 verification without colliding with `Agy-Orchestrator`.
+- Refined `assets/logo.svg` on native `128x128` coordinates in Royal Blue (`#1D4ED8`) with WCAG-safe light and dark contrast and SVG accessibility metadata (`role`, `<title>`, `<desc>`).
+- Updated `docs/index.md` and `docs/features.md` to match the end-to-end transcript figures and `N=1` / `Agy-Context-Saver 2.0.1` caveats, added `Agy-Orchestrator` cross-links, and moved source-checkout-only maintainer skills (`self-diagnosis`, `platform-fit`) into a dedicated Zensical navigation section.
+- Updated `docs/assets/architecture-overview.svg` Layer 3 labels to `Optional ACS:`, updated `docs/getting-started.md` (including `--id-map` sender rules, `.system_generated/swarm/plan.json` MCP/`write_file` path, and `subagent` model alias scope), and added CLI version, `"Google Antigravity"`, and review command summaries to `agy-squad --help`.
+- Ignored local `wt/` directories in `.gitignore` and excluded `docs/assets/social-preview.png` from published npm tarballs and copied plugin installs.
+
+### Fixed
+
+- Replaced `CODE_OF_CONDUCT.md` to direct conduct reports strictly to private reporting channels rather than public repository issues, and added disposable-profile (`AGY_TEST_PROFILE_DIR`) and transcript-redaction warnings to `CONTRIBUTING.md`.
+- Updated `install.ps1` `Write-Error` calls with `-ErrorAction Continue` to avoid noisy PowerShell stack traces on missing or old Node.js, added `@latest` consistently to `agy-squad status` next-step commands, and updated `diagnose.mjs` to recognize `zensical.toml` logo references.
 
 ## [0.2.5] - 2026-12-21
 

@@ -1,16 +1,19 @@
 [project]
 site_url = "https://paragon-ux.github.io/Agy-Squad/"
 site_name = "Agy-Squad Documentation"
-site_description = "Low-token multi-agent /swarm and read-only subagent orchestration with disjoint file scopes, tiny handoffs, and SHA-256 proof bundles for Google Antigravity. Standalone, and compatible with Agy-Orchestrator and Agy-Context-Saver."
+site_description = "Govern /swarm teams and code reviews (/pr-review, /full-review, /day-one-review) in Google Antigravity with MCP planning, separate scopes, and SHA-256 proofs."
 site_author = "paragon-ux"
 copyright = "Copyright &copy; 2026 paragon-ux. Released under the MIT License."
+extra_css = [
+  "stylesheets/extra.css",
+]
 
 repo_url = "https://github.com/paragon-ux/Agy-Squad"
 repo_name = "paragon-ux/Agy-Squad"
 
 exclude_docs = """
-plans/
-reviews/
+plans/**
+reviews/**
 """
 
 nav = [
@@ -24,6 +27,8 @@ nav = [
     { "Full Review (full-review)" = "skills/full-review.md" },
     { "Day-One Review (day-one-review)" = "skills/day-one-review.md" },
     { "Swarm Governance (swarm-governance)" = "skills/swarm-governance.md" },
+  ] },
+  { "Maintainer Skills (Source Checkout)" = [
     { "Self-Diagnosis (self-diagnosis)" = "skills/self-diagnosis.md" },
     { "Platform-Fit (platform-fit)" = "skills/platform-fit.md" },
   ] },
@@ -35,6 +40,9 @@ nav = [
 
 [project.theme]
 language = "en"
+custom_dir = "overrides"
+logo = "assets/logo.svg"
+favicon = "assets/logo.svg"
 features = [
   "announce.dismiss",
   "content.code.annotate",
@@ -74,6 +82,10 @@ toggle.name = "Switch to system preference"
 [[project.extra.social]]
 icon = "fontawesome/brands/github"
 link = "https://github.com/paragon-ux/Agy-Squad"
+
+[[project.extra.social]]
+icon = "fontawesome/brands/npm"
+link = "https://www.npmjs.com/package/agy-squad"
 
 [project.markdown_extensions]
 abbr = {}

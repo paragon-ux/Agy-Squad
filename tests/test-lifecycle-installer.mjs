@@ -1105,7 +1105,7 @@ try {
       const preStatusHuman = spawnSync(process.execPath, [cli, "status"], { cwd: repoRoot, env: uxBaseEnv, encoding: "utf8" });
       assert.equal(preStatusHuman.status, 1);
       assert.match(preStatusHuman.stdout, /Overall Status: NOT INSTALLED/);
-      assert.match(preStatusHuman.stdout, /Next step: run 'agy-squad setup' \(or 'npx --package=agy-squad agy-squad setup'\)/);
+      assert.match(preStatusHuman.stdout, /Next step: run 'agy-squad setup' \(or 'npx --package=agy-squad@latest agy-squad setup'\)/);
 
       const preStatusJson = spawnSync(process.execPath, [cli, "status", "--json"], { cwd: repoRoot, env: uxBaseEnv, encoding: "utf8" });
       assert.equal(preStatusJson.status, 1);
@@ -1151,7 +1151,7 @@ try {
       const partialStatus = spawnSync(process.execPath, [cli, "status"], { cwd: repoRoot, env: uxBaseEnv, encoding: "utf8" });
       assert.equal(partialStatus.status, 1);
       assert.match(partialStatus.stdout, /Overall Status: PARTIAL INSTALLATION/);
-      assert.match(partialStatus.stdout, /Next step: run 'agy-squad setup' \(or 'npx --package=agy-squad agy-squad setup'\)/);
+      assert.match(partialStatus.stdout, /Next step: run 'agy-squad setup' \(or 'npx --package=agy-squad@latest agy-squad setup'\)/);
 
       // UX-SQ-004: forceCopyFallback installed skills contain zero ../../../docs/ or ../../../../docs/ links
       process.env.AGY_TEST_PROFILE_DIR = uxProfile;
@@ -1747,7 +1747,7 @@ try {
         assert.equal(rfStatus.status, 1, "RF-SCRIPT-001: stale global MCP-only profile must exit 1");
         assert.match(rfStatus.stdout, /Overall Status: PARTIAL INSTALLATION/, "RF-SCRIPT-001: stale global MCP-only profile must report PARTIAL INSTALLATION");
         assert.doesNotMatch(rfStatus.stdout, /Overall Status: DISABLED/, "RF-SCRIPT-001: stale global MCP-only profile must not report DISABLED");
-        assert.match(rfStatus.stdout, /Next step: run 'agy-squad setup' \(or 'npx --package=agy-squad agy-squad setup'\)/, "RF-SCRIPT-001: Next step setup hint must print");
+        assert.match(rfStatus.stdout, /Next step: run 'agy-squad setup' \(or 'npx --package=agy-squad@latest agy-squad setup'\)/, "RF-SCRIPT-001: Next step setup hint must print");
       } finally {
         fs.rmSync(rfProfile, { recursive: true, force: true });
       }

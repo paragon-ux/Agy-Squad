@@ -56,11 +56,13 @@ const REQUIRED = [
   "docs/stopping-agents.md",
   "docs/tools.md",
   "docs/assets/architecture-overview.svg",
+  "docs/assets/logo.svg",
   "docs/assets/manifest-and-modes.svg",
   "docs/assets/role-and-verdict-gate.svg",
   "docs/assets/skill-role-workflows.svg",
   "docs/assets/swarm-lifecycle.svg",
-  "docs/assets/swarm-vs-agy-squad-roles.svg"
+  "docs/assets/swarm-vs-agy-squad-roles.svg",
+  "docs/stylesheets/extra.css"
 ];
 
 const RETIRED_DENYLIST = [
@@ -100,6 +102,7 @@ function validate(packages, { rootDir = repoRoot, fileContents = null } = {}) {
       lower.startsWith("docs/plans/") ||
       lower === "docs/reviews" ||
       lower.startsWith("docs/reviews/") ||
+      lower === "docs/assets/social-preview.png" ||
       lower === ".agents" ||
       lower.startsWith(".agents/") ||
       lower === "scripts/release-preflight.mjs" ||
@@ -174,6 +177,7 @@ function selfTest() {
     "docs/plans/pr3-option-b-fixes.md",
     "docs/reviews",
     "docs/reviews/pr5-reconciled-review.md",
+    "docs/assets/social-preview.png",
     "docs/package.tgz",
     "mcp/debug.log",
     "mcp/.env",

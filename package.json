@@ -1,7 +1,7 @@
 {
   "name": "agy-squad",
-  "version": "0.2.5",
-  "description": "Low-token multi-agent /swarm and read-only subagent orchestration with disjoint file scopes, tiny handoffs, and SHA-256 proof bundles for Google Antigravity. Standalone, and compatible with Agy-Orchestrator and Agy-Context-Saver.",
+  "version": "0.2.6",
+  "description": "Google Antigravity plugin and MCP server: govern /swarm teams and code reviews (/pr-review, /full-review, /day-one-review) with separate scopes, compact receipts, and SHA-256 audits. Works standalone or with Agy-Orchestrator and Agy-Context-Saver.",
   "main": "mcp/index.js",
   "exports": {
     ".": "./mcp/index.js",
@@ -24,6 +24,7 @@
     "!docs/plans",
     "!docs/reviews/**",
     "!docs/reviews",
+    "!docs/assets/social-preview.png",
     "mcp_config.json",
     "plugin.json",
     "install.sh",
@@ -59,12 +60,18 @@
   },
   "keywords": [
     "antigravity",
-    "mcp",
-    "subagents",
+    "google-antigravity",
+    "antigravity-plugin",
+    "agy-plugin",
+    "antigravity-ide",
     "swarm",
-    "governance",
+    "multi-agent",
+    "subagents",
+    "mcp",
+    "mcp-server",
+    "code-review",
     "pr-review",
-    "cli"
+    "agent-governance"
   ],
   "author": "paragon-ux",
   "license": "MIT"

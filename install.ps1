@@ -18,7 +18,7 @@ $NodeExe = if ($NodeCmd) {
 }
 
 if (-not $NodeExe) {
-  Write-Error "Node.js (>= 22.0.0) is required but 'node' was not found on PATH or in standard Program Files install locations."
+  Write-Error "Node.js (>= 22.0.0) is required but 'node' was not found on PATH or in standard Program Files install locations." -ErrorAction Continue
   exit 1
 }
 
@@ -38,7 +38,7 @@ if ($NodeVer -match '^(\d+)\.') {
 }
 if ($NodeMajor -lt 22) {
   $FoundLabel = if ($NodeVer) { "v$NodeVer" } else { "unknown" }
-  Write-Error "Agy-Squad requires Node.js >= 22.0.0 (found $FoundLabel). Please upgrade Node.js."
+  Write-Error "Agy-Squad requires Node.js >= 22.0.0 (found $FoundLabel). Please upgrade Node.js." -ErrorAction Continue
   exit 1
 }
 

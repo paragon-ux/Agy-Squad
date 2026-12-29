@@ -491,6 +491,8 @@ function runDiagnostics() {
   }
 
   const assetsDir = path.join(docsRoot, "assets");
+  const zensicalConfigPath = path.join(repoRoot, "zensical.toml");
+  const zensicalConfigText = fs.existsSync(zensicalConfigPath) ? fs.readFileSync(zensicalConfigPath, "utf8") : "";
   if (fs.existsSync(assetsDir)) {
     for (const entry of fs.readdirSync(assetsDir, { withFileTypes: true })) {
       if (!entry.isFile() || !entry.name.endsWith(".svg")) continue;
@@ -498,7 +500,9 @@ function runDiagnostics() {
       if (!hasValidSvgEnvelope(svgRaw) || /&(?!(?:amp|lt|gt|quot|apos|#\d+|#x[0-9a-fA-F]+);)/g.test(svgRaw)) {
         findings.push({ id: `DOC-SVG-XML-${entry.name.replace(/\.svg$/, "")}`, priority: "P2", summary: `docs/assets/${entry.name} failed SVG XML check` });
       }
-      if (activeDocs.length && !activeDocs.some(d => d.text.includes(entry.name))) {
+      const referencedInDocs = activeDocs.some(d => d.text.includes(entry.name));
+      const referencedInZensical = zensicalConfigText.includes(`assets/${entry.name}`);
+      if (activeDocs.length && !referencedInDocs && !referencedInZensical) {
         findings.push({ id: `DOC-SVG-ORPHAN-${entry.name.replace(/\.svg$/, "")}`, priority: "P3", summary: `docs/assets/${entry.name} is unreferenced under docs/` });
       }
     }

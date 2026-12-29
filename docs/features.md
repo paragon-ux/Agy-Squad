@@ -8,10 +8,10 @@
 
 ![Tier 1: Quota savings and collision-free read-only subagents](assets/tier-1-quota-and-readonly.svg)
 
-### 1. Headline quota, turn, and wall-clock savings
-- Cuts assistant LLM turns by **`84.6%` (`49` vs. `319`)** and total agent steps by **`72.8%` (`178` vs. `655`)** in matched-effort `/swarm` benchmarks against native `/teamwork` ([Benchmarks](benchmarks.md)).
-- Shrinks worker transcripts by **`76.3%` (`183.6 KB` vs. `773.7 KB`)**, reduces parent wakeup payloads by **`91.1%` (`1,629 B` vs. `18,322 B`)**, and finishes **`3.49x` faster (`6m 30s` vs. `22m 41s`)**.
-- Surfaces **`21` verified defects vs. `16`** on the same 6-defect benchmark fixture while catching fabricated worker claims.
+### 1. Headline turn, transcript, and wall-clock savings
+- Cuts assistant LLM turns by **`84.6%` (`49` vs. `319`)** and total agent steps by **`72.8%` (`178` vs. `655`)** in an early matched `/swarm` run against native `/teamwork` paired with optional `Agy-Context-Saver 2.0.1` (`N=1` on one fixture; transcript bytes, not billed tokens; [Benchmarks](benchmarks.md)).
+- Shrinks end-to-end transcripts by **`58.0%` (`336.8 KB` vs. `801.8 KB`)** and worker transcripts by **`76.3%` (`183.6 KB` vs. `773.7 KB`)**, reduces parent wakeup payloads by **`91.1%` (`1,629 B` vs. `18,322 B`)**, and finishes **`3.49x` faster (`6m 30s` vs. `22m 41s`)**.
+- Matches **`6/6` planted defect categories** (`21` vs. `16` itemized defects) while catching fabricated worker claims via independent SHA-256 and transcript audits.
 
 ### 2. Zero idle MCP token tax
 - Registers `squad_planner` and `dispatch_squad` in plugin `mcp_config.json` during `agy-squad setup`; Antigravity loads MCP tools lazily by default without requiring per-tool flags.

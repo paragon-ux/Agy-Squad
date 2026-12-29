@@ -2,26 +2,30 @@
   "$schema": "https://antigravity.google/schemas/v1/plugin.json",
   "name": "agy-squad",
   "displayName": "Agy-Squad",
-  "version": "0.2.5",
-  "description": "Plan scoped multi-agent /swarm and read-only subagent cohorts, run structured reviews, and verify worker reports with SHA-256 proof bundles in Google Antigravity. Standalone, and compatible with Agy-Orchestrator and Agy-Context-Saver.",
+  "version": "0.2.6",
+  "description": "Govern /swarm teams and code reviews (/pr-review, /full-review, /day-one-review) in Google Antigravity with MCP planning, separate scopes, and SHA-256 proofs.",
   "logo": "assets/logo.svg",
   "author": {
-    "name": "paragon-ux"
+    "name": "paragon-ux",
+    "url": "https://github.com/paragon-ux"
   },
   "homepage": "https://paragon-ux.github.io/Agy-Squad/",
   "repository": "https://github.com/paragon-ux/Agy-Squad",
   "license": "MIT",
   "keywords": [
-    "antigravity",
     "swarm",
+    "multi-agent",
     "subagents",
-    "governance",
+    "mcp",
+    "mcp-server",
+    "code-review",
     "pr-review",
-    "mcp"
+    "agent-governance",
+    "token-optimization"
   ],
   "suggestedPrompts": [
-    "Plan a parallel /swarm review of this repository with non-overlapping file scopes using squad_planner",
-    "Run a structured PR review of my current branch against main using /pr-review",
-    "Check my Agy-Squad plugin, skills, and MCP server health with agy-squad status"
+    "/pr-review Review my current branch against main and report cited findings with a merge verdict",
+    "/swarm Use swarm-governance to split this repository across specialists with non-overlapping file scopes and SHA-256 verification",
+    "/day-one-review single-round Run a read-only first-time-user install and ship-readiness audit on this repository"
   ]
 }

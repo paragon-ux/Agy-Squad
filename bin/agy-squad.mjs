@@ -27,7 +27,8 @@ function warnUncarriedCitations(citations, targetLabel) {
 }
 
 const usage = [
-  "Agy-Squad Governance & Verification CLI (pairs with Antigravity native /swarm)",
+  `Agy-Squad v${PACKAGE_VERSION} - Governance & Verification CLI for Google Antigravity`,
+  "Pairs with native /swarm and ships /pr-review, /full-review, and /day-one-review",
   "",
   "Usage:",
   "  agy-squad <command> [options]",
