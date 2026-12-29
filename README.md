@@ -14,7 +14,7 @@
   <a href="https://github.com/paragon-ux/Agy-Squad/actions/workflows/github-code-scanning/codeql"><img src="https://github.com/paragon-ux/Agy-Squad/actions/workflows/github-code-scanning/codeql/badge.svg" alt="CodeQL"></a>
 </p>
 
-Agy-Squad governs both Google Antigravity multi-agent patterns on Linux, macOS, and Windows (Node.js 22+, zero runtime npm dependencies): native `/swarm` teams (`swarm-governance`, `squad_planner`, `agy-squad plan`) and `invoke_subagent` cohorts (`dispatch_squad`, `agy-squad dispatch`, `agy-squad-readonly`), alongside three ready-to-run review commands (`/pr-review`, `/full-review`, `/day-one-review`). Each run plans non-overlapping scopes up front, assigns each worker its own local report file, and has an independent auditor verify worker transcripts against SHA-256 evidence digests before delivering the result.
+Agy-Squad governs both Google Antigravity multi-agent patterns on Linux, macOS, and Windows (Node.js 22+, zero runtime npm dependencies), covering native `/swarm` teams and `invoke_subagent` cohorts alongside three ready-to-run review commands. Each run plans non-overlapping scopes up front, assigns each worker its own local report file, and has an independent auditor verify worker transcripts against SHA-256 evidence digests before delivering the result.
 
 ## What you type & what you get
 
@@ -25,7 +25,7 @@ Agy-Squad governs both Google Antigravity multi-agent patterns on Linux, macOS, 
 | `/full-review Decide whether to split src/auth into token and session modules` | Cited subsystem audit, log diagnosis, or architectural tradeoff decision ([/full-review](https://paragon-ux.github.io/Agy-Squad/skills/full-review/)). |
 | `/day-one-review single-round` | Cold first-time-user install and ship-readiness audit (`single-round` is read-only; `multi-round` edits confirmed bugs, so commit first) ([/day-one-review](https://paragon-ux.github.io/Agy-Squad/skills/day-one-review/)). |
 
-Agy-Squad launches with safe defaults (including unattended `agy -p` runs) and asks a question only when writable workers overlap on files, destructive intent is unclear, or you request a custom team plan. Reports write under `scratch/agy-squad/` (add `scratch/` to `.gitignore`). When a single agent fits better, step aside: use `/boost` for fixes up to 6 to 8 files, native `research` subagents for 1 to 3 lookups, and `run_workflow` for scripted batch fan-outs.
+Agy-Squad launches with safe defaults (including unattended `agy -p` runs) and asks a question only when writable workers overlap on files, destructive intent is unclear, or you request a custom team plan. Reports write under `scratch/agy-squad/` (add `scratch/` to `.gitignore`). When another tool fits better, step aside: use `/boost` for fixes up to 6 to 8 files, [Agy-Orchestrator](https://github.com/paragon-ux/Agy-Orchestrator) (`/orchestrate`) for coupled single-coordinator coding with lightweight review, native `research` subagents for 1 to 3 lookups, and `run_workflow` for scripted batch fan-outs.
 
 ## Quickstart
 
@@ -79,11 +79,11 @@ One matched run per arm on a two-domain event-relay fixture with six planted def
 | :--- | :---: | :---: | :---: |
 | Wall-clock time | 22m 41s | 6m 30s | 3.49x faster |
 | Assistant LLM turns | 319 | 49 | 84.6% fewer |
-| Child worker logs | 773.7 KB | 183.6 KB | 76.3% smaller |
+| End-to-end transcripts | 801.8 KB | 336.8 KB | 58.0% smaller |
 | Parent inbox wakeups | 18,322 B | 1,629 B | 91.1% fewer bytes |
 | Planted defect categories | 6 / 6 (16 defects) | 6 / 6 (21 defects) | Equal category recall |
 
-Agy-Squad finished in 4 sessions instead of 9 (`336.8 KB` vs. `801.8 KB` end-to-end transcripts) and verified every report against SHA-256 digests and logs, whereas `/teamwork`'s auditor approved fabricated snippets later caught by its parent. Transcript and inbox bytes are not billed API token counts, and results vary by task and model. Rerun the offline fixture check with `node benchmarks/teamwork-vs-squad/verify-benchmark.mjs` or read [Benchmarks vs. Antigravity Teamwork](https://paragon-ux.github.io/Agy-Squad/benchmarks/).
+Agy-Squad finished in 4 sessions instead of 9 (child worker logs `183.6 KB` vs. `773.7 KB`) and verified every report against SHA-256 digests and logs, whereas `/teamwork`'s auditor approved fabricated snippets later caught by its parent. Early results (`N=1` on one fixture, pre-scoped manifest alongside `Agy-Context-Saver 2.0.1`; transcript bytes, not billed tokens): directional only. Rerun the offline fixture check with `node benchmarks/teamwork-vs-squad/verify-benchmark.mjs` or read [Benchmarks vs. Antigravity Teamwork](https://paragon-ux.github.io/Agy-Squad/benchmarks/) for per-agent details.
 
 ## Pairing with Agy-Context-Saver
 
@@ -98,7 +98,7 @@ Agy-Squad runs standalone with native Antigravity, or alongside optional [Agy-Co
 
 Cloning or forking Agy-Squad also includes two maintainer skills excluded from published `npx` installs: [`self-diagnosis`](https://paragon-ux.github.io/Agy-Squad/skills/self-diagnosis/) (zero-LLM `diagnose.mjs` budget/link/SVG checks plus three-squad audits) and [`platform-fit`](https://paragon-ux.github.io/Agy-Squad/skills/platform-fit/) (cold benchmarks against native `/swarm`, `/teamwork`, `/boost`, subagents, and workflows).
 
-## Full Documentation
+## Full documentation
 
 Read the full documentation at [paragon-ux.github.io/Agy-Squad](https://paragon-ux.github.io/Agy-Squad/):
 
@@ -108,10 +108,10 @@ Read the full documentation at [paragon-ux.github.io/Agy-Squad](https://paragon-
 
 ## Related projects
 
-Standalone Antigravity plugins that work alone or together:
+Standalone Antigravity plugins that work alone or together (`Agy-Squad` focuses on governed `/swarm` boards, manifest cohorts, turnkey review skills, and SHA-256 + transcript-audited evidence bundles):
 
-- [Agy-Orchestrator](https://github.com/paragon-ux/Agy-Orchestrator) ([docs](https://paragon-ux.github.io/Agy-Orchestrator/)) adds `/orchestrate`, model-aware subagent delegation for multi-step coding, porting, and refactoring.
-- [Agy-Context-Saver](https://github.com/paragon-ux/Agy-Context-Saver) ([docs](https://paragon-ux.github.io/Agy-Context-Saver/), [Core ACS](https://paragon-ux.github.io/Agy-Context-Saver/core-acs/), [ACS-Transcript](https://paragon-ux.github.io/Agy-Context-Saver/transcript/), [Context savings](https://paragon-ux.github.io/Agy-Context-Saver/context-savings/)) adds live-session context guards and a high-speed local transcript engine (optional, `2.2.2+`, `2.3.0+` recommended).
+- [Agy-Orchestrator](https://github.com/paragon-ux/Agy-Orchestrator) ([docs](https://paragon-ux.github.io/Agy-Orchestrator/)): Pure skill (`0` hooks, `0` MCP) for single-coordinator coupled coding, live browser checks, and linear cold-context review via `/orchestrate`.
+- [Agy-Context-Saver](https://github.com/paragon-ux/Agy-Context-Saver) ([docs](https://paragon-ux.github.io/Agy-Context-Saver/), [Context savings](https://paragon-ux.github.io/Agy-Context-Saver/context-savings/)): Optional global hook, RTK compression, and local transcript engine paired as shown above.
 
 ## License
 

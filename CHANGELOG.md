@@ -9,9 +9,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
-- Tightened `README.md` around what you type and get (`swarm-governance`, `/pr-review`, `/full-review`, `/day-one-review`), Quickstart and uninstall footprint, role separation with dual verdicts (`Content Verdict` vs. `Integrity Verdict: CLEAN | INTEGRITY VIOLATION`) and `docs/assets/swarm-vs-agy-squad-roles.svg`, benchmark scope (noting one run per arm with `Agy-Context-Saver 2.0.1` on the Agy-Squad arm), and `npmjs.com`-safe absolute image and license URLs.
-- Updated `docs/assets/architecture-overview.svg` companion module labels from `Optional:` to `Companion:` and aligned `Agy-Context-Saver` cross-links to `/core-acs/`, `/transcript/`, and `/context-savings/`.
-- Noted the maintainer `agy 1.6.1` (Linux/WSL2) environment in `docs/getting-started.md` and ignored local `wt/` in `.gitignore`.
+- Tightened `README.md` around what you type and get (`swarm-governance`, `/pr-review`, `/full-review`, `/day-one-review`), Quickstart and uninstall footprint, role separation with dual verdicts (`Content Verdict` vs. `Integrity Verdict: CLEAN | INTEGRITY VIOLATION`) and `docs/assets/swarm-vs-agy-squad-roles.svg`, end-to-end transcript metrics with an early-results benchmark note, and `npmjs.com`-safe absolute image and license URLs.
+- Updated `docs/assets/architecture-overview.svg` Layer 3 labels to `Optional ACS:` and aligned `Agy-Context-Saver` and `Agy-Orchestrator` cross-links.
+- Noted the maintainer `agy 1.6.1` (Linux/WSL2) environment, clarified the `subagent` planner alias limit, and added an `Agy-Orchestrator` comparison row in `docs/getting-started.md`; ignored local `wt/` in `.gitignore`.
 
 ## [0.2.5] - 2026-12-21
 

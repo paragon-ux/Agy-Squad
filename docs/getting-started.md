@@ -38,9 +38,9 @@ If `agy-squad status` reports `command not found`, add `~/.gemini/antigravity/bi
     $env:PATH = "$HOME\.gemini\antigravity\bin;$env:PATH"
     ```
 
-### Source checkout and harness efficiency skills (optional)
+### Source checkout and maintainer skills (optional)
 
-Cloning the repository gives anyone access to the self-optimizing harness efficiency skills ([`self-diagnosis`](skills/self-diagnosis.md) and [`platform-fit`](skills/platform-fit.md)), the test suites, and the optional `zensical==0.0.74` docs site (`python3 -m zensical build --clean --strict`):
+Cloning the repository gives anyone access to the maintainer skills ([`self-diagnosis`](skills/self-diagnosis.md) and [`platform-fit`](skills/platform-fit.md)), the test suites, and the optional `zensical==0.0.74` docs site (`python3 -m zensical build --clean --strict`):
 
 ```bash
 git clone https://github.com/paragon-ux/Agy-Squad.git
@@ -192,6 +192,7 @@ If you skip `agy-squad setup`, you can register the MCP server manually in `.age
 | **Antigravity `run_workflow`** | You are fanning out a scripted batch job (`10-50+` items) returning JSON | You want completed reports preserved if one worker fails, or transcript audits |
 | **Antigravity `/teamwork`** | You want a long autonomous multi-milestone campaign | You want fast 2-to-4 worker cohorts, `< 500 B` wakeups, and [PR Review Standard `v1.5.0`](skills/pr-review.md) review tables ([Benchmarks](benchmarks.md)) |
 | **Native `invoke_subagent`** | You need 1 to 3 quick read-only `research` lookups | You want manifest scopes, local report slots, and bundle verification |
+| **[Agy-Orchestrator](https://github.com/paragon-ux/Agy-Orchestrator) (`/orchestrate`)** | You want single-coordinator coupled coding, live browser checks, and linear cold-context review with zero MCP or hook overhead | You want governed `/swarm` boards, turnkey `/pr-review`, `/full-review`, or `/day-one-review`, or SHA-256 + transcript-audited evidence bundles |
 
 ---
 
@@ -202,6 +203,6 @@ If you skip `agy-squad setup`, you can register the MCP server manually in `.age
 | `'agy-squad run' was retired` | Use `agy-squad plan` with native `/swarm` (the legacy PTY launcher was removed). |
 | Desktop IDE cannot start `agy-squad` MCP (`spawn node ENOENT` or Node `< 22`) | Re-run `npx --package=agy-squad@latest agy-squad setup` from a shell with Node `>= 22`, check `agy-squad status`, and reload the IDE. |
 | Large `read_file` denied when optional `Agy-Context-Saver` is installed | Search first with `grep_search`, `find_by_name`, or `rg`, then pass `StartLine`/`EndLine` slices (`<= 800` lines) to `read_file`. |
-| `Requested explicit model ... cannot be pinned under executionMode 'subagent'` | Use `--mode swarm` (`executionMode: "swarm"`) to pin exact model IDs; `invoke_subagent` only accepts `inherit`, `flash`, `flash_lite`, or `pro`. |
+| `Requested explicit model ... cannot be pinned under executionMode 'subagent'` | Use `--mode swarm` (`executionMode: "swarm"`) to pin exact model IDs; Agy-Squad's `subagent` planner mode compiles only `inherit`, `flash`, `flash_lite`, or `pro`. |
 | Swarm UI board feels slow after multiple waves | Start a fresh Antigravity conversation per major `/swarm` wave ([Shared swarm board limits](concepts.md#shared-swarm-board-and-channel-limits)). |
 | Worker stops responding | Check `swarm status` or `manage_subagents` for a pending permission prompt, or stop stuck processes ([Stopping agents](stopping-agents.md)). |
