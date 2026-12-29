@@ -154,7 +154,7 @@ agy-squad bundle-init --plan scratch/plan.json --handoffs scratch/handoffs.json 
 agy-squad finalize scratch/record.json --replace --prune
 ```
 
-`scratch/handoffs.json` pairs each worker identifier from `scratch/plan.json` with its one-line `<= 500` byte receipt (see [Bundle record and handoffs schemas](tools.md#bundle-record-and-handoffs-schemas)). If you pass `--id-map security=<uuid> --id-map test-audit=<uuid>` to `bundle-init` to bind runtime session UUIDs into `auditSwarmAdd`, set `"sender"` in `scratch/handoffs.json` to those same mapped `<uuid>` values (matching `assignments[].conversationId`); omitting `--id-map` uses the roster names shown below:
+`scratch/handoffs.json` pairs each worker identifier from `scratch/plan.json` with its one-line `<= 500` byte receipt (see [Bundle record and handoffs schemas](tools.md#bundle-record-and-handoffs-schemas)). If you pass `--id-map security=<uuid> --id-map test-audit=<uuid>` to `bundle-init` to bind runtime session UUIDs into `auditSwarmAdd`, set `"sender"` in `scratch/handoffs.json` to those same mapped `<uuid>` values (matching `assignments[].conversationId`). Without `--id-map`, use the roster names shown below:
 
 ```json
 [

@@ -41,7 +41,7 @@ npx --package=agy-squad agy-squad setup
 npx --package=agy-squad agy-squad status
 ```
 
-Setup links or copies the plugin into `~/.gemini/config/plugins/agy-squad` (including four skills and its plugin-scoped `mcp_config.json`, which adds `0 B` of idle `tools/list` schema overhead in everyday chats and child workers), sweeps any duplicate global `agy-squad` entry from `~/.gemini/config/mcp_config.json`, updates `~/.gemini/config/config.json` only if the plugin was disabled (writing `*.agy-squad.bak` backups before editing), adds `~/.gemini/antigravity/bin/agy-squad`, and installs `0` hooks. Reload Antigravity Desktop IDE (or start a new `agy` session) after setup. See [Getting started](https://paragon-ux.github.io/Agy-Squad/getting-started/) for `PATH` setup, local Git checkouts, and compatibility details.
+Setup links or copies the plugin into `~/.gemini/config/plugins/agy-squad`, bundling four skills and a plugin-scoped `mcp_config.json` with `0 B` of idle `tools/list` schema overhead in everyday chats and child workers. It also adds `~/.gemini/antigravity/bin/agy-squad` and installs 0 hooks. Setup sweeps any duplicate global `agy-squad` entry from `~/.gemini/config/mcp_config.json` and updates `~/.gemini/config/config.json` only if the plugin was disabled, writing `*.agy-squad.bak` backups before editing. Reload Antigravity Desktop IDE (or start a new `agy` session) after setup. See [Getting started](https://paragon-ux.github.io/Agy-Squad/getting-started/) for `PATH` setup, local Git checkouts, and compatibility details.
 
 ### To undo it
 
@@ -57,13 +57,13 @@ Other plugins, third-party MCP servers, repository `scratch/` outputs, `.bak` ba
 
 ## How squads separate roles and stop `/swarm` waste
 
-Your main session acts as coordinator and builds one plan up front from an inline prompt or custom team manifest: `flat` (the coordinator synthesizes specialist reports directly), `layered` (a Working Lead synthesizes reports before coordinator wrap-up), or `mixed` (combining both). Each plan assigns explicit files, local report paths, and optional role-matched models validated against Agy-Squad's supported model catalog (exact model IDs in `/swarm`; `inherit`, `flash_lite`, `flash`, or `pro` in Agy-Squad `subagent` mode).
+Your main session acts as coordinator and builds one plan up front from an inline prompt or custom team manifest. Squads run `flat` (coordinator synthesizes directly), `layered` (a Working Lead synthesizes before wrap-up), or `mixed` (both). Each plan assigns explicit files, local report paths, and optional role-matched models validated against your host's model list: exact model IDs in `/swarm`, or `inherit`, `flash_lite`, `flash`, and `pro` in Agy-Squad `subagent` mode.
 
-Every audited run requires two separate verdicts before acceptance: code evaluation (`Content Verdict`, written by the Working Lead in `layered` runs or the Coordinator in `flat` runs) and independent trace and SHA-256 digest verification (`Integrity Verdict: CLEAN | INTEGRITY VIOLATION`). Exploratory research can opt out via `--no-integrity` / `--allow-unaudited`. Separating roles keeps agents from grading their own work, colliding on disk, or flooding teammates' context windows:
+Audited runs require two separate verdicts before acceptance. The Working Lead (`layered`) or Coordinator (`flat`) writes a `Content Verdict` for code evaluation, and an independent auditor issues `Integrity Verdict: CLEAN | INTEGRITY VIOLATION` for trace and SHA-256 verification. Exploratory research can opt out with `--no-integrity` or `--allow-unaudited`. Separating roles keeps agents from grading their own work, colliding on disk, or flooding teammates' context windows:
 
 | Role | Owns | Why it is separate |
 | :--- | :--- | :--- |
-| **Coordinator** (main chat) | Plan, Swarm UI Overview (`swarm/plan.json`), wave launches, `Content Verdict` (`flat`), final deliverable, and 4-check runtime closure | Keeps your main session lean in layered runs instead of reading raw diffs or mediating noisy worker threads. |
+| **Coordinator** (main chat) | Plan, Swarm UI Overview (`swarm/plan.json`), wave launches, `Content Verdict` (`flat`), final deliverable, and clean teardown | Keeps your main session lean in layered runs instead of reading raw diffs or mediating noisy worker threads. |
 | **Specialist** | Assigned files, `specialist-<N>/report.md`, and a `<= 500 B` receipt | Prevents overlapping reads, write collisions, and shared-board bloat. |
 | **Working Lead** (`layered`) | `Content Verdict` in `lead/report.md`, deduplication, and cited-line spot checks | Wakes only after specialist receipts land; merges findings without dumping raw reports into coordinator chat and never audits its own trace. |
 | **Integrity Auditor** (`audit-<id>`) | `Integrity Verdict: CLEAN \| INTEGRITY VIOLATION` and verified SHA-256 digest | Verifies worker transcripts (JSONL or `agy-context transcript`), SHA-256 hashes, and citation carry-forward in one batch pass. |
