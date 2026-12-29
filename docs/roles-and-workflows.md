@@ -60,7 +60,7 @@ Every multi-agent run separates code evaluation (`Content Verdict`) from trace v
 
 - `Agy-Squad` installs **zero** Antigravity hooks of its own, so worker teardown is governed by the 4-check gate above.
 - When optional `Agy-Context-Saver` (`2.3.0+` recommended; `2.2.2` works without `analyze --jq` and keeps a 150-line spillover cap) is installed, its `~/.gemini/config/hooks.json` `PreToolUse` hook compresses noisy commands via `RTK`, bounds large `read_file` calls, and enforces optional transcript access policies without blocking `swarm` lifecycle calls.
-- Workers in restricted child sessions cannot edit the guard's own files, and on `Agy-Context-Saver` `2.3.0+`, edits to the transcript CLI source (`lib/transcript-core.mjs`, `bin/agy-context.mjs`) ask the user to confirm.
+- Workers in restricted child sessions cannot edit the guard's own files, and edits to the transcript CLI source (`lib/transcript-core.mjs`, `bin/agy-context.mjs`) ask the user to confirm. (That confirmation behavior applies on `Agy-Context-Saver` `2.3.0+`.)
 
 ---
 
