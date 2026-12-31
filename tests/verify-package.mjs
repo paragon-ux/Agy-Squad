@@ -17,6 +17,8 @@ const REQUIRED = [
   "agents/agy-squad-readonly.md",
   "assets/logo.svg",
   "README.md",
+  "README.zh-CN.md",
+  "README.zh-TW.md",
   "CHANGELOG.md",
   "LICENSE",
   "install.sh",
@@ -116,7 +118,7 @@ function validate(packages, { rootDir = repoRoot, fileContents = null } = {}) {
   const allowed = names.filter(name =>
     !hasBadSubpath(name) &&
     (name === "package.json" || name === "plugin.json" || name === "mcp_config.json" ||
-      name === "README.md" || name === "CHANGELOG.md" ||
+      name === "README.md" || name === "README.zh-CN.md" || name === "README.zh-TW.md" || name === "CHANGELOG.md" ||
       name === "install.sh" || name === "install.ps1" ||
       name === "LICENSE" || name === "LICENSE.md" || name === "LICENSE.txt" ||
       name.startsWith("agents/") || name.startsWith("assets/") || name.startsWith("bin/") || name.startsWith("mcp/") ||
