@@ -30,6 +30,8 @@
     "install.sh",
     "install.ps1",
     "README.md",
+    "README.zh-CN.md",
+    "README.zh-TW.md",
     "CHANGELOG.md",
     "LICENSE"
   ],
